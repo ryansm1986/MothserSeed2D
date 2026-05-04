@@ -17,6 +17,7 @@ export type AppShell = {
   titleBackgroundImage: HTMLImageElement;
   titleLogoImage: HTMLImageElement;
   startButton: HTMLButtonElement;
+  titleLoadButton: HTMLButtonElement;
   titleControlsButton: HTMLButtonElement;
   titleSoundButton: HTMLButtonElement;
   characterSelect: HTMLElement;
@@ -25,6 +26,7 @@ export type AppShell = {
   backButton: HTMLButtonElement;
   continueButton: HTMLButtonElement;
   loadingScreen: HTMLElement;
+  saveToast: HTMLElement;
   hud: HTMLDivElement;
   playerPanel: HTMLDivElement;
   targetPanel: HTMLDivElement;
@@ -54,6 +56,7 @@ export type AppShell = {
   pauseFrame: HTMLDivElement;
   pauseKicker: HTMLElement;
   pauseTitle: HTMLElement;
+  saveGameButton: HTMLButtonElement;
   resumeButton: HTMLButtonElement;
   quitToTitleButton: HTMLButtonElement;
   pauseTabs: HTMLButtonElement[];
@@ -90,6 +93,7 @@ export function createAppShell(): AppShell {
       <img class="title-logo-animation" src="${titleTextAnimationUrl}" alt="MotherSeed" decoding="async" fetchpriority="high" />
       <nav class="title-menu" aria-label="Main menu">
         <button class="title-menu-option start-button" type="button">Start</button>
+        <button class="title-menu-option title-load-button" type="button">Load</button>
         <button class="title-menu-option title-controls-button" type="button">Controls</button>
         <button class="title-menu-option title-sound-button" type="button">Sound</button>
       </nav>
@@ -120,6 +124,7 @@ export function createAppShell(): AppShell {
         <div class="loading-bar"><span></span></div>
       </div>
     </section>
+    <div class="save-toast is-hidden" role="status" aria-live="polite">Saving...</div>
     <div class="hud is-hidden">
       <div class="hud-top">
         <section class="hud-panel vitals-panel" id="player-panel"></section>
@@ -204,6 +209,7 @@ export function createAppShell(): AppShell {
             <h1 id="pause-title">Paused</h1>
           </div>
           <div class="pause-header-actions">
+            <button class="menu-button save-game-button" type="button">Save Game</button>
             <button class="menu-button quit-to-title-button" type="button">Quit to Main Menu</button>
             <button class="menu-button resume-button" type="button">Resume</button>
           </div>
@@ -224,7 +230,7 @@ export function createAppShell(): AppShell {
                 <div><kbd>1</kbd><span>First special</span></div>
                 <div><kbd>2</kbd><span>Second special</span></div>
                 <div><kbd>3</kbd><span>Third special</span></div>
-                <div><kbd>E</kbd><span>Loot drop</span></div>
+                <div><kbd>E</kbd><span>Talk / loot</span></div>
                 <div><kbd>I</kbd><span>Inventory</span></div>
                 <div><kbd>O</kbd><span>Branch Lattice</span></div>
                 <div><kbd>Esc</kbd><span>Pause</span></div>
@@ -235,7 +241,7 @@ export function createAppShell(): AppShell {
                 <div><kbd>Dodge</kbd><span>Roll through danger</span></div>
                 <div><kbd>Target</kbd><span>Lock nearest enemy</span></div>
                 <div><kbd>1-3</kbd><span>Specials</span></div>
-                <div><kbd>Loot</kbd><span>Loot drop</span></div>
+                <div><kbd>Talk</kbd><span>Talk / loot</span></div>
                 <div><kbd>Bag</kbd><span>Inventory</span></div>
                 <div><kbd>Menu</kbd><span>Pause</span></div>
               </div>
@@ -276,7 +282,7 @@ export function createAppShell(): AppShell {
         <button class="mobile-button mobile-special-button" type="button" data-mobile-special="0" aria-label="Use special 1">1</button>
         <button class="mobile-button mobile-special-button" type="button" data-mobile-special="1" aria-label="Use special 2">2</button>
         <button class="mobile-button mobile-special-button" type="button" data-mobile-special="2" aria-label="Use special 3">3</button>
-        <button class="mobile-button mobile-equip-button" type="button" aria-label="Loot drop">Loot</button>
+        <button class="mobile-button mobile-equip-button" type="button" aria-label="Talk or loot">Talk</button>
       </div>
     </section>
     <section class="mobile-rotate-prompt" aria-label="Rotate phone">
@@ -297,6 +303,7 @@ export function createAppShell(): AppShell {
     titleBackgroundImage: document.querySelector<HTMLImageElement>(".title-background-preload")!,
     titleLogoImage: document.querySelector<HTMLImageElement>(".title-logo-animation")!,
     startButton: document.querySelector<HTMLButtonElement>(".start-button")!,
+    titleLoadButton: document.querySelector<HTMLButtonElement>(".title-load-button")!,
     titleControlsButton: document.querySelector<HTMLButtonElement>(".title-controls-button")!,
     titleSoundButton: document.querySelector<HTMLButtonElement>(".title-sound-button")!,
     characterSelect: document.querySelector<HTMLElement>(".character-select")!,
@@ -305,6 +312,7 @@ export function createAppShell(): AppShell {
     backButton: document.querySelector<HTMLButtonElement>(".back-button")!,
     continueButton: document.querySelector<HTMLButtonElement>(".continue-button")!,
     loadingScreen: document.querySelector<HTMLElement>(".loading-screen")!,
+    saveToast: document.querySelector<HTMLElement>(".save-toast")!,
     hud: document.querySelector<HTMLDivElement>(".hud")!,
     playerPanel: document.querySelector<HTMLDivElement>("#player-panel")!,
     targetPanel: document.querySelector<HTMLDivElement>("#target-panel")!,
@@ -334,6 +342,7 @@ export function createAppShell(): AppShell {
     pauseFrame: document.querySelector<HTMLDivElement>(".pause-frame")!,
     pauseKicker: document.querySelector<HTMLElement>(".pause-kicker")!,
     pauseTitle: document.querySelector<HTMLElement>("#pause-title")!,
+    saveGameButton: document.querySelector<HTMLButtonElement>(".save-game-button")!,
     resumeButton: document.querySelector<HTMLButtonElement>(".resume-button")!,
     quitToTitleButton: document.querySelector<HTMLButtonElement>(".quit-to-title-button")!,
     pauseTabs: Array.from(document.querySelectorAll<HTMLButtonElement>(".pause-tab")),

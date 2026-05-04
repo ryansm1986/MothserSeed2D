@@ -3,6 +3,7 @@ export type PauseMenuTargets = {
   pausePanels: HTMLElement[];
   pauseKicker: HTMLElement;
   pauseTitle: HTMLElement;
+  saveGameButton: HTMLButtonElement;
   resumeButton: HTMLButtonElement;
   quitToTitleButton: HTMLButtonElement;
 };
@@ -31,5 +32,6 @@ export function setPauseMenuCopy(targets: PauseMenuTargets, source: "gameplay" |
   targets.pauseKicker.textContent = isTitleMenu ? "Motherseed" : "Grove suspended";
   targets.pauseTitle.textContent = isTitleMenu ? "Menu" : "Paused";
   targets.resumeButton.textContent = isTitleMenu ? "Back" : "Resume";
+  targets.saveGameButton.classList.toggle("is-hidden", isTitleMenu);
   targets.quitToTitleButton.classList.toggle("is-hidden", isTitleMenu);
 }

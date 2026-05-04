@@ -3,6 +3,7 @@ import {
   branchLatticeAbilitySlotCount,
   branchLatticeModifierSlotCount,
   branchLatticeFrame,
+  assignStartingLatticeAbilities,
   createFrameGear,
   createMotherLoadWindowState,
   inventoryColumnCount,
@@ -209,6 +210,7 @@ function createInventoryItem(state: GameState, gear: GearDrop, slot: number): In
 
 function clearLootDrop(state: GameState) {
   state.combat.droppedGear = null;
+  state.combat.droppedGearSourceLabel = null;
   state.combat.lootCorpseId = null;
   state.combat.hoveredLootCorpseId = null;
 }
@@ -248,6 +250,12 @@ export function canEquipInventoryItemToSlot(state: GameState, itemId: string, eq
   if (!item) return false;
   if (item.classId !== state.selectedClassId) return false;
   return canEquipGearToSlot(item.gear, equipSlot);
+}
+
+export function canEquipDropToSlot(state: GameState, equipSlot: GearEquipSlot) {
+  if (state.player.lifeState !== "alive") return false;
+  if (!state.combat.droppedGear) return false;
+  return canEquipGearToSlot(state.combat.droppedGear, equipSlot);
 }
 
 export function moveInventoryItem(state: GameState, itemId: string, targetSlot: number): GameEvent[] {
@@ -292,12 +300,45 @@ export function equipInventoryItem(state: GameState, itemId: string, targetEquip
     state.combat.equippedGear = item.gear;
   }
   normalizeBranchLattice(state);
+  if (equipSlot === "amulet") assignStartingLatticeAbilities(state.combat.branchLattice, item.gear);
 
   if (previousGear && previousSlot !== null) {
     state.combat.inventoryItems.push(createInventoryItem(state, previousGear, previousSlot));
   }
 
   return [logEvent(`Equipped ${item.gear.name}`, `${gearDisplaySlot(item.gear.slot)} slot updated`)];
+}
+
+export function equipDropToSlot(state: GameState, targetEquipSlot: GearEquipSlot | null = null): GameEvent[] {
+  if (state.player.lifeState !== "alive") return [];
+  if (!state.combat.droppedGear) return [];
+
+  const gear = state.combat.droppedGear;
+  if (targetEquipSlot && !canEquipGearToSlot(gear, targetEquipSlot)) {
+    return [logEvent("Cannot equip item", `${gearDisplaySlot(gear.slot)} does not fit that slot`)];
+  }
+
+  const equipSlot = targetEquipSlot ?? equipSlotForGear(state, gear);
+  const previousGear = state.combat.equippedItems[equipSlot] ?? null;
+  const previousSize = previousGear ? gearInventorySize(previousGear) : null;
+  const previousSlot = previousSize ? firstOpenInventorySlot(state, previousSize.width, previousSize.height) : null;
+  if (previousGear && previousSlot === null) {
+    return [logEvent("Inventory full", "Make room before swapping equipped gear")];
+  }
+
+  state.combat.equippedItems[equipSlot] = gear;
+  if (equipSlot === "weapon") {
+    state.combat.equippedGear = gear;
+  }
+  clearLootDrop(state);
+  normalizeBranchLattice(state);
+  if (equipSlot === "amulet") assignStartingLatticeAbilities(state.combat.branchLattice, gear);
+
+  if (previousGear && previousSlot !== null) {
+    state.combat.inventoryItems.push(createInventoryItem(state, previousGear, previousSlot));
+  }
+
+  return [logEvent(`Equipped ${gear.name}`, `${gearDisplaySlot(gear.slot)} slot updated`)];
 }
 
 export function unequipGearSlot(state: GameState, equipSlot: GearEquipSlot, targetSlot: number | null = null): GameEvent[] {
@@ -359,6 +400,7 @@ export function normalizeBranchLattice(state: GameState) {
   state.combat.autoLoop.hasteMultiplier = 1;
   state.combat.autoLoop.lastResolvedKind = null;
   state.combat.motherLoadWindow = createMotherLoadWindowState();
+  assignStartingLatticeAbilities(state.combat.branchLattice, state.combat.equippedItems.amulet ?? null);
   if (
     state.combat.branchLattice.selectedAbilitySlot !== null &&
     !state.combat.branchLattice.abilitySlotIds[state.combat.branchLattice.selectedAbilitySlot]

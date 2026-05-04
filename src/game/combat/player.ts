@@ -99,7 +99,9 @@ function getAttackAnimation(state: GameState): AnimationName {
 }
 
 export function updateTargetFacing(state: GameState) {
-  if (!state.combat.targetLocked || state.enemy.state === "dead" || !state.enemy.visible) {
+  if (!state.combat.targetLocked) return;
+
+  if (state.enemy.state === "dead" || !state.enemy.visible) {
     const nextTarget = nearestLivingEnemy(state);
     if (!nextTarget) return;
     promoteEnemy(state, nextTarget);

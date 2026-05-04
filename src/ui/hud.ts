@@ -79,13 +79,19 @@ export function renderHud(state: GameState): HudViewModel {
   const abilitiesHtml = activeWeaponSpecials(state)
     .map((ability) => {
       const cooldown = state.combat.cooldowns[ability.id] ?? 0;
+      const isCoolingDown = cooldown > 0;
+      const cooldownRatio = ability.cooldown > 0 ? Math.min(1, Math.max(0, cooldown / ability.cooldown)) : 0;
       const ready = cooldown <= 0 && state.player.meter >= ability.cost;
       const status = cooldown > 0 ? `${cooldown.toFixed(1)}s` : `${ability.cost} meter`;
       const iconUrl = specialIconUrl(ability.id);
+      const cooldownStyle = isCoolingDown
+        ? ` style="--cooldown-ratio:${cooldownRatio.toFixed(3)}; --cooldown-turn:${cooldownRatio.toFixed(3)}turn;"`
+        : "";
       return `
-        <button class="ability ${ready ? "ready" : ""}" type="button" aria-label="${escapeHtml(ability.name)} special, ${escapeHtml(status)}">
+        <button class="ability ${ready ? "ready" : ""} ${isCoolingDown ? "on-cooldown" : ""}" type="button" aria-label="${escapeHtml(ability.name)} special, ${escapeHtml(status)}"${cooldownStyle}>
           <span class="ability-key">${escapeHtml(ability.key)}</span>
           ${iconUrl ? `<img class="ability-icon" src="${iconUrl}" alt="" />` : `<span class="ability-fallback">${escapeHtml(ability.name.slice(0, 1))}</span>`}
+          ${isCoolingDown ? `<span class="ability-cooldown-clock" aria-hidden="true"></span><span class="ability-cooldown-time" aria-hidden="true">${cooldown.toFixed(1)}</span>` : ""}
           <span class="ability-preview" role="tooltip">
             <em>Special ${escapeHtml(ability.key)}</em>
             <strong>${escapeHtml(ability.name)}</strong>

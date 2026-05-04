@@ -11,6 +11,10 @@ import amberVeinModifierUrl from "../../assets/ui/ability_icons/extracted/r3c1-w
 const branchOptionIcons: Record<string, string> = {
   "lattice:basic-attack-1": basicAttackUrl,
   "lattice:warrior:front-flip-slash": comboAttackUrl,
+  "lattice:ranger:greenwood-flourish": comboAttackUrl,
+  "lattice:mage:moonveil-flourish": comboAttackUrl,
+  "lattice:thief:shadowglass-flourish": comboAttackUrl,
+  "lattice:cleric:dawnroot-flourish": comboAttackUrl,
   "lattice:haste-1s": hasteUrl,
   "lattice:combo-attack": comboAttackUrl,
   "mod:fire": fireModifierUrl,

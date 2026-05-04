@@ -8,6 +8,7 @@ import {
 } from "../../game/world/arena";
 import { allEnemies, lootCorpse, type EnemyState, type GameState, type Obstacle } from "../../game/state";
 import type { AnimationName, DirectionName, MonsterAnimationName, Vec2, WorldAssetName } from "../../game/types";
+import { canPlayerTalkToCodger, isIntroRoom } from "../../game/world/intro-room";
 import {
   magicMissileAnimationRate,
   magicMissileForwardRotation,
@@ -69,6 +70,15 @@ const purpleMageSpriteDraw = {
   },
 };
 
+const codgerSpriteDraw = {
+  targetContentHeight: 128,
+  baselineOffset: 28,
+  shadowWidth: 52,
+  shadowHeight: 20,
+  talkOffsetY: -170,
+  speechOffsetY: -215,
+};
+
 export function createCanvasRenderer(canvas: HTMLCanvasElement, assets: RenderAssets): CanvasRenderer {
   const canvasContext = canvas.getContext("2d", { alpha: false });
 
@@ -96,6 +106,12 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement, assets: RenderAs
     drawMagicMissiles(ctx, state, assets);
 
     const drawables = [
+      ...(isIntroRoom(state)
+        ? [{
+            y: state.intro.codger.y,
+            draw: () => drawCodger(ctx, state, assets),
+          }]
+        : []),
       ...allEnemies(state).map((enemy) => ({
         y: enemy.y,
         draw: () => drawEnemy(ctx, state, enemy, assets, state.enemy === enemy),
@@ -111,6 +127,8 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement, assets: RenderAs
     drawMotherslashWaves(ctx, state, assets);
     drawMoonfallStrikes(ctx, state, assets);
     drawLoot(ctx, state, assets);
+    drawFloatingCombatTexts(ctx, state);
+    drawCodgerOverlay(ctx, state);
 
     ctx.restore();
   }
@@ -691,7 +709,15 @@ function drawMoonfallStrikes(ctx: CanvasRenderingContext2D, state: GameState, as
 }
 
 function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets) {
-  drawShadow(ctx, state.player.x, state.player.y + 18, 52, 20, 0.34);
+  const visualLift = getPlayerVisualLift(state);
+  drawShadow(
+    ctx,
+    state.player.x,
+    state.player.y + 18,
+    Math.max(32, 52 - visualLift * 0.22),
+    Math.max(10, 20 - visualLift * 0.08),
+    Math.max(0.18, 0.34 - visualLift * 0.003),
+  );
 
   const frames = activePlayerSpriteSet(state, assets)?.[state.player.direction][state.player.anim];
   const frame = frames?.[state.player.animFrame % frames.length];
@@ -710,12 +736,144 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState, assets: Ren
   const anchorX = drawProfile.targetContentHeight ? bounds.x + bounds.w / 2 : drawProfile.anchorX;
   const anchorY = drawProfile.targetContentHeight ? bounds.y + bounds.h : drawProfile.anchorY;
   const drawX = state.player.x - anchorX * scale;
-  const drawY = state.player.y + drawProfile.baselineOffset - anchorY * scale;
+  const drawY = state.player.y + drawProfile.baselineOffset - anchorY * scale - visualLift;
 
   ctx.save();
   ctx.globalAlpha = flash ? 0.54 : 1;
   ctx.drawImage(frame.canvas, drawX, drawY, width, height);
   ctx.restore();
+}
+
+function getPlayerVisualLift(state: GameState) {
+  if (state.player.anim !== "front_flip_slash") return 0;
+  const liftByFrame = [0, 24, 48, 64, 48, 26, 0, 0, 0];
+  return liftByFrame[state.player.animFrame] ?? 0;
+}
+
+function drawCodger(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets) {
+  const codger = state.intro.codger;
+  drawShadow(ctx, codger.x, codger.y + 18, codgerSpriteDraw.shadowWidth, codgerSpriteDraw.shadowHeight, 0.32);
+
+  const frame = assets.codgerIdleFrames[codger.animFrame % Math.max(assets.codgerIdleFrames.length, 1)];
+  if (!frame) {
+    ctx.save();
+    ctx.fillStyle = "#7ea34a";
+    ctx.strokeStyle = "#1f301d";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(codger.x, codger.y - 58, 38, 76, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  const bounds = frame.bounds ?? { x: 0, y: 0, w: frame.w, h: frame.h };
+  const scale = codgerSpriteDraw.targetContentHeight / Math.max(bounds.h, 1);
+  const anchorX = bounds.x + bounds.w / 2;
+  const anchorY = bounds.y + bounds.h;
+  ctx.drawImage(
+    frame.canvas,
+    codger.x - anchorX * scale,
+    codger.y + codgerSpriteDraw.baselineOffset - anchorY * scale,
+    frame.w * scale,
+    frame.h * scale,
+  );
+}
+
+function drawCodgerOverlay(ctx: CanvasRenderingContext2D, state: GameState) {
+  if (!isIntroRoom(state)) return;
+  const codger = state.intro.codger;
+
+  if (canPlayerTalkToCodger(state) && codger.phase !== "readyForStairs") {
+    drawWorldLabel(ctx, codger.x, codger.y + codgerSpriteDraw.talkOffsetY, "E", "Talk");
+  }
+
+  if (codger.dialogueText) {
+    drawSpeechBubble(ctx, codger.x, codger.y + codgerSpriteDraw.speechOffsetY, codger.dialogueText);
+  }
+}
+
+function drawWorldLabel(ctx: CanvasRenderingContext2D, x: number, y: number, key: string, label: string) {
+  ctx.save();
+  ctx.font = "600 26px Cinzel, Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const width = 132;
+  const height = 42;
+  ctx.fillStyle = "rgba(11, 18, 13, 0.78)";
+  ctx.strokeStyle = "rgba(246, 229, 150, 0.78)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(x - width / 2, y - height / 2, width, height, 12);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#f6e596";
+  ctx.fillText(`${key}  ${label}`, x, y + 1);
+  ctx.restore();
+}
+
+function drawSpeechBubble(ctx: CanvasRenderingContext2D, x: number, y: number, text: string) {
+  const maxWidth = 520;
+  const bubbleFont = "600 24px Cinzel, Georgia, serif";
+  const lines = wrapCanvasText(ctx, text, maxWidth - 52, bubbleFont);
+  const lineHeight = 31;
+  ctx.save();
+  ctx.font = bubbleFont;
+  const width = Math.min(maxWidth, Math.max(300, Math.max(...lines.map((line) => ctx.measureText(line).width)) + 52));
+  const height = lines.length * lineHeight + 42;
+  const left = x - width / 2;
+  const top = y - height;
+
+  ctx.fillStyle = "rgba(245, 235, 204, 0.94)";
+  ctx.strokeStyle = "rgba(69, 50, 24, 0.88)";
+  ctx.lineWidth = 4;
+  ctx.shadowColor = "rgba(0, 0, 0, 0.38)";
+  ctx.shadowBlur = 10;
+  ctx.beginPath();
+  ctx.roundRect(left, top, width, height, 18);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(x - 20, top + height - 2);
+  ctx.lineTo(x + 18, top + height - 2);
+  ctx.lineTo(x - 4, top + height + 25);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#2d2414";
+  ctx.font = bubbleFont;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  lines.forEach((line, index) => {
+    ctx.fillText(line, x, top + 26 + index * lineHeight);
+  });
+  ctx.restore();
+}
+
+function wrapCanvasText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, font: string) {
+  ctx.save();
+  ctx.font = font;
+  const words = text.split(/\s+/);
+  const lines: string[] = [];
+  let current = "";
+
+  words.forEach((word) => {
+    const next = current ? `${current} ${word}` : word;
+    if (ctx.measureText(next).width <= maxWidth || !current) {
+      current = next;
+    } else {
+      lines.push(current);
+      current = word;
+    }
+  });
+
+  if (current) lines.push(current);
+  ctx.restore();
+  return lines;
 }
 
 function activePlayerSpriteSet(state: GameState, assets: RenderAssets) {
@@ -888,6 +1046,39 @@ function drawLoot(ctx: CanvasRenderingContext2D, state: GameState, assets: Rende
   ctx.fill();
   ctx.stroke();
   ctx.restore();
+}
+
+function drawFloatingCombatTexts(ctx: CanvasRenderingContext2D, state: GameState) {
+  state.combat.floatingCombatTexts.forEach((text) => {
+    const progress = Math.min(text.timer / text.duration, 1);
+    const eased = 1 - (1 - progress) * (1 - progress);
+    const rise = eased * 56;
+    const drift = text.driftX * Math.sin(progress * Math.PI) * 0.65;
+    const scale = 1 + Math.sin(progress * Math.PI) * 0.18;
+    const alpha = progress < 0.18 ? progress / 0.18 : progress > 0.72 ? 1 - (progress - 0.72) / 0.28 : 1;
+    const label = String(text.value);
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    ctx.translate(text.x + drift, text.y - rise);
+    ctx.scale(scale, scale);
+    ctx.font = "900 30px Cinzel, Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = "rgba(45, 23, 8, 0.92)";
+    ctx.shadowColor = "rgba(255, 224, 138, 0.64)";
+    ctx.shadowBlur = 12;
+    ctx.strokeText(label, 0, 0);
+    ctx.fillStyle = "#fff0a8";
+    ctx.fillText(label, 0, 0);
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.48)";
+    ctx.strokeText(label, 0, 0);
+    ctx.restore();
+  });
 }
 
 function drawShadow(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, alpha: number) {

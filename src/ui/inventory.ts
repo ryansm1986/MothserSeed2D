@@ -29,9 +29,11 @@ export type InventoryViewModel = {
 export type InventoryInteractionHandlers = {
   canPlaceItem(payload: InventoryDropPayload, slot: number): boolean;
   canEquipItem(itemId: string, equipSlot: GearEquipSlot): boolean;
+  canEquipLoot(equipSlot: GearEquipSlot): boolean;
   onMoveInventoryItem(itemId: string, slot: number): void;
   onTakeLoot(slot: number): void;
   onEquipInventoryItem(itemId: string, equipSlot?: GearEquipSlot | null): void;
+  onEquipLoot(equipSlot: GearEquipSlot): void;
   onUnequipItem(equipSlot: GearEquipSlot, slot?: number): void;
 };
 
@@ -226,6 +228,15 @@ function bindInventoryInteractions(targets: { equipment: HTMLElement; pack: HTML
     targets.equipment.querySelectorAll(".equipment-slot.is-drop-target").forEach((slot) => slot.classList.remove("is-drop-target"));
   };
 
+  const setItemDragImage = (event: DragEvent, item: HTMLElement) => {
+    const dragImage = item.querySelector<HTMLElement>("img") ?? item;
+    event.dataTransfer?.setDragImage(
+      dragImage,
+      Math.min(dragImage.clientWidth / 2, 72),
+      Math.min(dragImage.clientHeight / 2, 72),
+    );
+  };
+
   targets.equipment.querySelectorAll<HTMLElement>("[data-equipment-slot]").forEach((slot) => {
     const equipSlot = slot.dataset.equipmentSlot as GearEquipSlot | undefined;
     if (!equipSlot) return;
@@ -254,7 +265,7 @@ function bindInventoryInteractions(targets: { equipment: HTMLElement; pack: HTML
       event.dataTransfer?.setData(inventoryDragMime, JSON.stringify(payload));
       event.dataTransfer?.setData("text/plain", slot.getAttribute("aria-label") ?? "Equipped item");
       if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
-      event.dataTransfer?.setDragImage(slot, Math.min(slot.clientWidth / 2, 72), Math.min(slot.clientHeight / 2, 72));
+      setItemDragImage(event, slot);
       slot.classList.add("is-dragging");
     });
     slot.addEventListener("dragend", () => {
@@ -269,7 +280,10 @@ function bindInventoryInteractions(targets: { equipment: HTMLElement; pack: HTML
     slot.addEventListener("dragover", (event) => {
       const payload = currentInventoryDragPayload()
         ?? parseInventoryDragPayload(event.dataTransfer?.getData(inventoryDragMime));
-      if (!payload || payload.kind !== "inventory" || !handlers.canEquipItem(payload.itemId, equipSlot)) {
+      const canDrop = payload?.kind === "inventory"
+        ? handlers.canEquipItem(payload.itemId, equipSlot)
+        : payload?.kind === "loot" && handlers.canEquipLoot(equipSlot);
+      if (!canDrop) {
         slot.classList.remove("is-drop-target");
         return;
       }
@@ -285,13 +299,20 @@ function bindInventoryInteractions(targets: { equipment: HTMLElement; pack: HTML
     slot.addEventListener("drop", (event) => {
       const payload = currentInventoryDragPayload()
         ?? parseInventoryDragPayload(event.dataTransfer?.getData(inventoryDragMime));
-      if (!payload || payload.kind !== "inventory" || !handlers.canEquipItem(payload.itemId, equipSlot)) return;
+      const canDrop = payload?.kind === "inventory"
+        ? handlers.canEquipItem(payload.itemId, equipSlot)
+        : payload?.kind === "loot" && handlers.canEquipLoot(equipSlot);
+      if (!payload || !canDrop) return;
 
       event.preventDefault();
       clearInventoryDragPayload();
       clearDropTargets();
       clearEquipmentDropTargets();
-      handlers.onEquipInventoryItem(payload.itemId, equipSlot);
+      if (payload.kind === "loot") {
+        handlers.onEquipLoot(equipSlot);
+      } else if (payload.kind === "inventory") {
+        handlers.onEquipInventoryItem(payload.itemId, equipSlot);
+      }
     });
   });
 
@@ -356,7 +377,7 @@ function bindInventoryInteractions(targets: { equipment: HTMLElement; pack: HTML
       event.dataTransfer?.setData(inventoryDragMime, JSON.stringify(payload));
       event.dataTransfer?.setData("text/plain", item.getAttribute("aria-label") ?? "Inventory item");
       if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
-      event.dataTransfer?.setDragImage(item, Math.min(item.clientWidth / 2, 72), Math.min(item.clientHeight / 2, 72));
+      setItemDragImage(event, item);
       item.classList.add("is-dragging");
     });
     item.addEventListener("dragend", () => {

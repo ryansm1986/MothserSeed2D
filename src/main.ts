@@ -2,8 +2,10 @@ import "./style.css";
 import { createAudioManager } from "./app/audio";
 import { castSpecial } from "./game/combat/abilities";
 import {
+  canEquipDropToSlot,
   canEquipInventoryItemToSlot,
   canPlaceInventoryItem,
+  equipDropToSlot,
   equipInventoryItem,
   moveInventoryItem,
   takeDropToInventory,
@@ -12,7 +14,13 @@ import {
 import { clearTarget, isEnemyAtWorldPoint, lockTarget } from "./game/combat/player";
 import { characterClasses, characterOrder } from "./game/content/classes";
 import { clearInputState, createInputState, gameplayActionForCode } from "./game/input-actions";
+import { hasSavedGame, loadSavedGame, saveGame } from "./game/save";
 import { updateSimulation } from "./game/simulation";
+import {
+  canPlayerTalkToCodger,
+  interactWithCodger,
+  maybeFinishCodgerGift,
+} from "./game/world/intro-room";
 import {
   applySelectedClass,
   allEnemies,
@@ -40,6 +48,7 @@ import { applyInventory, renderInventory } from "./ui/inventory";
 import { applyLootScreen, renderLootScreen } from "./ui/loot";
 import { createMobileControls } from "./ui/mobile-controls";
 import { initializePauseTabs, selectPauseTab, setPauseMenuCopy } from "./ui/pause-menu";
+import { createSaveToastController } from "./ui/save-toast";
 import { createTitleIntroController } from "./ui/title-screen";
 
 const shell = createAppShell();
@@ -49,6 +58,7 @@ const titleIntro = createTitleIntroController({
   titleLogoImage: shell.titleLogoImage,
 });
 const state = createInitialGameState("warrior");
+const saveToast = createSaveToastController(shell.saveToast);
 const inputState = createInputState();
 const audio = createAudioManager({
   musicVolumeInput: shell.musicVolumeInput,
@@ -132,6 +142,7 @@ function updateInventory() {
     canPlaceItem: (payload, slot) =>
       canPlaceInventoryItem(state, payload.width, payload.height, slot, payload.kind === "inventory" ? payload.itemId : null),
     canEquipItem: (itemId, equipSlot) => canEquipInventoryItemToSlot(state, itemId, equipSlot),
+    canEquipLoot: (equipSlot) => canEquipDropToSlot(state, equipSlot),
     onMoveInventoryItem: (itemId, slot) => {
       handleEvents(moveInventoryItem(state, itemId, slot));
       updateInventory();
@@ -149,6 +160,14 @@ function updateInventory() {
       updateHud();
       if (state.ui.isBranchLatticeOpen) updateBranchLattice();
     },
+    onEquipLoot: (equipSlot) => {
+      handleEvents(equipDropToSlot(state, equipSlot));
+      updateInventory();
+      updateLootScreen();
+      updateHud();
+      if (state.ui.isBranchLatticeOpen) updateBranchLattice();
+      if (!state.combat.droppedGear) closeLootMenu();
+    },
     onUnequipItem: (equipSlot, slot) => {
       handleEvents(unequipGearSlot(state, equipSlot, slot ?? null));
       updateInventory();
@@ -164,7 +183,15 @@ function updateLootScreen() {
     grid: shell.lootGrid,
     preview: shell.lootPreview,
     takeAllButton: shell.lootTakeAllButton,
-  }, renderLootScreen(state));
+  }, renderLootScreen(state), {
+    onTakeLootToInventory: () => {
+      handleEvents(takeDropToInventory(state));
+      updateInventory();
+      updateLootScreen();
+      updateHud();
+      if (!state.combat.droppedGear) closeLootMenu();
+    },
+  });
 }
 
 function updateBranchLattice() {
@@ -182,6 +209,32 @@ function renderCharacterSelectScreen() {
     characterDetail: shell.characterDetail,
     continueButton: shell.continueButton,
   }, renderCharacterSelect(state.selectedClassId));
+}
+
+function refreshSaveControls() {
+  shell.titleLoadButton.disabled = !hasSavedGame();
+}
+
+function showGameplayShell() {
+  state.ui.isTitleActive = false;
+  state.ui.isCharacterSelectActive = false;
+  state.ui.isPaused = false;
+  state.ui.isInventoryOpen = false;
+  state.ui.isLootOpen = false;
+  state.ui.isBranchLatticeOpen = false;
+  state.ui.pauseMenuSource = null;
+  clearAllInput();
+  audio.stopTitleMusic();
+  audio.playGameplayMusic();
+  shell.inventoryMenu.classList.add("is-hidden");
+  shell.lootMenu.classList.add("is-hidden");
+  shell.branchLatticeMenu.classList.add("is-hidden");
+  shell.characterSelect.classList.add("is-hidden");
+  shell.loadingScreen.classList.add("is-hidden");
+  shell.pauseMenu.classList.add("is-hidden");
+  shell.titleScreen.classList.add("is-hidden");
+  shell.hud.classList.remove("is-hidden");
+  updateHud();
 }
 
 function showCharacterSelect() {
@@ -226,6 +279,7 @@ function showTitleScreen() {
   shell.hud.classList.add("is-hidden");
   shell.characterSelect.classList.add("is-hidden");
   shell.titleScreen.classList.remove("is-hidden");
+  refreshSaveControls();
   void titleIntro.start();
 }
 
@@ -283,8 +337,11 @@ function openInventory() {
 function closeInventory() {
   if (!state.ui.isInventoryOpen) return;
   state.ui.isInventoryOpen = false;
+  state.ui.isLootOpen = false;
   clearAllInput();
   shell.inventoryMenu.classList.add("is-hidden");
+  shell.lootMenu.classList.add("is-hidden");
+  finishCodgerGiftIfMenusClosed();
 }
 
 function openLootMenu() {
@@ -309,6 +366,7 @@ function closeLootMenu() {
   state.ui.isLootOpen = false;
   clearAllInput();
   shell.lootMenu.classList.add("is-hidden");
+  finishCodgerGiftIfMenusClosed();
 }
 
 function takeAllLoot() {
@@ -321,7 +379,33 @@ function takeAllLoot() {
 }
 
 function openLootOrEquip() {
+  if (talkToCodgerOrOpenGift()) return;
   openLootMenu();
+}
+
+function talkToCodgerOrOpenGift() {
+  if (!isGameplayVisible(state) || state.ui.isPaused || state.ui.pauseMenuSource || state.ui.isBranchLatticeOpen) {
+    return false;
+  }
+  if (!canPlayerTalkToCodger(state)) return false;
+
+  if (state.intro.codger.phase === "giftOffered" && state.combat.droppedGear) {
+    openLootMenu();
+    return true;
+  }
+
+  handleEvents(interactWithCodger(state));
+  updateHud();
+  if (state.intro.codger.phase === "giftOffered" && state.combat.droppedGear) {
+    openLootMenu();
+  }
+  return true;
+}
+
+function finishCodgerGiftIfMenusClosed() {
+  if (state.ui.isInventoryOpen || state.ui.isLootOpen) return;
+  handleEvents(maybeFinishCodgerGift(state));
+  updateHud();
 }
 
 function toggleInventory() {
@@ -472,23 +556,49 @@ async function startGame() {
     new Promise((resolve) => window.setTimeout(resolve, 650)),
   ]);
 
-  state.ui.isCharacterSelectActive = false;
-  state.ui.isPaused = false;
-  state.ui.isInventoryOpen = false;
-  state.ui.isLootOpen = false;
-  state.ui.isBranchLatticeOpen = false;
-  state.ui.pauseMenuSource = null;
-  audio.stopTitleMusic();
-  audio.playGameplayMusic();
-  shell.inventoryMenu.classList.add("is-hidden");
-  shell.lootMenu.classList.add("is-hidden");
-  shell.branchLatticeMenu.classList.add("is-hidden");
-  shell.characterSelect.classList.add("is-hidden");
-  shell.loadingScreen.classList.add("is-hidden");
-  shell.pauseMenu.classList.add("is-hidden");
-  shell.hud.classList.remove("is-hidden");
+  showGameplayShell();
   handleEvents([logEvent(`${selectedClass(state).name} enters the grove`, selectedClass(state).weapon)]);
   isStartingGame = false;
+}
+
+async function loadGameFromTitle() {
+  if (isStartingGame || !state.ui.isTitleActive || !hasSavedGame()) return;
+  const loadedState = loadSavedGame();
+  if (!loadedState) {
+    refreshSaveControls();
+    return;
+  }
+
+  isStartingGame = true;
+  titleIntro.reset();
+  shell.loadingScreen.classList.remove("is-hidden");
+  shell.titleScreen.classList.add("is-hidden");
+  await Promise.all([
+    renderAssetsReady,
+    new Promise((resolve) => window.setTimeout(resolve, 450)),
+  ]);
+
+  Object.assign(state, loadedState);
+  showGameplayShell();
+  handleEvents([logEvent("Save loaded", `${selectedClass(state).name} returns to the grove`)]);
+  isStartingGame = false;
+}
+
+function saveCurrentGame() {
+  if (!isGameplayVisible(state)) return;
+  saveToast.showSaving();
+  const result = saveGame(state);
+  refreshSaveControls();
+  if (result.ok) {
+    saveToast.showComplete();
+  } else {
+    saveToast.showFailed();
+  }
+  handleEvents([
+    result.ok
+      ? logEvent("Game saved", new Date(result.savedAt).toLocaleString())
+      : logEvent("Save failed", result.reason),
+  ]);
 }
 
 function animate(now: number) {
@@ -641,7 +751,10 @@ function handleKeyDown(event: KeyboardEvent) {
   if (action === "special-1") handleEvents(castSpecial(state, 0));
   if (action === "special-2") handleEvents(castSpecial(state, 1));
   if (action === "special-3") handleEvents(castSpecial(state, 2));
-  if (action === "equip") openLootOrEquip();
+  if (action === "equip") {
+    event.preventDefault();
+    if (!event.repeat) openLootOrEquip();
+  }
 }
 
 function handleKeyUp(event: KeyboardEvent) {
@@ -852,15 +965,18 @@ function updateLootCorpseHover(clientX: number, clientY: number) {
 }
 
 shell.startButton.addEventListener("click", showCharacterSelect);
+shell.titleLoadButton.addEventListener("click", () => void loadGameFromTitle());
 shell.titleControlsButton.addEventListener("click", () => openPauseMenu("controls", "title"));
 shell.titleSoundButton.addEventListener("click", () => openPauseMenu("sound", "title"));
 shell.titleScreen.addEventListener("pointerdown", audio.playTitleMusic);
 audio.playTitleMusic();
+refreshSaveControls();
 void titleIntro.start();
 shell.backButton.addEventListener("click", showTitleScreen);
 shell.continueButton.addEventListener("click", () => void startGame());
 shell.resumeButton.addEventListener("click", closePauseMenu);
 shell.quitToTitleButton.addEventListener("click", quitToTitleScreen);
+shell.saveGameButton.addEventListener("click", saveCurrentGame);
 shell.inventoryCloseButton.addEventListener("click", closeInventory);
 shell.lootCloseButton.addEventListener("click", closeLootMenu);
 shell.lootTakeAllButton.addEventListener("click", takeAllLoot);

@@ -29,7 +29,7 @@ export function castSpecial(state: GameState, index: number): GameEvent[] {
   const { player, enemy, combat } = state;
   if (player.lifeState !== "alive") return events;
   const ability = activeWeaponSpecials(state)[index];
-  if (!ability || enemy.state === "dead") return events;
+  if (!ability || enemy.state === "dead" || !enemy.visible) return events;
   const cooldown = combat.cooldowns[ability.id] ?? 0;
   const distanceToEnemy = distance(player, enemy);
 
@@ -203,7 +203,7 @@ function executeLatticeAbility(state: GameState, slotIndex: number, events: Game
   const source = ability.kind === "combo_attack"
     ? "Combo Attack"
     : ability.kind === "front_flip_slash"
-      ? "Panache Slash"
+      ? ability.name
       : "Basic Attack 1";
   dealBasicWeaponAttack(state, damage, source, slotIndex, events);
   if (ability.kind === "front_flip_slash") {

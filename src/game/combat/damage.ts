@@ -21,6 +21,7 @@ function dropGearOnEnemyCorpse(state: GameState, enemy: EnemyState, events: Game
 
   const droppedGear = generateGear(state.selectedClassId);
   state.combat.droppedGear = droppedGear;
+  state.combat.droppedGearSourceLabel = null;
   state.combat.lootCorpseId = enemy.instanceId;
   state.combat.hoveredLootCorpseId = null;
   events.push(logEvent(`${droppedGear.rarity} drop: ${droppedGear.name}`, "Loot the fallen body or press E to open loot"));
@@ -30,6 +31,7 @@ export function dealSpecificEnemyDamage(state: GameState, enemy: EnemyState, amo
   if (enemy.state === "dead" || !enemy.visible) return;
   enemy.health = Math.max(0, enemy.health - amount);
   enemy.flashTimer = 0.12;
+  spawnEnemyDamageText(state, enemy, amount);
   events.push(logEvent(`${source}: ${amount}`, enemy.chainTag ? `${enemy.name} chain: ${enemy.chainTag}` : enemy.name));
 
   if (enemy.health <= 0) {
@@ -65,6 +67,32 @@ export function dealSpecificEnemyDamage(state: GameState, enemy: EnemyState, amo
       state.combat.treeGoblinHeads.length = 0;
     }
   }
+}
+
+function spawnEnemyDamageText(state: GameState, enemy: EnemyState, amount: number) {
+  const idNumber = state.combat.nextFloatingCombatTextId;
+  state.combat.nextFloatingCombatTextId += 1;
+  state.combat.floatingCombatTexts.push({
+    id: `damage-${idNumber}`,
+    kind: "enemyDamage",
+    value: Math.round(amount),
+    x: enemy.x,
+    y: enemy.y - Math.max(58, enemy.radius * 2.1),
+    timer: 0,
+    duration: 0.9,
+    driftX: idNumber % 2 === 0 ? 18 : -18,
+  });
+
+  if (state.combat.floatingCombatTexts.length > 18) {
+    state.combat.floatingCombatTexts.splice(0, state.combat.floatingCombatTexts.length - 18);
+  }
+}
+
+export function updateFloatingCombatTexts(state: GameState, delta: number) {
+  state.combat.floatingCombatTexts.forEach((text) => {
+    text.timer += delta;
+  });
+  state.combat.floatingCombatTexts = state.combat.floatingCombatTexts.filter((text) => text.timer < text.duration);
 }
 
 export function applyChain(state: GameState, tag: string, seconds: number) {

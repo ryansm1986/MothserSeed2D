@@ -12,6 +12,10 @@ export type LootScreenViewModel = {
   hasLoot: boolean;
 };
 
+export type LootInteractionHandlers = {
+  onTakeLootToInventory(): void;
+};
+
 const lootColumns = 5;
 const lootRows = 5;
 
@@ -108,7 +112,7 @@ function renderPreview(state: GameState, gear: GearDrop | null) {
 export function renderLootScreen(state: GameState): LootScreenViewModel {
   const gear = state.combat.droppedGear;
   const corpse = lootCorpse(state);
-  const sourceLabel = corpse ? `${corpse.name} Remains` : "Loot Cache";
+  const sourceLabel = state.combat.droppedGearSourceLabel ?? (corpse ? `${corpse.name} Remains` : "Loot Cache");
 
   return {
     sourceLabel,
@@ -131,6 +135,7 @@ export function applyLootScreen(
     takeAllButton: HTMLButtonElement;
   },
   view: LootScreenViewModel,
+  handlers: LootInteractionHandlers,
 ) {
   targets.source.textContent = view.sourceLabel;
   targets.grid.innerHTML = view.gridHtml;
@@ -138,6 +143,11 @@ export function applyLootScreen(
   targets.takeAllButton.disabled = !view.hasLoot;
 
   targets.grid.querySelectorAll<HTMLElement>("[data-loot-item]").forEach((item) => {
+    item.addEventListener("click", (event) => {
+      if (!event.ctrlKey || event.button !== 0) return;
+      event.preventDefault();
+      handlers.onTakeLootToInventory();
+    });
     item.addEventListener("dragstart", (event) => {
       const payload = {
         kind: "loot",
@@ -148,7 +158,12 @@ export function applyLootScreen(
       event.dataTransfer?.setData(inventoryDragMime, JSON.stringify(payload));
       event.dataTransfer?.setData("text/plain", item.getAttribute("aria-label") ?? "Loot item");
       if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
-      event.dataTransfer?.setDragImage(item, Math.min(item.clientWidth / 2, 72), Math.min(item.clientHeight / 2, 72));
+      const dragImage = item.querySelector<HTMLElement>("img") ?? item;
+      event.dataTransfer?.setDragImage(
+        dragImage,
+        Math.min(dragImage.clientWidth / 2, 72),
+        Math.min(dragImage.clientHeight / 2, 72),
+      );
       item.classList.add("is-dragging");
     });
     item.addEventListener("dragend", () => {

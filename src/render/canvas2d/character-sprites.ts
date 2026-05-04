@@ -108,7 +108,7 @@ async function loadWarriorSprites(): Promise<PlayerSpriteSet> {
     await Promise.all(animations.map(async (animation) => {
       const urls = getWarriorFrameUrls(direction, animation);
       const frames = await Promise.all(urls.map(async (url) => makeImageFrame(await loadImage(url))));
-      output[direction][animation] = animation === "idle" ? makePingPongFrames(frames) : frames;
+      output[direction][animation] = frames;
     }));
     output[direction].run = output[direction].sprint;
     output[direction].damage = output[direction].idle;
@@ -137,15 +137,15 @@ async function loadPurpleMageSprites(): Promise<PlayerSpriteSet> {
   return output;
 }
 
-function makePingPongFrames<T>(frames: T[]): T[] {
-  if (frames.length <= 2) return frames;
-  return [...frames, ...frames.slice(1, -1).reverse()];
-}
-
 function getWarriorFrameUrls(direction: DirectionName, animation: AnimationName): string[] {
   if (animation === "damage" || animation === "victory") return [];
 
   const assetAnimation = warriorAnimationPaths[animation];
+  if (animation === "idle") {
+    const idleDirection = warriorIdleDirectionFor(direction);
+    return findWarriorFrameUrls(assetAnimation, idleDirection);
+  }
+
   const urls = findWarriorFrameUrls(assetAnimation, direction);
 
   if (urls.length > 0) return urls;
@@ -246,14 +246,15 @@ function getWarriorFrameUrls(direction: DirectionName, animation: AnimationName)
 function findWarriorFrameUrls(assetAnimation: string, direction: DirectionName): string[] {
   const prefix = warriorFramePrefix(assetAnimation, direction);
   return Object.entries(warriorFrameUrls)
-    .filter(([path]) => path.includes(prefix) && warriorFramePathMatches(assetAnimation, path))
+    .filter(([path]) => path.includes(prefix) && warriorFramePathMatches(assetAnimation, direction, path))
     .sort(([left], [right]) => warriorFrameSortValue(left) - warriorFrameSortValue(right))
     .map(([, url]) => url);
 }
 
-function warriorFramePathMatches(assetAnimation: string, path: string) {
+function warriorFramePathMatches(assetAnimation: string, direction: DirectionName, path: string) {
   if (assetAnimation === "front_flip_slash") return /front_flip_slash-\d+\.png$/.test(path);
-  return /^\d{2}\.png$/.test(path.slice(path.lastIndexOf("_") + 1));
+  const frameName = assetAnimation === "side_slash" ? "attack" : assetAnimation;
+  return new RegExp(`${frameName}_${direction}_\\d{2}\\.png$`).test(path);
 }
 
 function warriorFrameSortValue(path: string) {
@@ -279,6 +280,12 @@ function warriorFramePrefix(assetAnimation: string, direction: DirectionName) {
 
 function frontFlipSlashDirection(direction: DirectionName): "left" | "right" {
   return direction === "left" || direction === "up_left" || direction === "down_left" ? "left" : "right";
+}
+
+function warriorIdleDirectionFor(direction: DirectionName): DirectionName {
+  if (direction === "up_left" || direction === "up_right") return "up";
+  if (direction === "down_left" || direction === "down_right") return "down";
+  return direction;
 }
 
 function getPurpleMageFrameSource(direction: DirectionName, animation: AnimationName): FrameUrlResolution {

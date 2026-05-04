@@ -30,6 +30,8 @@ import treeGoblinHeadHitUrl from "../../assets/monsters/tree_goblin/sounds/tree_
 import mossGolemRockThrowUrl from "../../assets/monsters/moss_golem_v2/sounds/moss_golem_rock_throw.mp3?url";
 import mossGolemRockImpactUrl from "../../assets/monsters/moss_golem_v2/sounds/moss_golem_rock_impact.mp3?url";
 import mossGolemRockSprayUrl from "../../assets/monsters/moss_golem_v2/sounds/moss_golem_rock_spray.mp3?url";
+import codgerMotherTrialBeginUrl from "../../assets/characters/codger/voice_lines/Mother_Trial_begin.mp3?url";
+import codgerGoUpStairsUrl from "../../assets/characters/codger/voice_lines/Go_Up_stairs.mp3?url";
 import { golemAudio, shroomAudio, treeGoblinAudio } from "../game/content/enemies";
 import type { SoundEventId } from "../game/state";
 import { clamp } from "../game/math";
@@ -72,6 +74,10 @@ const clericAudio = {
   radiantBrandVolume: 0.56,
   wardPulseVolume: 0.52,
   judgmentVolume: 0.66,
+} as const;
+
+const codgerAudio = {
+  voiceVolume: 0.86,
 } as const;
 
 export type AudioSettings = typeof defaultAudioSettings;
@@ -185,6 +191,8 @@ export function createAudioManager(controls: AudioControls) {
     if (id === "mossGolemRockThrow") playSound(mossGolemRockThrowUrl, golemAudio.rockThrowVolume);
     if (id === "mossGolemRockImpact") playSound(mossGolemRockImpactUrl, golemAudio.rockImpactVolume);
     if (id === "mossGolemRockSpray") playSound(mossGolemRockSprayUrl, golemAudio.rockSprayVolume);
+    if (id === "codgerMotherTrialBegin") playSound(codgerMotherTrialBeginUrl, codgerAudio.voiceVolume);
+    if (id === "codgerGoUpStairs") playSound(codgerGoUpStairsUrl, codgerAudio.voiceVolume);
   }
 
   controls.musicVolumeInput.addEventListener("input", () => {

@@ -1,12 +1,15 @@
 import { castSpecial, updateAutoAttack } from "../src/game/combat/abilities";
 import {
+  canEquipDropToSlot,
   canEquipInventoryItemToSlot,
   equipDrop,
+  equipDropToSlot,
   equipInventoryItem,
   gearInventorySize,
   generateGear,
   unequipGearSlot,
 } from "../src/game/combat/gear";
+import { dealEnemyDamage } from "../src/game/combat/damage";
 import { clampToArena } from "../src/game/world/collision";
 import { world } from "../src/game/world/arena";
 import { distance } from "../src/game/math";
@@ -20,6 +23,7 @@ import {
   branchLatticeAbilitySlotCount,
   branchLatticeModifierSlotCount,
   createInitialGameState,
+  createStartingAmulet,
   type GameEvent,
 } from "../src/game/state";
 
@@ -32,18 +36,14 @@ function assert(condition: unknown, message: string): asserts condition {
 const state = createInitialGameState("warrior");
 const serializedState = JSON.stringify(state);
 assert(serializedState.includes("Recruit's Greatsword"), "initial state should be JSON serializable");
-assert(serializedState.includes("Panache Seed Amulet"), "warrior initial state should include the starter Panache amulet");
 assert(serializedState.includes("branchLattice"), "initial state should include Branch Lattice data");
 assert(state.combat.equippedGear.frame.weaponSpecials.length > 0, "initial gear should include weapon specials");
 assert(state.combat.equippedGear.frame.latticeAbilityOptions.length === 0, "initial weapon should not grant lattice abilities");
-assert(state.combat.equippedItems.amulet?.name === "Panache Seed Amulet", "warrior should start with the Panache amulet equipped");
+assert(!state.combat.equippedItems.amulet, "warrior should start before receiving the codger amulet");
+state.combat.equippedItems.amulet = createStartingAmulet("warrior");
 assert(
   branchLatticeFrame(state).latticeAbilityOptions.some((option) => option.kind === "front_flip_slash" && option.tags?.includes("Finisher")),
-  "warrior starter amulet should grant Panache Slash as a Finisher",
-);
-assert(
-  state.combat.branchLattice.abilitySlotIds.some((optionId) => optionId === "lattice:warrior:front-flip-slash"),
-  "warrior should start with Panache Slash slotted into the Branch Lattice",
+  "warrior codger amulet should grant Panache Slash as a Finisher",
 );
 
 assert(applySelectedClass(state, "mage"), "implemented mage class should apply");
@@ -61,10 +61,22 @@ const dodgeEvents = updateSimulation(state, input, 0.016);
 assert(state.player.invulnerableTime > 0, "dodge should grant invulnerability time");
 assert(dodgeEvents.some((event) => event.kind === "log" && event.message === "Dodge window"), "dodge should emit a log event");
 
+const noTargetFacingState = createInitialGameState("warrior");
+noTargetFacingState.player.direction = "up";
+noTargetFacingState.enemy.state = "idle";
+noTargetFacingState.enemy.visible = true;
+noTargetFacingState.enemy.health = noTargetFacingState.enemy.maxHealth;
+noTargetFacingState.enemy.x = noTargetFacingState.player.x + 80;
+noTargetFacingState.enemy.y = noTargetFacingState.player.y + 80;
+noTargetFacingState.combat.targetLocked = false;
+updateSimulation(noTargetFacingState, createInputState(), 0.016);
+assert(noTargetFacingState.player.direction === "up", "cleared target should leave idle facing controlled by movement");
+
 state.selectedClassId = "mage";
 state.player.lifeState = "alive";
 state.player.meter = 120;
 state.enemy.state = "idle";
+state.enemy.visible = true;
 state.enemy.health = state.enemy.maxHealth;
 state.enemy.x = state.player.x + 80;
 state.enemy.y = state.player.y;
@@ -101,6 +113,7 @@ const syncedSlamEvents = updateSimulation(state, createInputState(), 0.016, {
   playerFrameCount: () => 1,
   monsterFrameCount: () => 8,
   moonfallFrameCount: () => 1,
+  codgerFrameCount: () => 1,
 });
 assert(state.enemy.state === "active", "rock slam should become active after windup expires");
 assert(state.enemy.animFrame === 7, "rock slam should reach its final frame when damage is dealt");
@@ -124,10 +137,19 @@ updateSimulation(state, createInputState(), 0.016, {
   playerFrameCount: () => 1,
   monsterFrameCount: () => 8,
   moonfallFrameCount: () => 1,
+  codgerFrameCount: () => 1,
 });
 assert(state.enemy.state === "active", "rock spray should become active after windup expires");
 assert(state.enemy.animFrame === 7, "rock spray should reach its final frame when damage is dealt");
 assert(state.player.health < healthBeforeSyncedSpray, "rock spray should deal damage on the final frame transition");
+
+const combatTextState = createInitialGameState("warrior");
+combatTextState.enemy.visible = true;
+combatTextState.enemy.state = "idle";
+dealEnemyDamage(combatTextState, 13, "Smoke Test", []);
+assert(combatTextState.combat.floatingCombatTexts[0]?.value === 13, "dealing damage should spawn floating combat text");
+updateSimulation(combatTextState, createInputState(), 1);
+assert(combatTextState.combat.floatingCombatTexts.length === 0, "floating combat text should expire after its duration");
 
 for (let index = 0; index < 25; index += 1) {
   const gear = generateGear(state.selectedClassId);
@@ -197,6 +219,8 @@ latticeState.combat.branchLattice.modifierSlotIds = [null, fire.id, fire.id, nul
   .slice(0, branchLatticeModifierSlotCount);
 latticeState.player.lifeState = "alive";
 latticeState.enemy.state = "idle";
+latticeState.enemy.visible = true;
+latticeState.combat.targetLocked = true;
 latticeState.enemy.health = latticeState.enemy.maxHealth;
 latticeState.enemy.x = latticeState.player.x + 80;
 latticeState.enemy.y = latticeState.player.y;
@@ -215,6 +239,7 @@ assert(loopEvents.some((event) => event.kind === "log" && event.message.includes
 assert(activeLatticeSequence(latticeState).filter(Boolean).length === 3, "active lattice sequence should expose slotted auto abilities");
 
 const motherLoadState = createInitialGameState("warrior");
+motherLoadState.combat.equippedItems.amulet = createStartingAmulet("warrior");
 const motherLoadFrame = branchLatticeFrame(motherLoadState);
 const panacheSlash = motherLoadFrame.latticeAbilityOptions.find((option) => option.kind === "front_flip_slash");
 assert(panacheSlash, "warrior should expose Panache Slash");
@@ -222,6 +247,8 @@ motherLoadState.combat.branchLattice.abilitySlotIds = [panacheSlash.id, null, nu
 motherLoadState.player.lifeState = "alive";
 motherLoadState.player.meter = motherLoadState.player.maxMeter;
 motherLoadState.enemy.state = "idle";
+motherLoadState.enemy.visible = true;
+motherLoadState.combat.targetLocked = true;
 motherLoadState.enemy.health = motherLoadState.enemy.maxHealth;
 motherLoadState.enemy.x = motherLoadState.player.x + 80;
 motherLoadState.enemy.y = motherLoadState.player.y;
@@ -256,6 +283,19 @@ ringState.combat.inventoryItems.push({
 assert(canEquipInventoryItemToSlot(ringState, "test-ring", "ringTwo"), "rings should be accepted by either ring equipment slot");
 equipInventoryItem(ringState, "test-ring", "ringTwo");
 assert(ringState.combat.equippedItems.ringTwo === ringDrop, "drag-targeted ring equip should use the requested ring slot");
+
+const lootEquipState = createInitialGameState("warrior");
+let helmetDrop = generateGear("warrior");
+for (let index = 0; index < 80 && helmetDrop.slot !== "helmet"; index += 1) {
+  helmetDrop = generateGear("warrior");
+}
+assert(helmetDrop.slot === "helmet", "test setup should generate a helmet");
+lootEquipState.combat.droppedGear = helmetDrop;
+assert(canEquipDropToSlot(lootEquipState, "helmet"), "loot helmet should be accepted by the helmet equipment slot");
+assert(!canEquipDropToSlot(lootEquipState, "boots"), "loot helmet should not be accepted by the boots equipment slot");
+equipDropToSlot(lootEquipState, "helmet");
+assert(lootEquipState.combat.equippedItems.helmet === helmetDrop, "drag-targeted loot equip should use the requested slot");
+assert(!lootEquipState.combat.droppedGear, "drag-targeted loot equip should clear the loot drop");
 
 latticeState.combat.branchLattice.abilitySlotIds[1] = "lattice:not-on-frame";
 latticeState.combat.branchLattice.abilitySlotIds[2] = haste.id;

@@ -2,11 +2,12 @@ import type { InputState } from "./input-actions";
 import { type AnimationFrameLookup } from "../render/canvas2d/types";
 import { enemyAttackTimings } from "./content/enemies";
 import { allEnemies, livingEnemies, soundEvent, type EnemyState, type GameEvent, type GameState } from "./state";
-import { respawnPlayer, updateBleed } from "./combat/damage";
+import { respawnPlayer, updateBleed, updateFloatingCombatTexts } from "./combat/damage";
 import { updateEnemy } from "./combat/enemy-ai";
 import { updateAutoAttack, updateCooldowns } from "./combat/abilities";
 import { updatePlayer } from "./combat/player";
 import { updateRoomTransition } from "./world/rooms";
+import { updateIntroRoom } from "./world/intro-room";
 import {
   updateMagicMissiles,
   updateEnemyRockThrows,
@@ -29,6 +30,8 @@ export function updateSimulation(
   const events: GameEvent[] = [];
 
   updateCooldowns(state, delta);
+  updateFloatingCombatTexts(state, delta);
+  updateIntroRoom(state, delta, frameLookup?.codgerFrameCount() ?? 1);
   updatePlayer(state, inputState, delta, events);
   updateRoomTransition(state, delta, events);
   updateCombat(state, delta, events, frameLookup);

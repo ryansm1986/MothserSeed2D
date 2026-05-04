@@ -2,14 +2,17 @@ import { enemiesForRoom, type EnemyDefinition } from "../content/enemies";
 import { createEnemyAttackCooldowns, createMotherLoadWindowState, logEvent, type EnemyState, type GameEvent, type GameState } from "../state";
 import { world } from "./arena";
 import { isInStairZone } from "./collision";
+import { canUseIntroStairs } from "./intro-room";
 
 export function updateRoomTransition(state: GameState, delta: number, events: GameEvent[]) {
   state.combat.roomTransitionCooldown = Math.max(0, state.combat.roomTransitionCooldown - delta);
   if (state.combat.roomTransitionCooldown > 0 || !isInStairZone(state.player)) return;
+  if (!canUseIntroStairs(state)) return;
 
   state.combat.roomIndex += 1;
   state.combat.roomTransitionCooldown = 1.2;
   state.combat.droppedGear = null;
+  state.combat.droppedGearSourceLabel = null;
   state.combat.lootCorpseId = null;
   state.combat.hoveredLootCorpseId = null;
   state.combat.targetLocked = true;
@@ -26,7 +29,8 @@ export function updateRoomTransition(state: GameState, delta: number, events: Ga
 }
 
 export function spawnRoomEnemy(state: GameState) {
-  const encounter = enemiesForRoom(state.combat.roomIndex);
+  const encounterRoomIndex = Math.max(0, state.combat.roomIndex - 1);
+  const encounter = enemiesForRoom(encounterRoomIndex);
   state.combat.lootCorpseId = null;
   state.combat.hoveredLootCorpseId = null;
   const spacing = encounter.length > 1 ? 180 : 0;

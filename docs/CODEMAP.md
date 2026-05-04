@@ -15,6 +15,7 @@
 ## Game State And Simulation
 
 - `src/game/state.ts` defines player, enemy, combat runtime, weapon Specials, Branch Lattice auto-loop state, Mother Load window state, UI flow, and events.
+- `src/game/save.ts` owns versioned local save/load data, preserving class, vitals, room, intro progress, equipment, inventory, and Branch Lattice while restoring live combat to a safe clean state.
 - `src/game/simulation.ts` coordinates the frame update and returns `GameEvent[]`.
 - `src/game/combat/player.ts` owns movement, stamina, dodge, target lock, and facing.
 - `src/game/combat/enemy-ai.ts` owns Rootbound Elite movement, windup/active/recovery states, and hit checks.
@@ -30,6 +31,7 @@
 - `src/game/content/world-assets.ts` is stable world asset rect data.
 - `src/game/world/arena.ts` is current arena size, routes, clearings, and decorative placement.
 - `src/game/world/collision.ts` is gameplay collision and arena clamping.
+- `src/game/world/intro-room.ts` owns the initial codger room interaction, tutorial dialogue, starter amulet gift, and intro stair gating.
 
 ## Rendering
 

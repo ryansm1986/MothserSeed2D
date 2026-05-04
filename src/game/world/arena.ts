@@ -54,6 +54,10 @@ export const world = {
     x: (dungeonTreeArena.sourceWidth * dungeonTreeArena.scale) / 2,
     y: 430 * dungeonTreeArena.scale,
   },
+  codgerSpawn: {
+    x: (dungeonTreeArena.sourceWidth * dungeonTreeArena.scale) / 2,
+    y: (dungeonTreeArena.sourceHeight * dungeonTreeArena.scale) / 2,
+  },
   stairZones: [
     { id: "north_stairs", x: 724 * dungeonTreeArena.scale, y: 154 * dungeonTreeArena.scale, rx: 155 * dungeonTreeArena.scale, ry: 92 * dungeonTreeArena.scale },
     { id: "south_stairs", x: 724 * dungeonTreeArena.scale, y: 974 * dungeonTreeArena.scale, rx: 178 * dungeonTreeArena.scale, ry: 96 * dungeonTreeArena.scale },

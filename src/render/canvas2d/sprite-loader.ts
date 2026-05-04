@@ -75,6 +75,15 @@ const verdantExplosionFrameUrls = import.meta.glob(
   },
 ) as Record<string, string>;
 
+const codgerIdleFrameUrls = import.meta.glob(
+  "../../../assets/characters/codger/idle_bird_then_laugh_hold_sprite/codger-bird-laugh-hold-idle-*.png",
+  {
+    eager: true,
+    import: "default",
+    query: "?url",
+  },
+) as Record<string, string>;
+
 const pendingImages = new Set<HTMLImageElement>();
 
 export async function loadRenderAssets(): Promise<RenderAssets> {
@@ -105,6 +114,9 @@ export function createAnimationFrameLookup(assets: RenderAssets): AnimationFrame
     },
     moonfallFrameCount() {
       return assets.moonfallFrames.length;
+    },
+    codgerFrameCount() {
+      return assets.codgerIdleFrames.length;
     },
   };
 }
@@ -142,8 +154,10 @@ async function loadWorldAndEffectAssets(): Promise<Omit<RenderAssets, "playerSpr
     .sort(([left], [right]) => left.localeCompare(right));
   const verdantExplosionEntries = Object.entries(verdantExplosionFrameUrls)
     .sort(([left], [right]) => left.localeCompare(right));
+  const codgerIdleEntries = Object.entries(codgerIdleFrameUrls)
+    .sort(([left], [right]) => frameNumberFromPath(left) - frameNumberFromPath(right));
 
-  const [magicMissileFrames, moonfallFrames, enemyRockThrowFrames, poisonCloudFrames, shroomlingFrames, spinningHeadFrames, motherslashWaveFrames, verdantExplosionFrames] = await Promise.all([
+  const [magicMissileFrames, moonfallFrames, enemyRockThrowFrames, poisonCloudFrames, shroomlingFrames, spinningHeadFrames, motherslashWaveFrames, verdantExplosionFrames, codgerIdleFrames] = await Promise.all([
     magicMissileEntries.length > 0
       ? Promise.all(magicMissileEntries.map(([, url]) => loadImage(url).then(makeImageFrame)))
       : loadImage(magicMissileUrl).then(makeGreenScreenFrame).then((frame) => [frame]),
@@ -156,6 +170,7 @@ async function loadWorldAndEffectAssets(): Promise<Omit<RenderAssets, "playerSpr
     Promise.all(spinningHeadEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
     Promise.all(motherslashWaveEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
     Promise.all(verdantExplosionEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(codgerIdleEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
   ]);
 
   return {
@@ -172,7 +187,13 @@ async function loadWorldAndEffectAssets(): Promise<Omit<RenderAssets, "playerSpr
     moonfallFrames,
     motherslashWaveFrames,
     verdantExplosionFrames,
+    codgerIdleFrames,
   };
+}
+
+function frameNumberFromPath(path: string) {
+  const match = path.match(/(\d+)\.png$/);
+  return match ? Number(match[1]) : 0;
 }
 
 export function loadImage(url: string, attempt = 0): Promise<HTMLImageElement> {

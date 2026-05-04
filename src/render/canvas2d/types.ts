@@ -38,12 +38,14 @@ export type RenderAssets = {
   moonfallFrames: SpriteFrame[];
   motherslashWaveFrames: SpriteFrame[];
   verdantExplosionFrames: SpriteFrame[];
+  codgerIdleFrames: SpriteFrame[];
 };
 
 export type AnimationFrameLookup = {
   playerFrameCount(classId: ClassId, direction: DirectionName, animation: AnimationName): number;
   monsterFrameCount(monsterId: MonsterId, direction: DirectionName, animation: MonsterAnimationName): number;
   moonfallFrameCount(): number;
+  codgerFrameCount(): number;
 };
 
 export type CanvasRenderer = {

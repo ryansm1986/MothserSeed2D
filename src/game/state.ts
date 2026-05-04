@@ -11,6 +11,7 @@ import type {
   FrameGear,
   GearDrop,
   GearEquipSlot,
+  LatticeAbilityOption,
   MonsterId,
   MonsterAnimationName,
   PlayerLifeState,
@@ -181,6 +182,15 @@ export type VerdantExplosionEffect = Vec2 & {
   soundPlayed: boolean;
 };
 
+export type FloatingCombatText = Vec2 & {
+  id: string;
+  kind: "enemyDamage";
+  value: number;
+  timer: number;
+  duration: number;
+  driftX: number;
+};
+
 export type CombatRuntimeState = {
   cooldowns: Record<string, number>;
   magicMissiles: MagicMissileProjectile[];
@@ -191,11 +201,14 @@ export type CombatRuntimeState = {
   shroomSporeClouds: ShroomSporeCloud[];
   shroomlings: ShroomlingProjectile[];
   treeGoblinHeads: TreeGoblinHeadProjectile[];
+  floatingCombatTexts: FloatingCombatText[];
+  nextFloatingCombatTextId: number;
   pendingMagicMissileCast: PendingMagicMissileCast | null;
   pendingMoonfallCast: PendingMoonfallCast | null;
   motherLoadWindow: MotherLoadWindowState;
   targetLocked: boolean;
   droppedGear: GearDrop | null;
+  droppedGearSourceLabel: string | null;
   lootCorpseId: string | null;
   hoveredLootCorpseId: string | null;
   inventoryItems: InventoryBagItem[];
@@ -259,7 +272,9 @@ export type SoundEventId =
   | "treeGoblinHeadHit"
   | "mossGolemRockThrow"
   | "mossGolemRockImpact"
-  | "mossGolemRockSpray";
+  | "mossGolemRockSpray"
+  | "codgerMotherTrialBegin"
+  | "codgerGoUpStairs";
 
 export type GameEvent =
   | { kind: "log"; message: string; detail: string }
@@ -272,17 +287,27 @@ export type GameState = {
   extraEnemies: EnemyState[];
   obstacles: Obstacle[];
   combat: CombatRuntimeState;
+  intro: IntroRoomState;
   ui: UiFlowState;
+};
+
+export type IntroRoomState = {
+  codger: {
+    x: number;
+    y: number;
+    radius: number;
+    interactRadius: number;
+    phase: "waiting" | "giftOffered" | "readyForStairs";
+    dialogueText: string | null;
+    animTimer: number;
+    animFrame: number;
+  };
 };
 
 export function createInitialGameState(selectedClassId: ClassId = "warrior"): GameState {
   const initialWeapon = createStartingWeapon(selectedClassId);
-  const initialAmulet = createStartingAmulet(selectedClassId);
-  const equippedItems: Partial<Record<GearEquipSlot, GearDrop>> = initialAmulet
-    ? { weapon: initialWeapon, amulet: initialAmulet }
-    : { weapon: initialWeapon };
+  const equippedItems: Partial<Record<GearEquipSlot, GearDrop>> = { weapon: initialWeapon };
   const branchLattice = createBranchLatticeState(selectedClassId, "Common");
-  assignStartingLatticeAbilities(branchLattice, initialAmulet);
 
   return {
     selectedClassId,
@@ -342,7 +367,7 @@ export function createInitialGameState(selectedClassId: ClassId = "warrior"): Ga
       direction: "down",
       animTimer: 0,
       animFrame: 0,
-      visible: true,
+      visible: false,
     },
     extraEnemies: [],
     obstacles: [],
@@ -356,11 +381,14 @@ export function createInitialGameState(selectedClassId: ClassId = "warrior"): Ga
       shroomSporeClouds: [],
       shroomlings: [],
       treeGoblinHeads: [],
+      floatingCombatTexts: [],
+      nextFloatingCombatTextId: 1,
       pendingMagicMissileCast: null,
       pendingMoonfallCast: null,
       motherLoadWindow: createMotherLoadWindowState(),
-      targetLocked: true,
+      targetLocked: false,
       droppedGear: null,
+      droppedGearSourceLabel: null,
       lootCorpseId: null,
       hoveredLootCorpseId: null,
       inventoryItems: [],
@@ -374,6 +402,7 @@ export function createInitialGameState(selectedClassId: ClassId = "warrior"): Ga
       roomIndex: 0,
       roomTransitionCooldown: 0,
     },
+    intro: createIntroRoomState(),
     ui: {
       isTitleActive: true,
       isCharacterSelectActive: false,
@@ -494,9 +523,7 @@ export function applySelectedClass(state: GameState, classId: ClassId = state.se
   const currentClass = characterClasses[classId];
   if (!currentClass.implemented) return false;
   const startingWeapon = createStartingWeapon(classId);
-  const startingAmulet = createStartingAmulet(classId);
   const branchLattice = createBranchLatticeState(classId, startingWeapon.rarity);
-  assignStartingLatticeAbilities(branchLattice, startingAmulet);
 
   state.selectedClassId = classId;
   state.player.maxHealth = currentClass.stats.health;
@@ -510,9 +537,7 @@ export function applySelectedClass(state: GameState, classId: ClassId = state.se
   state.player.frontFlipSlashTime = 0;
   state.combat.cooldowns = {};
   state.combat.equippedGear = startingWeapon;
-  state.combat.equippedItems = startingAmulet
-    ? { weapon: startingWeapon, amulet: startingAmulet }
-    : { weapon: startingWeapon };
+  state.combat.equippedItems = { weapon: startingWeapon };
   state.combat.branchLattice = branchLattice;
   state.combat.autoLoop = createAutoAttackLoopState();
   state.combat.motherLoadWindow = createMotherLoadWindowState();
@@ -525,6 +550,21 @@ export function logEvent(message: string, detail = ""): GameEvent {
 
 export function soundEvent(id: SoundEventId): GameEvent {
   return { kind: "sound", id };
+}
+
+export function createIntroRoomState(): IntroRoomState {
+  return {
+    codger: {
+      x: world.codgerSpawn.x,
+      y: world.codgerSpawn.y,
+      radius: 44,
+      interactRadius: 190,
+      phase: "waiting",
+      dialogueText: null,
+      animTimer: 0,
+      animFrame: 0,
+    },
+  };
 }
 
 export function createBranchLatticeState(classId: ClassId, rarity: GearDrop["rarity"]): BranchLatticeState {
@@ -574,39 +614,47 @@ function createStartingWeapon(classId: ClassId): GearDrop {
   };
 }
 
-function createStartingAmulet(classId: ClassId): GearDrop | null {
-  if (classId !== "warrior") return null;
-
+export function createStartingAmulet(classId: ClassId): GearDrop {
+  const finisher = createStarterFinisherAbility(classId);
   return {
-    name: "Panache Seed Amulet",
+    name: `${characterClasses[classId].name} Trial Amulet`,
     slot: "amulet",
     rarity: "Common",
     power: 0,
-    ability: "Grants Panache Slash, a Finisher that opens Mother Load.",
+    ability: `Grants ${finisher.name}, a Finisher that opens Mother Load.`,
     frame: {
       weaponSpecials: [],
-      latticeAbilityOptions: [createPanacheSlashAbility()],
+      latticeAbilityOptions: [finisher],
       modifierOptions: [],
     },
   };
 }
 
-function assignStartingLatticeAbilities(branchLattice: BranchLatticeState, amulet: GearDrop | null) {
-  const panache = amulet?.frame.latticeAbilityOptions.find((option) => option.kind === "front_flip_slash");
-  if (!panache || branchLattice.abilitySlotIds.includes(panache.id)) return;
-  branchLattice.abilitySlotIds[1] = panache.id;
+export function assignStartingLatticeAbilities(branchLattice: BranchLatticeState, amulet: GearDrop | null) {
+  const finisher = amulet?.frame.latticeAbilityOptions.find((option) => option.tags?.includes("Finisher"));
+  if (!finisher || branchLattice.abilitySlotIds.includes(finisher.id)) return;
+  branchLattice.abilitySlotIds[1] = finisher.id;
 }
 
-function createPanacheSlashAbility(): FrameGear["latticeAbilityOptions"][number] {
+function createStarterFinisherAbility(classId: ClassId): LatticeAbilityOption {
+  const names: Record<ClassId, { id: string; name: string; glyph: string }> = {
+    warrior: { id: "lattice:warrior:front-flip-slash", name: "Panache Slash", glyph: "PS" },
+    ranger: { id: "lattice:ranger:greenwood-flourish", name: "Greenwood Flourish", glyph: "GF" },
+    mage: { id: "lattice:mage:moonveil-flourish", name: "Moonveil Flourish", glyph: "MF" },
+    thief: { id: "lattice:thief:shadowglass-flourish", name: "Shadowglass Flourish", glyph: "SF" },
+    cleric: { id: "lattice:cleric:dawnroot-flourish", name: "Dawnroot Flourish", glyph: "DF" },
+  };
+  const finisher = names[classId];
+
   return {
-    id: "lattice:warrior:front-flip-slash",
-    kind: "front_flip_slash" as const,
-    name: "Panache Slash",
-    detail: "Finisher front flip slash. Opens a Mother Load window until the next auto sequence starts.",
-    glyph: "PS",
-    range: 172,
+    id: finisher.id,
+    kind: "front_flip_slash",
+    name: finisher.name,
+    detail: "Starter Finisher. Opens a Mother Load window until the next auto sequence starts.",
+    glyph: finisher.glyph,
+    range: classId === "mage" ? 360 : classId === "cleric" ? 210 : 172,
     baseCooldown: 0.92,
-    source: "gear" as const,
+    source: "gear",
     tags: ["Finisher"],
   };
 }
