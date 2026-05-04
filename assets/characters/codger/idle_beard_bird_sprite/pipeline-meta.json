@@ -1,0 +1,155 @@
+{
+  "target": "npc",
+  "mode": "idle",
+  "prompt": "Create a full-body 2D game NPC idle animation sprite sheet using the image just shown as the visual reference. Preserve the exact same old man codger sprite identity and source style: full-body fantasy forest elder, leafy green hair and beard, pointed ears, green cloak with gold trim and leaf/acorn ornaments, boots, wooden staff with hanging charm, pixel-inspired painted sprite rendering, same proportions, same costume, same palette, same staff silhouette. Add only a tiny woodland bird emerging from his beard for this idle variant. Do not redesign the character. Do not make chibi, super-deformed, cute mascot, plush, toy, sticker, portrait, bust, or any alternate style.\n\nCreate exactly 4 equal cells in a 2x2 grid, no borders or frame lines between cells. Each cell contains the same full-body standing codger at the same pixel scale and same bounding box, filling about 70% of the cell height with clear magenta margin. The tiny bird should stay nestled in or immediately against the beard, never detached far from the character.\n\nFrame 1 top-left: calm idle, beard rustles slightly, a few beard strands part near the upper beard under the mustache, only the hint of a tiny bird beak or head visible. Frame 2 top-right: a tiny green-brown woodland bird pops its head out of the beard, eyes open, looking forward, codger still smiling gently. Frame 3 bottom-left: the bird looks to the viewer's left while perched partly inside the beard, codger amused, staff planted. Frame 4 bottom-right: the bird looks to the viewer's right, still half-hidden in the beard, codger calm, ready to loop back. Make it loopable as an idle animation.\n\nContainment: the entire full body, staff tip, staff base, charm, hair, beard, cloak hem, boots, leaves, ornaments, and tiny bird must fit fully inside each cell. No body part, staff piece, feather, or bird beak may cross or touch a cell edge. Leave at least 40 pixels of #FF00FF magenta margin above the staff/hair and below the boots/staff base in every cell. Use the same silhouette scale in every frame. No floating detached effects outside the main silhouette.\n\nBackground: 100% solid flat #FF00FF magenta in every cell, no gradients, no shadows on the background, no white background, no texture, no transparency, no text, no labels, no UI.",
+  "role": "old_man",
+  "input": "C:\\Users\\there\\.codex\\generated_images\\019df0c5-3134-7bb3-9417-0be27037c2f1\\ig_024ac99e95b1febf0169f804af12688191a5236c7d73fed909.png",
+  "threshold": 210,
+  "edge_threshold": 220,
+  "duration": 360,
+  "rows": 2,
+  "cols": 2,
+  "cell_size": 512,
+  "fit_scale": 0.9,
+  "trim_border": 4,
+  "edge_clean_depth": 5,
+  "align": "bottom",
+  "shared_scale": true,
+  "component_mode": "all",
+  "component_padding": 8,
+  "min_component_area": 64,
+  "edge_touch_margin": 0,
+  "frame_labels": [
+    "codger-beard-bird-idle-1",
+    "codger-beard-bird-idle-2",
+    "codger-beard-bird-idle-3",
+    "codger-beard-bird-idle-4"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        627,
+        627
+      ],
+      "component_mode": "all",
+      "component_count": 1,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        160,
+        39,
+        515,
+        573
+      ],
+      "edge_touch": false,
+      "output_size": [
+        305,
+        459
+      ],
+      "paste_position": [
+        103,
+        28
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        627,
+        0,
+        1254,
+        627
+      ],
+      "component_mode": "all",
+      "component_count": 2,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        78,
+        39,
+        434,
+        573
+      ],
+      "edge_touch": false,
+      "output_size": [
+        306,
+        459
+      ],
+      "paste_position": [
+        103,
+        28
+      ]
+    },
+    {
+      "grid": [
+        1,
+        0
+      ],
+      "source_box": [
+        0,
+        627,
+        627,
+        1254
+      ],
+      "component_mode": "all",
+      "component_count": 1,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        157,
+        19,
+        512,
+        554
+      ],
+      "edge_touch": false,
+      "output_size": [
+        305,
+        460
+      ],
+      "paste_position": [
+        103,
+        27
+      ]
+    },
+    {
+      "grid": [
+        1,
+        1
+      ],
+      "source_box": [
+        627,
+        627,
+        1254,
+        1254
+      ],
+      "component_mode": "all",
+      "component_count": 1,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        79,
+        19,
+        435,
+        554
+      ],
+      "edge_touch": false,
+      "output_size": [
+        306,
+        460
+      ],
+      "paste_position": [
+        103,
+        27
+      ]
+    }
+  ],
+  "edge_touch_frames": []
+}

@@ -181,7 +181,6 @@ function updateLootScreen() {
   applyLootScreen({
     source: shell.lootSource,
     grid: shell.lootGrid,
-    preview: shell.lootPreview,
     takeAllButton: shell.lootTakeAllButton,
   }, renderLootScreen(state), {
     onTakeLootToInventory: () => {

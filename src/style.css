@@ -1806,7 +1806,7 @@ canvas {
   width: min(430px, max(360px, calc(100vw - 720px)));
   height: min(760px, calc(100vh - clamp(36px, 6vw, 68px)));
   min-height: 0;
-  overflow: hidden;
+  overflow: visible;
   padding: clamp(28px, 3vw, 42px) clamp(30px, 3vw, 44px) clamp(24px, 2.6vw, 36px);
   border-radius: 8px;
   background:
@@ -1922,7 +1922,7 @@ canvas {
   min-height: 0;
   display: grid;
   grid-template-columns: 1fr;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 12px;
   align-items: stretch;
 }
@@ -1938,12 +1938,13 @@ canvas {
   align-items: center;
   justify-items: center;
   padding: 4px 0;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .loot-grid {
   position: relative;
   display: grid;
+  overflow: visible;
   width: min(100%, 286px);
   max-width: 286px;
   max-height: min(100%, 286px);
@@ -1964,6 +1965,7 @@ canvas {
 }
 
 .loot-item {
+  position: relative;
   grid-column: var(--item-col) / span var(--item-w);
   grid-row: var(--item-row) / span var(--item-h);
   z-index: 2;
@@ -1982,9 +1984,23 @@ canvas {
 
 .loot-item:hover,
 .loot-item:focus-visible {
+  z-index: 120;
   outline: 2px solid rgba(255, 224, 138, 0.82);
   outline-offset: -5px;
   filter: brightness(1.14);
+}
+
+.loot-item .inventory-item-preview {
+  right: auto;
+  left: calc(100% + 10px);
+  transform: translateY(-50%) translateX(4px);
+}
+
+.loot-item:hover .inventory-item-preview,
+.loot-item:focus-visible .inventory-item-preview {
+  opacity: 1;
+  transform: translateY(-50%);
+  visibility: visible;
 }
 
 .loot-item.is-dragging {
@@ -2004,7 +2020,7 @@ canvas {
 .loot-preview {
   display: grid;
   min-width: 0;
-  overflow: hidden;
+  overflow: auto;
   padding: 16px 18px;
   border-radius: 6px;
   background:
@@ -2115,6 +2131,53 @@ canvas {
   width: 100%;
   gap: 5px;
   margin: 0;
+}
+
+.loot-preview-card section {
+  display: grid;
+  width: 100%;
+  gap: 5px;
+  text-align: left;
+}
+
+.loot-preview-card h3 {
+  margin: 0;
+  color: rgba(255, 224, 138, 0.82);
+  font-family: "Lucida Console", Monaco, Consolas, monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.loot-preview-card ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.loot-preview-card li {
+  display: grid;
+  gap: 2px;
+  padding: 6px 7px;
+  border: 1px solid rgba(255, 224, 138, 0.14);
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.loot-preview-card li strong {
+  color: rgba(255, 224, 138, 0.94);
+  font-family: "Lucida Console", Monaco, Consolas, monospace;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.loot-preview-card li span {
+  color: rgba(246, 239, 208, 0.74);
+  font-size: 11px;
+  line-height: 1.3;
 }
 
 .loot-stat-list div {
@@ -3760,7 +3823,7 @@ body .game-shell * {
 
   .loot-content {
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(0, 300px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     gap: 12px;
   }
 
@@ -3814,6 +3877,10 @@ body .game-shell * {
   .loot-stat-list {
     grid-column: 1 / -1;
     gap: 5px;
+  }
+
+  .loot-preview-card section {
+    grid-column: 1 / -1;
   }
 
   .loot-stat-list div {

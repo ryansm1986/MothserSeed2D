@@ -39,7 +39,7 @@ The current playable character path has these stages:
 6. `updateAutoAttack()` in `src/game/combat/abilities.ts` runs the Branch Lattice auto-attack loop.
 7. Finisher-tagged Branch abilities open a Mother Load window until the next auto sequence starts.
 8. `castSpecial()` in `src/game/combat/abilities.ts` dispatches weapon Special behavior by `special.id` and consumes an active Mother Load window for bonus effects.
-9. Projectile/spell state updates live in `src/game/combat/projectiles.ts`; visuals are drawn in `renderer.ts`.
+9. Projectile/spell state updates live in `src/game/combat/projectiles.ts`; visuals are drawn in `renderer.ts`. Purple Mage's Moonfall Mother Load queues the Moonwell beam after the Moonfall animation finishes and plays `A_Moonwell.mp3` plus the Moonwell effect sound with the beam.
 10. `renderHud()` reads state and ability metadata for the panels.
 
 ## Add A Playable Character
@@ -154,7 +154,9 @@ const purpleMageFrameUrls = import.meta.glob([
   "../assets/characters/purple_mage/sprint/frames/sprint_*_[0-9][0-9].png",
   "../assets/characters/purple_mage/dodge/frames/dodge_*_[0-9][0-9].png",
   "../assets/characters/purple_mage/attack/frames/attack_*_[0-9][0-9].png",
+  "../assets/characters/purple_mage/staff_point_cast/frames/staff_point_cast_*_[0-9][0-9].png",
   "../assets/characters/purple_mage/special_cast/frames/special_cast_*_[0-9][0-9].png",
+  "../assets/characters/purple_mage/spin_cast/frames/spin_cast_*_[0-9][0-9].png",
 ], {
   eager: true,
   import: "default",
@@ -170,11 +172,12 @@ Add a loader that returns a complete `PlayerSpriteSet`. Every direction should p
 - `run`
 - `dodge_roll`
 - `attack1`
+- `attack1_side_slash`
 - `attack2`
 - `damage`
 - `victory`
 
-Fallbacks are fine during prototyping. For example, the purple mage currently uses normalized cardinal idle frames, `walk_v2/frames` for walking, dedicated dodge frames for dodge rolls, sprint frames for sprint/run, `attack/frames` for Magic Missile, and `special_cast/frames` for Moonfall casting. If one sprint direction is missing during asset production, prefer an explicit fallback such as mirroring the opposite diagonal over silently dropping back to walk frames.
+Fallbacks are fine during prototyping. For example, the purple mage currently uses normalized cardinal idle frames, `walk_v2/frames` for walking, dedicated dodge frames for dodge rolls, sprint frames for sprint/run, `attack/frames` for Magic Missile, `staff_point_cast/frames` as the alternate basic attack cast, `spin_cast/frames` for Moonveil Flourish, and `special_cast/frames` for Moonfall casting. If one sprint direction is missing during asset production, prefer an explicit fallback such as mirroring the opposite diagonal over silently dropping back to walk frames.
 
 Register the sprite set in `loadPlayerSprites()`:
 
@@ -268,7 +271,7 @@ Keep Mother Load state serializable:
 }
 ```
 
-The first implemented Finisher is the warrior's **Panache Slash**, a front flip slash granted by the class starter amulet. Starter amulets are now offered by the codger in the initial room through `src/game/world/intro-room.ts`; when equipped, the amulet contributes its class Finisher option to the Branch Lattice and the lattice auto-slots it when possible. Warrior Panache uses the warrior `front_flip_slash` animation, with a render-side lift on frames 2-6 to sell the jump without moving the gameplay collision point. It deals a heavier melee auto hit and primes Motherslash so the cyclone waves gain bonus damage, a small meter refund, the Mother Load chain tag, and the **Verdant Explosion** visual from `assets/effects/motherload/verdant_explosion`. If the Mother Load window opens while a weapon Special is usable, `openMotherLoadWindow()` emits the `warriorTimeForMotherload` voice cue from `assets/characters/green_warrior/sounds/voice/Time_for_Motherload.mp3`.
+The first implemented Finisher is the warrior's **Panache Slash**, a front flip slash granted by the class starter amulet. Starter amulets are now offered by the codger in the initial room through `src/game/world/intro-room.ts`; when equipped, the amulet contributes its class Finisher option to the Branch Lattice and the lattice auto-slots it when possible. Warrior Panache uses the warrior `front_flip_slash` animation, with a render-side lift on frames 2-6 to sell the jump without moving the gameplay collision point. It deals a heavier melee auto hit and primes Motherslash so the cyclone waves gain bonus damage, a small meter refund, the Mother Load chain tag, and the **Verdant Explosion** visual from `assets/effects/motherload/verdant_explosion`. Purple Mage **Moonveil Flourish** is its own lattice kind: it uses the mage spin-cast animation and spawns the moon-burst frames from `assets/characters/purple_mage/spin_cast/special_effects/moon_burst` under the current target before opening the Mother Load window. If the Mother Load window opens while a weapon Special is usable, `openMotherLoadWindow()` emits the warrior `warriorTimeForMotherload` cue from `assets/characters/green_warrior/sounds/voice/Time_for_Motherload.mp3` or the purple mage `mageMoonAwaits` cue from `assets/characters/purple_mage/voice_lines/Moon_awaits.mp3`.
 
 ### 7. Implement Specials
 

@@ -43,7 +43,6 @@ export type AppShell = {
   lootCloseButton: HTMLButtonElement;
   lootSource: HTMLElement;
   lootGrid: HTMLElement;
-  lootPreview: HTMLElement;
   lootTakeAllButton: HTMLButtonElement;
   branchLatticeMenu: HTMLElement;
   branchLatticeFrame: HTMLDivElement;
@@ -162,7 +161,6 @@ export function createAppShell(): AppShell {
         <p class="loot-source" id="loot-source">Loot Cache</p>
         <div class="loot-content">
           <section class="loot-grid-panel" id="loot-grid-panel" aria-label="Loot items"></section>
-          <aside class="loot-preview" id="loot-preview" aria-label="Item preview"></aside>
         </div>
         <footer class="loot-footer">
           <button class="loot-take-all-button" type="button">Take All</button>
@@ -329,7 +327,6 @@ export function createAppShell(): AppShell {
     lootCloseButton: document.querySelector<HTMLButtonElement>(".loot-close-button")!,
     lootSource: document.querySelector<HTMLElement>("#loot-source")!,
     lootGrid: document.querySelector<HTMLElement>("#loot-grid-panel")!,
-    lootPreview: document.querySelector<HTMLElement>("#loot-preview")!,
     lootTakeAllButton: document.querySelector<HTMLButtonElement>(".loot-take-all-button")!,
     branchLatticeMenu: document.querySelector<HTMLElement>(".branch-lattice-menu")!,
     branchLatticeFrame: document.querySelector<HTMLDivElement>(".branch-lattice-frame")!,

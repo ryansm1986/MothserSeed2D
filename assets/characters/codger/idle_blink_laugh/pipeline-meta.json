@@ -1,0 +1,155 @@
+{
+  "target": "npc",
+  "mode": "idle",
+  "prompt": "Create a 2D game NPC idle animation sprite sheet using the image just shown as the visual reference. Preserve the same old man codger identity: elderly friendly forest druid face, green eyes, leafy green hair and beard, pointed ears, green cloak with gold trim and leaf/acorn ornaments, wooden staff, hand-painted detailed source art style and proportions. Do not make chibi, super-deformed, cute mascot, plush, toy, sticker, or any alternate style.\r\n\r\nSheet requirements: exactly 4 equal cells in a 2x2 grid, no borders or frames between cells, each cell contains the same bust/upper-body portrait at the same scale and same bounding box. Frame 1: calm neutral idle smile, eyes open. Frame 2: blink, eyelids closed, otherwise nearly identical. Frame 3: warm laugh, eyes squinting, mouth open under the mustache, shoulders and beard subtly lifted. Frame 4: settling from laugh into gentle smile, eyes open, beard slightly relaxed. Make it loopable as an idle animation.\r\n\r\nContainment: the entire character, staff, hair, beard, cloak, and ornaments must fit fully inside each cell; no body part, staff tip, leaves, hair, beard, or ornament may cross a cell edge; leave visible magenta margin on all four sides inside every cell; use the same silhouette scale in every frame. No floating detached effects outside the main silhouette.\r\n\r\nBackground: 100% solid flat #FF00FF magenta in every cell, no gradients, no texture, no parchment, no transparency, no text, no labels, no UI.",
+  "role": "old_man",
+  "input": "C:\\Users\\there\\.codex\\generated_images\\019df0c5-3134-7bb3-9417-0be27037c2f1\\ig_024ac99e95b1febf0169f801c41ad4819184c2d2d1df53b850.png",
+  "threshold": 210,
+  "edge_threshold": 220,
+  "duration": 320,
+  "rows": 2,
+  "cols": 2,
+  "cell_size": 512,
+  "fit_scale": 0.92,
+  "trim_border": 4,
+  "edge_clean_depth": 5,
+  "align": "bottom",
+  "shared_scale": true,
+  "component_mode": "all",
+  "component_padding": 8,
+  "min_component_area": 64,
+  "edge_touch_margin": 0,
+  "frame_labels": [
+    "codger-idle-1",
+    "codger-idle-2",
+    "codger-idle-3",
+    "codger-idle-4"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        627,
+        627
+      ],
+      "component_mode": "all",
+      "component_count": 1,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        29,
+        11,
+        607,
+        602
+      ],
+      "edge_touch": false,
+      "output_size": [
+        460,
+        471
+      ],
+      "paste_position": [
+        26,
+        21
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        627,
+        0,
+        1254,
+        627
+      ],
+      "component_mode": "all",
+      "component_count": 1,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        26,
+        12,
+        603,
+        601
+      ],
+      "edge_touch": false,
+      "output_size": [
+        459,
+        469
+      ],
+      "paste_position": [
+        26,
+        23
+      ]
+    },
+    {
+      "grid": [
+        1,
+        0
+      ],
+      "source_box": [
+        0,
+        627,
+        627,
+        1254
+      ],
+      "component_mode": "all",
+      "component_count": 1,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        32,
+        11,
+        609,
+        599
+      ],
+      "edge_touch": false,
+      "output_size": [
+        459,
+        468
+      ],
+      "paste_position": [
+        26,
+        24
+      ]
+    },
+    {
+      "grid": [
+        1,
+        1
+      ],
+      "source_box": [
+        627,
+        627,
+        1254,
+        1254
+      ],
+      "component_mode": "all",
+      "component_count": 1,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        26,
+        12,
+        602,
+        600
+      ],
+      "edge_touch": false,
+      "output_size": [
+        459,
+        468
+      ],
+      "paste_position": [
+        26,
+        24
+      ]
+    }
+  ],
+  "edge_touch_frames": []
+}

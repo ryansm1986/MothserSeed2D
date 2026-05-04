@@ -20,7 +20,7 @@
 - `src/game/combat/player.ts` owns movement, stamina, dodge, target lock, and facing.
 - `src/game/combat/enemy-ai.ts` owns Rootbound Elite movement, windup/active/recovery states, and hit checks.
 - `src/game/combat/abilities.ts` owns Branch Lattice auto-loop execution, Finisher-triggered Mother Load windows, weapon Special cooldowns, and special dispatch by `special.id`.
-- `src/game/combat/projectiles.ts` owns Magic Missile and Moonfall state updates.
+- `src/game/combat/projectiles.ts` owns Magic Missile, Moonfall, and Mother Load effect state updates.
 - `src/game/combat/damage.ts` owns damage, chains, death, respawn, and loot drop transitions.
 - `src/game/combat/gear.ts` owns gear generation, weapon Special/frame option generation, equipping, and Branch Lattice assignment normalization.
 

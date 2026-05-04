@@ -1,0 +1,89 @@
+{
+  "character": "purple_mage",
+  "animation": "spin_cast",
+  "directions": [
+    "south",
+    "east",
+    "north",
+    "west"
+  ],
+  "framesPerDirection": 8,
+  "frameWidth": 320,
+  "frameHeight": 320,
+  "sourceAnimation": "image_generated_directional_spin_cast",
+  "generatedReferences": {
+    "south": "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\raw\\spin_cast_generated_raw.png",
+    "east": "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\raw\\spin_cast_east_generated_raw_v2_gutter.png",
+    "north": "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\raw\\spin_cast_north_generated_raw_v2_gutter.png",
+    "west": "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\raw\\spin_cast_west_generated_raw_v2_gutter.png"
+  },
+  "processedSources": {
+    "south": "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\raw\\generated_processed",
+    "east": "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\raw\\generated_east_padded",
+    "north": "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\raw\\generated_north_padded",
+    "west": "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\raw\\generated_west_padded"
+  },
+  "rows": [
+    {
+      "direction": "south",
+      "rawReference": "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\raw\\spin_cast_generated_raw.png",
+      "source": "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\raw\\generated_processed",
+      "frames": [
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_south_01.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_south_02.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_south_03.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_south_04.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_south_05.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_south_06.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_south_07.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_south_08.png"
+      ]
+    },
+    {
+      "direction": "east",
+      "rawReference": "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\raw\\spin_cast_east_generated_raw_v2_gutter.png",
+      "source": "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\raw\\generated_east_padded",
+      "frames": [
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_east_01.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_east_02.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_east_03.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_east_04.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_east_05.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_east_06.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_east_07.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_east_08.png"
+      ]
+    },
+    {
+      "direction": "north",
+      "rawReference": "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\raw\\spin_cast_north_generated_raw_v2_gutter.png",
+      "source": "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\raw\\generated_north_padded",
+      "frames": [
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_north_01.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_north_02.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_north_03.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_north_04.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_north_05.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_north_06.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_north_07.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_north_08.png"
+      ]
+    },
+    {
+      "direction": "west",
+      "rawReference": "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\raw\\spin_cast_west_generated_raw_v2_gutter.png",
+      "source": "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\raw\\generated_west_padded",
+      "frames": [
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_west_01.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_west_02.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_west_03.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_west_04.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_west_05.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_west_06.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_west_07.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\frames\\spin_cast_west_08.png"
+      ]
+    }
+  ],
+  "sheet": "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\spin_cast\\assembled\\purple_mage_spin_cast_4dir_8f_320.png"
+}

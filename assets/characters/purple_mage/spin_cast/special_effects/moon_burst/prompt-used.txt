@@ -1,0 +1,1 @@
+Use the attached purple mage reference only for FX style and palette. Create a 3x3 source-style pixel-art FX sheet with no character: cyan-white crescent moons, violet spiral glow, small star sparkles, and ground energy. The tiny moons burst out of a ground crack, arc upward, hit, then fade. Solid #FF00FF background, no text, no borders, no UI, no character.

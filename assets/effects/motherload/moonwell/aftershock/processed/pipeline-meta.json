@@ -1,0 +1,312 @@
+{
+  "target": "asset",
+  "mode": "fx",
+  "prompt": "Moonwell motherload lunar aftershock pulse and moonwater mist",
+  "role": "",
+  "input": "assets\\effects\\motherload\\moonwell\\aftershock\\raw\\moonwell_aftershock_imagegen_8f_chromakey.png",
+  "threshold": 100,
+  "edge_threshold": 150,
+  "duration": 90,
+  "rows": 1,
+  "cols": 8,
+  "cell_size": 768,
+  "fit_scale": 0.88,
+  "trim_border": 4,
+  "edge_clean_depth": 3,
+  "align": "center",
+  "shared_scale": true,
+  "component_mode": "all",
+  "component_padding": 28,
+  "min_component_area": 1,
+  "edge_touch_margin": 16,
+  "frame_labels": [
+    "moonwell_aftershock-1",
+    "moonwell_aftershock-2",
+    "moonwell_aftershock-3",
+    "moonwell_aftershock-4",
+    "moonwell_aftershock-5",
+    "moonwell_aftershock-6",
+    "moonwell_aftershock-7",
+    "moonwell_aftershock-8"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        271,
+        724
+      ],
+      "component_mode": "all",
+      "component_count": 98,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        40,
+        347,
+        256,
+        514
+      ],
+      "edge_touch": true,
+      "output_size": [
+        442,
+        342
+      ],
+      "paste_position": [
+        163,
+        213
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        271,
+        0,
+        542,
+        724
+      ],
+      "component_mode": "all",
+      "component_count": 141,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        43,
+        303,
+        263,
+        516
+      ],
+      "edge_touch": true,
+      "output_size": [
+        450,
+        436
+      ],
+      "paste_position": [
+        159,
+        166
+      ]
+    },
+    {
+      "grid": [
+        0,
+        2
+      ],
+      "source_box": [
+        542,
+        0,
+        813,
+        724
+      ],
+      "component_mode": "all",
+      "component_count": 39,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        53,
+        272,
+        263,
+        513
+      ],
+      "edge_touch": true,
+      "output_size": [
+        430,
+        493
+      ],
+      "paste_position": [
+        169,
+        137
+      ]
+    },
+    {
+      "grid": [
+        0,
+        3
+      ],
+      "source_box": [
+        813,
+        0,
+        1084,
+        724
+      ],
+      "component_mode": "all",
+      "component_count": 170,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        53,
+        309,
+        263,
+        513
+      ],
+      "edge_touch": true,
+      "output_size": [
+        430,
+        417
+      ],
+      "paste_position": [
+        169,
+        175
+      ]
+    },
+    {
+      "grid": [
+        0,
+        4
+      ],
+      "source_box": [
+        1084,
+        0,
+        1355,
+        724
+      ],
+      "component_mode": "all",
+      "component_count": 72,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        0,
+        182,
+        263,
+        512
+      ],
+      "edge_touch": true,
+      "output_size": [
+        538,
+        675
+      ],
+      "paste_position": [
+        115,
+        46
+      ]
+    },
+    {
+      "grid": [
+        0,
+        5
+      ],
+      "source_box": [
+        1355,
+        0,
+        1626,
+        724
+      ],
+      "component_mode": "all",
+      "component_count": 132,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        0,
+        189,
+        263,
+        511
+      ],
+      "edge_touch": true,
+      "output_size": [
+        538,
+        659
+      ],
+      "paste_position": [
+        115,
+        54
+      ]
+    },
+    {
+      "grid": [
+        0,
+        6
+      ],
+      "source_box": [
+        1626,
+        0,
+        1897,
+        724
+      ],
+      "component_mode": "all",
+      "component_count": 23,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        0,
+        331,
+        248,
+        509
+      ],
+      "edge_touch": true,
+      "output_size": [
+        507,
+        364
+      ],
+      "paste_position": [
+        130,
+        202
+      ]
+    },
+    {
+      "grid": [
+        0,
+        7
+      ],
+      "source_box": [
+        1897,
+        0,
+        2168,
+        724
+      ],
+      "component_mode": "all",
+      "component_count": 14,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        43,
+        381,
+        218,
+        506
+      ],
+      "edge_touch": false,
+      "output_size": [
+        358,
+        256
+      ],
+      "paste_position": [
+        205,
+        256
+      ]
+    }
+  ],
+  "edge_touch_frames": [
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      2
+    ],
+    [
+      0,
+      3
+    ],
+    [
+      0,
+      4
+    ],
+    [
+      0,
+      5
+    ],
+    [
+      0,
+      6
+    ]
+  ]
+}

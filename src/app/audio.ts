@@ -3,6 +3,9 @@ import overworldMusicUrl from "../../assets/Music/Mothertree_Chill_Overworld.mp3
 import moonfallCrashUrl from "../../assets/characters/purple_mage/spells/moonfall/sound_effects/Crashing.mp3?url";
 import moonfallPortalUrl from "../../assets/characters/purple_mage/spells/moonfall/sound_effects/Portal.mp3?url";
 import moonfallVoiceUrl from "../../assets/characters/purple_mage/spells/moonfall/voiceline/Moonfall.mp3?url";
+import mageMoonAwaitsUrl from "../../assets/characters/purple_mage/voice_lines/Moon_awaits.mp3?url";
+import moonwellVoiceUrl from "../../assets/characters/purple_mage/voice_lines/A_Moonwell.mp3?url";
+import moonwellEffectUrl from "../../assets/effects/motherload/moonwell/sound/moonwell_soundeffect.mp3?url";
 import warriorSwordSwishUrl from "../../assets/characters/green_warrior/sounds/sword/Sword_swish.mp3?url";
 import warriorSwordThumpUrl from "../../assets/characters/green_warrior/sounds/sword/Sword_Thump.mp3?url";
 import warriorByMothertreeUrl from "../../assets/characters/green_warrior/sounds/voice/Guy_ByMothertree.mp3?url";
@@ -68,6 +71,9 @@ const playerMovementAudio = {
 const mageAudio = {
   magicMissileCastVolume: 0.48,
   magicMissileImpactVolume: 0.58,
+  moonAwaitsVolume: 0.82,
+  moonwellVoiceVolume: 0.82,
+  moonwellEffectVolume: 0.7,
 } as const;
 
 const clericAudio = {
@@ -162,6 +168,9 @@ export function createAudioManager(controls: AudioControls) {
 
   function playEventSound(id: SoundEventId) {
     if (id === "moonfallVoice") playSound(moonfallVoiceUrl, moonfallAudio.voiceVolume);
+    if (id === "moonwellVoice") playSound(moonwellVoiceUrl, mageAudio.moonwellVoiceVolume);
+    if (id === "moonwellEffect") playSound(moonwellEffectUrl, mageAudio.moonwellEffectVolume);
+    if (id === "mageMoonAwaits") playSound(mageMoonAwaitsUrl, mageAudio.moonAwaitsVolume);
     if (id === "moonfallPortal") playSound(moonfallPortalUrl, moonfallAudio.portalVolume);
     if (id === "moonfallCrash") playSound(moonfallCrashUrl, moonfallAudio.crashVolume);
     if (id === "golemRockSlamCrash") playSound(golemRockSlamCrashUrl, golemAudio.rockSlamCrashVolume);

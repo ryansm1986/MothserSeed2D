@@ -1,0 +1,315 @@
+{
+  "target": "asset",
+  "mode": "moon_burst",
+  "prompt": "Use the attached purple mage reference only for FX style and palette. Create a 3x3 source-style pixel-art FX sheet with no character: cyan-white crescent moons, violet spiral glow, small star sparkles, and ground energy. The tiny moons burst out of a ground crack, arc upward, hit, then fade. Solid #FF00FF background, no text, no borders, no UI, no character.",
+  "role": "",
+  "input": "C:\\Users\\there\\.codex\\generated_images\\019df439-8e49-71d1-89a1-42b3c896e7f4\\ig_0f8cd5494893b1e90169f8e4187cf8819ab35620fe9c7c65ac.png",
+  "threshold": 100,
+  "edge_threshold": 150,
+  "duration": 70,
+  "rows": 3,
+  "cols": 3,
+  "cell_size": 320,
+  "fit_scale": 0.94,
+  "trim_border": 4,
+  "edge_clean_depth": 3,
+  "align": "bottom",
+  "shared_scale": true,
+  "component_mode": "all",
+  "component_padding": 8,
+  "min_component_area": 4,
+  "edge_touch_margin": 8,
+  "frame_labels": [
+    "moon_burst-1",
+    "moon_burst-2",
+    "moon_burst-3",
+    "moon_burst-4",
+    "moon_burst-5",
+    "moon_burst-6",
+    "moon_burst-7",
+    "moon_burst-8",
+    "moon_burst-9"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        512,
+        341
+      ],
+      "component_mode": "all",
+      "component_count": 42,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        107,
+        188,
+        380,
+        315
+      ],
+      "edge_touch": false,
+      "output_size": [
+        229,
+        106
+      ],
+      "paste_position": [
+        45,
+        205
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        512,
+        0,
+        1024,
+        341
+      ],
+      "component_mode": "all",
+      "component_count": 45,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        101,
+        176,
+        385,
+        312
+      ],
+      "edge_touch": false,
+      "output_size": [
+        238,
+        114
+      ],
+      "paste_position": [
+        41,
+        197
+      ]
+    },
+    {
+      "grid": [
+        0,
+        2
+      ],
+      "source_box": [
+        1024,
+        0,
+        1536,
+        341
+      ],
+      "component_mode": "all",
+      "component_count": 54,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        83,
+        101,
+        384,
+        312
+      ],
+      "edge_touch": false,
+      "output_size": [
+        252,
+        177
+      ],
+      "paste_position": [
+        34,
+        134
+      ]
+    },
+    {
+      "grid": [
+        1,
+        0
+      ],
+      "source_box": [
+        0,
+        341,
+        512,
+        682
+      ],
+      "component_mode": "all",
+      "component_count": 92,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        94,
+        47,
+        387,
+        291
+      ],
+      "edge_touch": false,
+      "output_size": [
+        246,
+        205
+      ],
+      "paste_position": [
+        37,
+        106
+      ]
+    },
+    {
+      "grid": [
+        1,
+        1
+      ],
+      "source_box": [
+        512,
+        341,
+        1024,
+        682
+      ],
+      "component_mode": "all",
+      "component_count": 111,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        67,
+        29,
+        413,
+        292
+      ],
+      "edge_touch": false,
+      "output_size": [
+        290,
+        220
+      ],
+      "paste_position": [
+        15,
+        91
+      ]
+    },
+    {
+      "grid": [
+        1,
+        2
+      ],
+      "source_box": [
+        1024,
+        341,
+        1536,
+        682
+      ],
+      "component_mode": "all",
+      "component_count": 130,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        54,
+        29,
+        412,
+        297
+      ],
+      "edge_touch": false,
+      "output_size": [
+        300,
+        225
+      ],
+      "paste_position": [
+        10,
+        86
+      ]
+    },
+    {
+      "grid": [
+        2,
+        0
+      ],
+      "source_box": [
+        0,
+        682,
+        512,
+        1023
+      ],
+      "component_mode": "all",
+      "component_count": 98,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        91,
+        18,
+        400,
+        264
+      ],
+      "edge_touch": false,
+      "output_size": [
+        259,
+        206
+      ],
+      "paste_position": [
+        30,
+        105
+      ]
+    },
+    {
+      "grid": [
+        2,
+        1
+      ],
+      "source_box": [
+        512,
+        682,
+        1024,
+        1023
+      ],
+      "component_mode": "all",
+      "component_count": 65,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        93,
+        67,
+        367,
+        261
+      ],
+      "edge_touch": false,
+      "output_size": [
+        230,
+        163
+      ],
+      "paste_position": [
+        45,
+        148
+      ]
+    },
+    {
+      "grid": [
+        2,
+        2
+      ],
+      "source_box": [
+        1024,
+        682,
+        1536,
+        1023
+      ],
+      "component_mode": "all",
+      "component_count": 41,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        98,
+        115,
+        355,
+        259
+      ],
+      "edge_touch": false,
+      "output_size": [
+        215,
+        120
+      ],
+      "paste_position": [
+        52,
+        191
+      ]
+    }
+  ],
+  "edge_touch_frames": []
+}

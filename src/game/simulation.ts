@@ -13,6 +13,8 @@ import {
   updateEnemyRockThrows,
   updateMotherslashWaves,
   updateMoonfallStrikes,
+  updateMoonBurstEffects,
+  updateMoonwellBeams,
   updatePendingMagicMissileCast,
   updatePendingMoonfallCast,
   updateShroomlings,
@@ -46,6 +48,8 @@ function updateCombat(state: GameState, delta: number, events: GameEvent[], fram
     state.combat.pendingMoonfallCast = null;
     state.combat.motherslashWaves.length = 0;
     state.combat.verdantExplosions.length = 0;
+    state.combat.moonwellBeams.length = 0;
+    state.combat.moonBurstEffects.length = 0;
     state.combat.enemyRockThrows.length = 0;
     state.combat.shroomSporeClouds.length = 0;
     state.combat.shroomlings.length = 0;
@@ -56,6 +60,10 @@ function updateCombat(state: GameState, delta: number, events: GameEvent[], fram
   }
 
   updateVerdantExplosions(state, delta, events);
+  updateMoonwellBeams(state, delta, events);
+  updateMotherslashWaves(state, delta, events);
+  updateMoonBurstEffects(state, delta, events);
+  updateMoonfallStrikes(state, delta, events, frameLookup?.moonfallFrameCount() ?? 1);
 
   if (livingEnemies(state).length === 0) {
     return;
@@ -70,9 +78,7 @@ function updateCombat(state: GameState, delta: number, events: GameEvent[], fram
   updateShroomSporeClouds(state, delta, events);
   updateShroomlings(state, delta, events);
   updateTreeGoblinHeads(state, delta, events);
-  updateMotherslashWaves(state, delta, events);
   updatePendingMoonfallCast(state, delta);
-  updateMoonfallStrikes(state, delta, events, frameLookup?.moonfallFrameCount() ?? 1);
 
   allEnemies(state).forEach((enemy) => {
     if (enemy.chainTimer <= 0) return;

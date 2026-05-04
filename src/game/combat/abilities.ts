@@ -11,7 +11,17 @@ import {
 import { directionFromVector, distance, lengthSq } from "../math";
 import type { LatticeAbilityOption, SpecialAbility } from "../types";
 import { applyChain, dealEnemyDamage } from "./damage";
-import { magicMissileCastTiming, moonfallCastTiming, motherslashCastTiming, spawnMotherslashWaves, spawnVerdantExplosion } from "./projectiles";
+import {
+  magicMissileCastTiming,
+  moonfallCastTiming,
+  moonfallStrikeDuration,
+  moonveilFlourishTiming,
+  motherslashCastTiming,
+  spawnMoonBurstEffect,
+  spawnMoonwellBeam,
+  spawnMotherslashWaves,
+  spawnVerdantExplosion,
+} from "./projectiles";
 
 const autoLoopRestartCooldown = 3;
 const hasteMultiplier = 1.8;
@@ -195,6 +205,22 @@ function executeLatticeAbility(state: GameState, slotIndex: number, events: Game
     return true;
   }
 
+  if (ability.kind === "moonveil_flourish") {
+    const { player, enemy } = state;
+    const toEnemy = { x: enemy.x - player.x, y: enemy.y - player.y };
+    if (lengthSq(toEnemy) > 0.001) player.direction = directionFromVector(toEnemy);
+    const damage = Math.max(1, Math.round(basicWeaponDamage(state) * 1.55) + 6);
+    player.specialFlash = moonveilFlourishTiming.specialFlash;
+    player.invulnerableTime = Math.max(player.invulnerableTime, 0.18);
+    spawnMoonBurstEffect(state, enemy, damage);
+    events.push(logEvent("Moonveil Flourish", "Crescent moons burst under the target"));
+    if (isFinisher(ability)) {
+      openMotherLoadWindow(state, ability, events);
+    }
+    state.combat.autoLoop.lastResolvedKind = ability.kind;
+    return true;
+  }
+
   const damage = ability.kind === "combo_attack"
     ? Math.max(1, Math.round(basicWeaponDamage(state) * 0.8))
     : ability.kind === "front_flip_slash"
@@ -273,8 +299,12 @@ function openMotherLoadWindow(state: GameState, ability: LatticeAbilityOption, e
     sourceAbilityId: ability.id,
     sourceAbilityName: ability.name,
   };
-  if (state.selectedClassId === "warrior" && canUseAnySpecial(state)) {
-    events.push(soundEvent("warriorTimeForMotherload"));
+  if (canUseAnySpecial(state)) {
+    if (state.selectedClassId === "mage") {
+      events.push(soundEvent("mageMoonAwaits"));
+    } else if (state.selectedClassId === "warrior") {
+      events.push(soundEvent("warriorTimeForMotherload"));
+    }
   }
   events.push(logEvent(`${ability.name} Finisher`, "Mother Load window opened"));
 }
@@ -301,6 +331,9 @@ function consumeMotherLoadWindow(state: GameState, special: SpecialAbility, even
   if (state.selectedClassId === "warrior") {
     spawnVerdantExplosion(state, motherLoadVisualDelayForSpecial(special.id));
   }
+  if (state.selectedClassId === "mage" && special.id === "moonfall") {
+    spawnMoonwellBeam(state, moonwellBeamDelayForMoonfall());
+  }
   if (effect.meterRefund > 0) {
     state.player.meter = Math.min(state.player.maxMeter, state.player.meter + effect.meterRefund);
   }
@@ -312,6 +345,10 @@ function motherLoadVisualDelayForSpecial(specialId: string) {
   if (specialId === "motherslash") return motherslashCastTiming.specialFlash + 0.08;
   if (specialId === "moonfall") return moonfallCastTiming.specialFlash + 0.08;
   return 0.6;
+}
+
+function moonwellBeamDelayForMoonfall() {
+  return moonfallCastTiming.releaseDelay + moonfallStrikeDuration;
 }
 
 function motherLoadEffectForSpecial(state: GameState, specialId: string): MotherLoadEffect {

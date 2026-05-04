@@ -24,7 +24,9 @@ const purpleMageFrameUrls = import.meta.glob([
   "../../../assets/characters/purple_mage/sprint/frames/sprint_*_[0-9][0-9].png",
   "../../../assets/characters/purple_mage/dodge/frames/dodge_*_[0-9][0-9].png",
   "../../../assets/characters/purple_mage/attack/frames/attack_*_[0-9][0-9].png",
+  "../../../assets/characters/purple_mage/staff_point_cast/frames/staff_point_cast_*_[0-9][0-9].png",
   "../../../assets/characters/purple_mage/special_cast/frames/special_cast_*_[0-9][0-9].png",
+  "../../../assets/characters/purple_mage/spin_cast/frames/spin_cast_*_[0-9][0-9].png",
 ], {
   eager: true,
   import: "default",
@@ -58,6 +60,28 @@ const purpleMageIdleDirectionFallbackAssets: Record<DirectionName, "south" | "ea
   up_left: "north",
   left: "west",
   down_left: "south",
+};
+
+const purpleMageSpinCastFallbackAssets: Record<DirectionName, "south" | "east" | "north" | "west"> = {
+  down: "south",
+  down_right: "south",
+  right: "east",
+  up_right: "north",
+  up: "north",
+  up_left: "north",
+  left: "west",
+  down_left: "west",
+};
+
+const purpleMageStaffPointFallbackAssets: Record<DirectionName, "south" | "east" | "north" | "west"> = {
+  down: "south",
+  down_right: "south",
+  right: "east",
+  up_right: "north",
+  up: "north",
+  up_left: "north",
+  left: "west",
+  down_left: "west",
 };
 
 const warriorAnimationPaths = {
@@ -326,6 +350,10 @@ function getPurpleMageFrameSource(direction: DirectionName, animation: Animation
   }
 
   if (animation === "attack1_side_slash") {
+    const staffPointUrls = findPurpleMageFrameUrls("staff_point_cast", assetDirection);
+    if (staffPointUrls.length > 0) return { urls: staffPointUrls };
+    const staffPointFallbackUrls = findPurpleMageFrameUrls("staff_point_cast", purpleMageStaffPointFallbackAssets[direction]);
+    if (staffPointFallbackUrls.length > 0) return { urls: staffPointFallbackUrls };
     return { urls: findPurpleMageFrameUrls("attack", assetDirection) };
   }
 
@@ -334,6 +362,10 @@ function getPurpleMageFrameSource(direction: DirectionName, animation: Animation
   }
 
   if (animation === "attack2") {
+    const spinCastUrls = findPurpleMageFrameUrls("spin_cast", assetDirection);
+    if (spinCastUrls.length > 0) return { urls: spinCastUrls };
+    const spinCastFallbackUrls = findPurpleMageFrameUrls("spin_cast", purpleMageSpinCastFallbackAssets[direction]);
+    if (spinCastFallbackUrls.length > 0) return { urls: spinCastFallbackUrls };
     const specialCastUrls = findPurpleMageFrameUrls("special_cast", assetDirection);
     if (specialCastUrls.length > 0) return { urls: specialCastUrls };
     return { urls: findPurpleMageFrameUrls("attack", assetDirection) };
@@ -342,7 +374,7 @@ function getPurpleMageFrameSource(direction: DirectionName, animation: Animation
   throw new Error(`Missing purple_mage frames for ${direction}/${animation}.`);
 }
 
-function findPurpleMageFrameUrls(assetAnimation: "idle" | "walk" | "walk_v2" | "sprint" | "dodge" | "attack" | "special_cast", assetDirection: string): string[] {
+function findPurpleMageFrameUrls(assetAnimation: "idle" | "walk" | "walk_v2" | "sprint" | "dodge" | "attack" | "staff_point_cast" | "special_cast" | "spin_cast", assetDirection: string): string[] {
   const prefix = `/assets/characters/purple_mage/${assetAnimation}/frames/${assetAnimation}_${assetDirection}_`;
   return Object.entries(purpleMageFrameUrls)
     .filter(([path]) => path.includes(prefix) && /^\d{2}\.png$/.test(path.slice(path.lastIndexOf("_") + 1)))

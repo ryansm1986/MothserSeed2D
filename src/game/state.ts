@@ -182,6 +182,20 @@ export type VerdantExplosionEffect = Vec2 & {
   soundPlayed: boolean;
 };
 
+export type MoonwellBeamEffect = Vec2 & {
+  timer: number;
+  duration: number;
+  soundPlayed: boolean;
+};
+
+export type MoonBurstEffect = Vec2 & {
+  timer: number;
+  duration: number;
+  damage: number;
+  radius: number;
+  hasHit: boolean;
+};
+
 export type FloatingCombatText = Vec2 & {
   id: string;
   kind: "enemyDamage";
@@ -197,6 +211,8 @@ export type CombatRuntimeState = {
   moonfallStrikes: MoonfallStrike[];
   motherslashWaves: MotherslashWave[];
   verdantExplosions: VerdantExplosionEffect[];
+  moonwellBeams: MoonwellBeamEffect[];
+  moonBurstEffects: MoonBurstEffect[];
   enemyRockThrows: EnemyRockThrowProjectile[];
   shroomSporeClouds: ShroomSporeCloud[];
   shroomlings: ShroomlingProjectile[];
@@ -244,6 +260,9 @@ export type UiFlowState = {
 
 export type SoundEventId =
   | "moonfallVoice"
+  | "moonwellVoice"
+  | "moonwellEffect"
+  | "mageMoonAwaits"
   | "moonfallPortal"
   | "moonfallCrash"
   | "golemRockSlamCrash"
@@ -377,6 +396,8 @@ export function createInitialGameState(selectedClassId: ClassId = "warrior"): Ga
       moonfallStrikes: [],
       motherslashWaves: [],
       verdantExplosions: [],
+      moonwellBeams: [],
+      moonBurstEffects: [],
       enemyRockThrows: [],
       shroomSporeClouds: [],
       shroomlings: [],
@@ -648,9 +669,11 @@ function createStarterFinisherAbility(classId: ClassId): LatticeAbilityOption {
 
   return {
     id: finisher.id,
-    kind: "front_flip_slash",
+    kind: classId === "mage" ? "moonveil_flourish" : "front_flip_slash",
     name: finisher.name,
-    detail: "Starter Finisher. Opens a Mother Load window until the next auto sequence starts.",
+    detail: classId === "mage"
+      ? "Starter Finisher. Spins through Moonveil Flourish and erupts crescent moons under the target."
+      : "Starter Finisher. Opens a Mother Load window until the next auto sequence starts.",
     glyph: finisher.glyph,
     range: classId === "mage" ? 360 : classId === "cleric" ? 210 : 172,
     baseCooldown: 0.92,

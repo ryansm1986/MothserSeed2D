@@ -1,0 +1,52 @@
+{
+  "target": "npc",
+  "mode": "idle",
+  "sequence": "bird set of 4, blink/laugh frames, with frame 7 duplicated twice to hold the open-mouth laugh",
+  "rows": 2,
+  "cols": 5,
+  "cell_size": 512,
+  "frame_size": [
+    512,
+    512
+  ],
+  "duration": 340,
+  "source_bundle": "D:\\projects\\MotherSeed2D\\assets\\characters\\codger\\idle_bird_then_laugh_sprite",
+  "source_indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    7,
+    7,
+    8
+  ],
+  "source_frames": [
+    "D:\\projects\\MotherSeed2D\\assets\\characters\\codger\\idle_bird_then_laugh_sprite\\codger-bird-laugh-idle-1.png",
+    "D:\\projects\\MotherSeed2D\\assets\\characters\\codger\\idle_bird_then_laugh_sprite\\codger-bird-laugh-idle-2.png",
+    "D:\\projects\\MotherSeed2D\\assets\\characters\\codger\\idle_bird_then_laugh_sprite\\codger-bird-laugh-idle-3.png",
+    "D:\\projects\\MotherSeed2D\\assets\\characters\\codger\\idle_bird_then_laugh_sprite\\codger-bird-laugh-idle-4.png",
+    "D:\\projects\\MotherSeed2D\\assets\\characters\\codger\\idle_bird_then_laugh_sprite\\codger-bird-laugh-idle-5.png",
+    "D:\\projects\\MotherSeed2D\\assets\\characters\\codger\\idle_bird_then_laugh_sprite\\codger-bird-laugh-idle-6.png",
+    "D:\\projects\\MotherSeed2D\\assets\\characters\\codger\\idle_bird_then_laugh_sprite\\codger-bird-laugh-idle-7.png",
+    "D:\\projects\\MotherSeed2D\\assets\\characters\\codger\\idle_bird_then_laugh_sprite\\codger-bird-laugh-idle-7.png",
+    "D:\\projects\\MotherSeed2D\\assets\\characters\\codger\\idle_bird_then_laugh_sprite\\codger-bird-laugh-idle-7.png",
+    "D:\\projects\\MotherSeed2D\\assets\\characters\\codger\\idle_bird_then_laugh_sprite\\codger-bird-laugh-idle-8.png"
+  ],
+  "frame_labels": [
+    "codger-bird-laugh-hold-idle-1",
+    "codger-bird-laugh-hold-idle-2",
+    "codger-bird-laugh-hold-idle-3",
+    "codger-bird-laugh-hold-idle-4",
+    "codger-bird-laugh-hold-idle-5",
+    "codger-bird-laugh-hold-idle-6",
+    "codger-bird-laugh-hold-idle-7",
+    "codger-bird-laugh-hold-idle-8",
+    "codger-bird-laugh-hold-idle-9",
+    "codger-bird-laugh-hold-idle-10"
+  ],
+  "edge_touch_frames": [],
+  "notes": "Frames 7, 8, and 9 are identical copies of the open-mouth laugh frame; frame 10 is the settle frame."
+}

@@ -7,7 +7,6 @@ import { itemIconForGear } from "./item-icons";
 
 export type LootScreenViewModel = {
   gridHtml: string;
-  previewHtml: string;
   sourceLabel: string;
   hasLoot: boolean;
 };
@@ -70,42 +69,59 @@ function renderLootItem(state: GameState, gear: GearDrop) {
       style="${itemPositionVars(size.width, size.height)}"
     >
       <img src="${icon.imageUrl}" alt="" />
+      ${renderGearPreview(gear, icon.label)}
     </button>
   `;
 }
 
-function renderPreview(state: GameState, gear: GearDrop | null) {
-  if (!gear) {
-    return `
-      <div class="loot-preview-empty">
-        <span>Item Preview</span>
-        <strong>No loot</strong>
-      </div>
-    `;
-  }
-
-  const icon = itemIconForGear(gear, state.selectedClassId);
+function renderGearPreview(gear: GearDrop, iconLabel: string) {
   const specials = gear.frame.weaponSpecials.length > 0
-    ? gear.frame.weaponSpecials.map((special) => special.name).join(", ")
-    : "None";
+    ? gear.frame.weaponSpecials.map((special) => `
+      <li>
+        <strong>${escapeHtml(special.name)}</strong>
+        <span>${special.cost} meter, ${special.cooldown}s cooldown</span>
+      </li>
+    `).join("")
+    : `<li><strong>None</strong><span>No weapon special rolls on this item.</span></li>`;
+  const abilities = gear.frame.latticeAbilityOptions.length > 0
+    ? gear.frame.latticeAbilityOptions.map((ability) => `
+      <li>
+        <strong>${escapeHtml(ability.name)}</strong>
+        <span>${escapeHtml(ability.detail)}</span>
+      </li>
+    `).join("")
+    : `<li><strong>None</strong><span>No Branch ability rolls on this item.</span></li>`;
+  const modifiers = gear.frame.modifierOptions.length > 0
+    ? gear.frame.modifierOptions.map((modifier) => `
+      <li>
+        <strong>${escapeHtml(modifier.name)}</strong>
+        <span>${escapeHtml(modifier.detail)}</span>
+      </li>
+    `).join("")
+    : `<li><strong>None</strong><span>No Branch modifier rolls on this item.</span></li>`;
 
   return `
-    <article class="loot-preview-card ${rarityClass(gear.rarity)}">
-      <span>Item Preview</span>
-      <div class="loot-preview-art">
-        <img src="${icon.imageUrl}" alt="" />
-      </div>
-      <div class="loot-preview-copy">
-        <em>${escapeHtml(gear.rarity)} ${escapeHtml(icon.label)} - ${escapeHtml(gearDisplaySlot(gear.slot))}</em>
-        <strong>${escapeHtml(gear.name)}</strong>
-        <p>${escapeHtml(gear.ability)}</p>
-      </div>
-      <dl class="loot-stat-list">
+    <span class="inventory-item-preview" role="tooltip">
+      <em>Loot</em>
+      <strong>${escapeHtml(gear.name)}</strong>
+      <span>${escapeHtml(gear.rarity)} ${escapeHtml(iconLabel)} - ${escapeHtml(gearDisplaySlot(gear.slot))}</span>
+      <p>${escapeHtml(gear.ability)}</p>
+      <dl>
         <div><dt>Power</dt><dd>+${gear.power}</dd></div>
-        <div><dt>Frame</dt><dd>${gear.frame.latticeAbilityOptions.length} abilities</dd></div>
-        <div><dt>Specials</dt><dd>${escapeHtml(specials)}</dd></div>
       </dl>
-    </article>
+      <section>
+        <h3>Abilities</h3>
+        <ul>${abilities}</ul>
+      </section>
+      <section>
+        <h3>Modifiers</h3>
+        <ul>${modifiers}</ul>
+      </section>
+      <section>
+        <h3>Specials</h3>
+        <ul>${specials}</ul>
+      </section>
+    </span>
   `;
 }
 
@@ -123,7 +139,6 @@ export function renderLootScreen(state: GameState): LootScreenViewModel {
         ${gear ? renderLootItem(state, gear) : ""}
       </div>
     `,
-    previewHtml: renderPreview(state, gear),
   };
 }
 
@@ -131,7 +146,6 @@ export function applyLootScreen(
   targets: {
     source: HTMLElement;
     grid: HTMLElement;
-    preview: HTMLElement;
     takeAllButton: HTMLButtonElement;
   },
   view: LootScreenViewModel,
@@ -139,7 +153,6 @@ export function applyLootScreen(
 ) {
   targets.source.textContent = view.sourceLabel;
   targets.grid.innerHTML = view.gridHtml;
-  targets.preview.innerHTML = view.previewHtml;
   targets.takeAllButton.disabled = !view.hasLoot;
 
   targets.grid.querySelectorAll<HTMLElement>("[data-loot-item]").forEach((item) => {

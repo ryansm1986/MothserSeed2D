@@ -28,6 +28,15 @@ export const motherslashWaveAnimationRate = 0.085;
 export const motherslashWaveHitBand = 30;
 export const verdantExplosionAnimationRate = 0.08;
 export const verdantExplosionDuration = 0.78;
+export const moonwellBeamAnimationRate = 0.095;
+export const moonwellBeamDuration = 0.9;
+export const moonwellBeamFrameScale = 0.68;
+export const moonveilFlourishTiming = {
+  specialFlash: 1.08,
+} as const;
+export const moonBurstAnimationRate = 0.075;
+export const moonBurstDuration = 0.78;
+export const moonBurstFrameScale = 0.78;
 const shroomSporeCloudSpeed = 62;
 const shroomlingCrawlSpeed = 185;
 const shroomlingChaseChompInterval = 0.58;
@@ -487,6 +496,73 @@ export function updateVerdantExplosions(state: GameState, delta: number, events:
   }
 }
 
+export function spawnMoonwellBeam(state: GameState, delay = 0) {
+  const hasTarget = state.combat.targetLocked
+    && state.enemy.visible
+    && state.enemy.health > 0
+    && state.enemy.state !== "dead";
+  const origin = hasTarget ? state.enemy : state.player;
+
+  state.combat.moonwellBeams.push({
+    x: origin.x,
+    y: origin.y + (hasTarget ? 6 : 18),
+    timer: -delay,
+    duration: moonwellBeamDuration,
+    soundPlayed: false,
+  });
+}
+
+export function updateMoonwellBeams(state: GameState, delta: number, events: GameEvent[]) {
+  for (let index = state.combat.moonwellBeams.length - 1; index >= 0; index -= 1) {
+    const beam = state.combat.moonwellBeams[index];
+    beam.timer += delta;
+    if (!beam.soundPlayed && beam.timer >= 0) {
+      beam.soundPlayed = true;
+      events.push(soundEvent("moonwellVoice"), soundEvent("moonwellEffect"));
+    }
+    if (beam.timer >= beam.duration) {
+      state.combat.moonwellBeams.splice(index, 1);
+    }
+  }
+}
+
+export function spawnMoonBurstEffect(state: GameState, target: EnemyState, damage: number) {
+  state.combat.moonBurstEffects.push({
+    x: target.x,
+    y: target.y + 10,
+    timer: 0,
+    duration: moonBurstDuration,
+    damage,
+    radius: 118,
+    hasHit: false,
+  });
+}
+
+export function updateMoonBurstEffects(state: GameState, delta: number, events: GameEvent[]) {
+  for (let index = state.combat.moonBurstEffects.length - 1; index >= 0; index -= 1) {
+    const burst = state.combat.moonBurstEffects[index];
+    burst.timer += delta;
+
+    if (!burst.hasHit && burst.timer >= moonBurstAnimationRate * 5) {
+      burst.hasHit = true;
+      const hitEnemies = livingEnemies(state).filter((enemy) => distance(burst, enemy) <= burst.radius + enemy.radius);
+      if (hitEnemies.length > 0) {
+        hitEnemies.forEach((enemy) => {
+          dealSpecificEnemyDamage(state, enemy, burst.damage, "Moonveil Flourish", events);
+          applyEnemyChain(enemy, "Moonveil", 4.5);
+        });
+        state.player.meter = Math.min(state.player.maxMeter, state.player.meter + 9);
+      } else if (livingEnemies(state).length > 0) {
+        events.push(logEvent("Moonveil Flourish missed", "The moons found empty ground"));
+      }
+    }
+
+    if (burst.timer >= burst.duration) {
+      state.combat.moonBurstEffects.splice(index, 1);
+    }
+  }
+}
+
 export function updateMoonfallStrikes(state: GameState, delta: number, events: GameEvent[], moonfallFrameCount: number) {
   for (let index = state.combat.moonfallStrikes.length - 1; index >= 0; index -= 1) {
     const strike = state.combat.moonfallStrikes[index];
@@ -502,7 +578,7 @@ export function updateMoonfallStrikes(state: GameState, delta: number, events: G
           dealSpecificEnemyDamage(state, enemy, strike.damage, "Moonfall", events);
           applyEnemyChain(enemy, "Moonstruck", 5);
         });
-      } else {
+      } else if (livingEnemies(state).length > 0) {
         events.push(logEvent("Moonfall missed", "The target slipped away"));
       }
     }

@@ -71,7 +71,7 @@ export type SpecialAbility = {
   range: number;
 };
 
-export type LatticeAbilityKind = "basic_attack_1" | "combo_attack" | "haste" | "front_flip_slash";
+export type LatticeAbilityKind = "basic_attack_1" | "combo_attack" | "haste" | "front_flip_slash" | "moonveil_flourish";
 export type LatticeAbilitySource = "class" | "gear";
 export type LatticeAbilityTag = "Finisher";
 

@@ -16,8 +16,12 @@ import {
   enemyRockThrowAnimationRate,
   motherslashWaveAnimationRate,
   motherslashWaveRadius,
+  moonwellBeamAnimationRate,
+  moonwellBeamFrameScale,
   moonfallFrameScale,
   moonfallImpactDuration,
+  moonBurstAnimationRate,
+  moonBurstFrameScale,
   shroomlingAnimationRate,
   treeGoblinHeadAnimationRate,
   verdantExplosionAnimationRate,
@@ -68,6 +72,13 @@ const purpleMageSpriteDraw = {
     anchorY: 298,
     baselineOffset: 28,
   },
+  spinCast: {
+    scale: 0.68,
+    anchorX: 160,
+    anchorY: 298,
+    baselineOffset: 28,
+    targetContentHeight: 120,
+  },
 };
 
 const codgerSpriteDraw = {
@@ -103,6 +114,7 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement, assets: RenderAs
     drawWorld(ctx, assets);
     drawVerdantExplosions(ctx, state, assets);
     allEnemies(state).forEach((enemy) => drawTelegraph(ctx, enemy));
+    drawMoonBurstEffects(ctx, state, assets);
     drawMagicMissiles(ctx, state, assets);
 
     const drawables = [
@@ -126,6 +138,7 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement, assets: RenderAs
     drawTreeGoblinHeads(ctx, state, assets);
     drawMotherslashWaves(ctx, state, assets);
     drawMoonfallStrikes(ctx, state, assets);
+    drawMoonwellBeams(ctx, state, assets);
     drawLoot(ctx, state, assets);
     drawFloatingCombatTexts(ctx, state);
     drawCodgerOverlay(ctx, state);
@@ -642,6 +655,76 @@ function drawVerdantExplosions(ctx: CanvasRenderingContext2D, state: GameState, 
   });
 }
 
+function drawMoonwellBeams(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets) {
+  if (assets.moonwellBeamFrames.length === 0) return;
+
+  state.combat.moonwellBeams.forEach((beam) => {
+    if (beam.timer < 0) return;
+
+    const progress = Math.min(beam.timer / beam.duration, 1);
+    const frameIndex = Math.min(
+      assets.moonwellBeamFrames.length - 1,
+      Math.floor(beam.timer / moonwellBeamAnimationRate),
+    );
+    const frame = assets.moonwellBeamFrames[frameIndex];
+    if (!frame) return;
+
+    const bounds = frame.bounds ?? { x: 0, y: 0, w: frame.w, h: frame.h };
+    const scale = moonwellBeamFrameScale;
+    const anchorX = bounds.x + bounds.w / 2;
+    const anchorY = bounds.y + bounds.h;
+    const fadeIn = Math.min(progress / 0.1, 1);
+    const fadeOut = progress > 0.84 ? 1 - (progress - 0.84) / 0.16 : 1;
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(fadeIn, fadeOut));
+    ctx.shadowColor = "rgba(205, 175, 255, 0.76)";
+    ctx.shadowBlur = 26;
+    ctx.drawImage(
+      frame.canvas,
+      beam.x - anchorX * scale,
+      beam.y + 22 - anchorY * scale,
+      frame.w * scale,
+      frame.h * scale,
+    );
+    ctx.restore();
+  });
+}
+
+function drawMoonBurstEffects(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets) {
+  if (assets.moonBurstFrames.length === 0) return;
+
+  state.combat.moonBurstEffects.forEach((burst) => {
+    const frameIndex = Math.min(
+      assets.moonBurstFrames.length - 1,
+      Math.floor(burst.timer / moonBurstAnimationRate),
+    );
+    const frame = assets.moonBurstFrames[frameIndex];
+    if (!frame) return;
+
+    const progress = Math.min(burst.timer / burst.duration, 1);
+    const fadeIn = Math.min(progress / 0.12, 1);
+    const fadeOut = progress > 0.78 ? 1 - (progress - 0.78) / 0.22 : 1;
+    const bounds = frame.bounds ?? { x: 0, y: 0, w: frame.w, h: frame.h };
+    const scale = moonBurstFrameScale;
+    const anchorX = bounds.x + bounds.w / 2;
+    const anchorY = bounds.y + bounds.h;
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(fadeIn, fadeOut));
+    ctx.shadowColor = "rgba(140, 215, 255, 0.72)";
+    ctx.shadowBlur = 20;
+    ctx.drawImage(
+      frame.canvas,
+      burst.x - anchorX * scale,
+      burst.y + 18 - anchorY * scale,
+      frame.w * scale,
+      frame.h * scale,
+    );
+    ctx.restore();
+  });
+}
+
 function drawMoonfallStrikes(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets) {
   state.combat.moonfallStrikes.forEach((strike) => {
     const progress = Math.min(strike.timer / strike.duration, 1);
@@ -745,7 +828,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState, assets: Ren
 }
 
 function getPlayerVisualLift(state: GameState) {
-  if (state.player.anim !== "front_flip_slash") return 0;
+  if (state.selectedClassId !== "warrior" || state.player.anim !== "front_flip_slash") return 0;
   const liftByFrame = [0, 24, 48, 64, 48, 26, 0, 0, 0];
   return liftByFrame[state.player.animFrame] ?? 0;
 }
@@ -883,7 +966,7 @@ function activePlayerSpriteSet(state: GameState, assets: RenderAssets) {
 function getPlayerDrawProfile(state: GameState, animation: AnimationName): DrawProfile {
   if (state.selectedClassId === "mage") {
     if (animation === "dodge_roll") return purpleMageSpriteDraw.dodge;
-    if (animation === "attack2") return purpleMageSpriteDraw.specialCast;
+    if (animation === "attack2") return purpleMageSpriteDraw.spinCast;
     if (animation === "attack1" || animation === "attack1_side_slash" || animation === "front_flip_slash") return purpleMageSpriteDraw.wideAction;
     return purpleMageSpriteDraw.standard;
   }

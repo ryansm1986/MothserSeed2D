@@ -59,8 +59,6 @@ export function dealSpecificEnemyDamage(state: GameState, enemy: EnemyState, amo
 
     if (remainingEnemies.length === 0) {
       state.combat.motherLoadWindow = createMotherLoadWindowState();
-      state.combat.motherslashWaves.length = 0;
-      state.combat.verdantExplosions.length = 0;
       state.combat.enemyRockThrows.length = 0;
       state.combat.shroomSporeClouds.length = 0;
       state.combat.shroomlings.length = 0;
@@ -128,6 +126,8 @@ export function defeatPlayer(state: GameState, events: GameEvent[]) {
   state.combat.pendingMoonfallCast = null;
   state.combat.motherslashWaves.length = 0;
   state.combat.verdantExplosions.length = 0;
+  state.combat.moonwellBeams.length = 0;
+  state.combat.moonBurstEffects.length = 0;
   state.combat.enemyRockThrows.length = 0;
   state.combat.shroomSporeClouds.length = 0;
   state.combat.shroomlings.length = 0;
@@ -160,6 +160,8 @@ export function respawnPlayer(state: GameState, events: GameEvent[]) {
   state.combat.motherLoadWindow = createMotherLoadWindowState();
   state.combat.motherslashWaves.length = 0;
   state.combat.verdantExplosions.length = 0;
+  state.combat.moonwellBeams.length = 0;
+  state.combat.moonBurstEffects.length = 0;
   state.combat.enemyRockThrows.length = 0;
   state.combat.shroomSporeClouds.length = 0;
   state.combat.shroomlings.length = 0;

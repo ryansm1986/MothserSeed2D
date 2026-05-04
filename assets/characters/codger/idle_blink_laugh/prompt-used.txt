@@ -1,0 +1,7 @@
+Create a 2D game NPC idle animation sprite sheet using the image just shown as the visual reference. Preserve the same old man codger identity: elderly friendly forest druid face, green eyes, leafy green hair and beard, pointed ears, green cloak with gold trim and leaf/acorn ornaments, wooden staff, hand-painted detailed source art style and proportions. Do not make chibi, super-deformed, cute mascot, plush, toy, sticker, or any alternate style.
+
+Sheet requirements: exactly 4 equal cells in a 2x2 grid, no borders or frames between cells, each cell contains the same bust/upper-body portrait at the same scale and same bounding box. Frame 1: calm neutral idle smile, eyes open. Frame 2: blink, eyelids closed, otherwise nearly identical. Frame 3: warm laugh, eyes squinting, mouth open under the mustache, shoulders and beard subtly lifted. Frame 4: settling from laugh into gentle smile, eyes open, beard slightly relaxed. Make it loopable as an idle animation.
+
+Containment: the entire character, staff, hair, beard, cloak, and ornaments must fit fully inside each cell; no body part, staff tip, leaves, hair, beard, or ornament may cross a cell edge; leave visible magenta margin on all four sides inside every cell; use the same silhouette scale in every frame. No floating detached effects outside the main silhouette.
+
+Background: 100% solid flat #FF00FF magenta in every cell, no gradients, no texture, no parchment, no transparency, no text, no labels, no UI.

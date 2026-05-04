@@ -38,6 +38,8 @@ export type RenderAssets = {
   moonfallFrames: SpriteFrame[];
   motherslashWaveFrames: SpriteFrame[];
   verdantExplosionFrames: SpriteFrame[];
+  moonwellBeamFrames: SpriteFrame[];
+  moonBurstFrames: SpriteFrame[];
   codgerIdleFrames: SpriteFrame[];
 };
 

@@ -3,6 +3,7 @@ import largeGrassTerrainUrl from "../../../assets/world/terrain/large_grass.png?
 import dungeonTreeRoomUrl from "../../../assets/world/dungeon/tree/tree_base.png?url";
 import magicMissileUrl from "../../../assets/characters/purple_mage/projectiles/magic_missile/magic_missile.png?url";
 import moonfallUrl from "../../../assets/characters/purple_mage/spells/moonfall/moonfall.png?url";
+import codgerIdleSheetUrl from "../../../assets/characters/codger/idle_bird_then_laugh_hold_sprite/sheet-transparent-1x10.png?url";
 import { worldAssetRects } from "../../game/content/world-assets";
 import type { CardinalDirectionName, FrameRect, WorldAssetName } from "../../game/types";
 import { loadMonsterSprites } from "./monster-sprites";
@@ -68,6 +69,24 @@ const motherslashWaveFrameUrls = import.meta.glob(
 
 const verdantExplosionFrameUrls = import.meta.glob(
   "../../../assets/effects/motherload/verdant_explosion/frames/verdant_explosion_[0-9][0-9].png",
+  {
+    eager: true,
+    import: "default",
+    query: "?url",
+  },
+) as Record<string, string>;
+
+const moonwellBeamFrameUrls = import.meta.glob(
+  "../../../assets/effects/motherload/moonwell/beam/frames/moonwell_beam_[0-9][0-9].png",
+  {
+    eager: true,
+    import: "default",
+    query: "?url",
+  },
+) as Record<string, string>;
+
+const moonBurstFrameUrls = import.meta.glob(
+  "../../../assets/characters/purple_mage/spin_cast/special_effects/moon_burst/moon_burst-*.png",
   {
     eager: true,
     import: "default",
@@ -154,10 +173,14 @@ async function loadWorldAndEffectAssets(): Promise<Omit<RenderAssets, "playerSpr
     .sort(([left], [right]) => left.localeCompare(right));
   const verdantExplosionEntries = Object.entries(verdantExplosionFrameUrls)
     .sort(([left], [right]) => left.localeCompare(right));
+  const moonwellBeamEntries = Object.entries(moonwellBeamFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
+  const moonBurstEntries = Object.entries(moonBurstFrameUrls)
+    .sort(([left], [right]) => frameNumberFromPath(left) - frameNumberFromPath(right));
   const codgerIdleEntries = Object.entries(codgerIdleFrameUrls)
     .sort(([left], [right]) => frameNumberFromPath(left) - frameNumberFromPath(right));
 
-  const [magicMissileFrames, moonfallFrames, enemyRockThrowFrames, poisonCloudFrames, shroomlingFrames, spinningHeadFrames, motherslashWaveFrames, verdantExplosionFrames, codgerIdleFrames] = await Promise.all([
+  const [magicMissileFrames, moonfallFrames, enemyRockThrowFrames, poisonCloudFrames, shroomlingFrames, spinningHeadFrames, motherslashWaveFrames, verdantExplosionFrames, moonwellBeamFrames, moonBurstFrames, codgerIdleFrames] = await Promise.all([
     magicMissileEntries.length > 0
       ? Promise.all(magicMissileEntries.map(([, url]) => loadImage(url).then(makeImageFrame)))
       : loadImage(magicMissileUrl).then(makeGreenScreenFrame).then((frame) => [frame]),
@@ -170,7 +193,11 @@ async function loadWorldAndEffectAssets(): Promise<Omit<RenderAssets, "playerSpr
     Promise.all(spinningHeadEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
     Promise.all(motherslashWaveEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
     Promise.all(verdantExplosionEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(codgerIdleEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(moonwellBeamEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(moonBurstEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    codgerIdleEntries.length > 0
+      ? Promise.all(codgerIdleEntries.map(([, url]) => loadImage(url).then(makeImageFrame)))
+      : loadImage(codgerIdleSheetUrl).then((image) => splitHorizontalFrames(image, 10)),
   ]);
 
   return {
@@ -187,6 +214,8 @@ async function loadWorldAndEffectAssets(): Promise<Omit<RenderAssets, "playerSpr
     moonfallFrames,
     motherslashWaveFrames,
     verdantExplosionFrames,
+    moonwellBeamFrames,
+    moonBurstFrames,
     codgerIdleFrames,
   };
 }
@@ -373,6 +402,31 @@ export function makeMoonfallFrame(image: HTMLImageElement): SpriteFrame {
 
   frameCtx.putImageData(pixels, 0, 0);
   return makeSpriteFrame(frame.canvas);
+}
+
+function splitHorizontalFrames(image: HTMLImageElement, frameCount: number): SpriteFrame[] {
+  const frameWidth = Math.floor(image.naturalWidth / frameCount);
+  const frames: SpriteFrame[] = [];
+
+  for (let index = 0; index < frameCount; index += 1) {
+    const canvas = document.createElement("canvas");
+    canvas.width = frameWidth;
+    canvas.height = image.naturalHeight;
+    canvas.getContext("2d")!.drawImage(
+      image,
+      index * frameWidth,
+      0,
+      frameWidth,
+      image.naturalHeight,
+      0,
+      0,
+      frameWidth,
+      image.naturalHeight,
+    );
+    frames.push(makeSpriteFrame(canvas));
+  }
+
+  return frames;
 }
 
 export function mirrorFrameHorizontally(frame: SpriteFrame): SpriteFrame {

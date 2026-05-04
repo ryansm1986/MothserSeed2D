@@ -92,6 +92,11 @@ export function updatePlayer(state: GameState, inputState: InputState, delta: nu
 }
 
 function getAttackAnimation(state: GameState): AnimationName {
+  if (state.selectedClassId === "mage") {
+    return state.player.autoCount > 0 && state.player.autoCount % 2 === 0
+      ? "attack1_side_slash"
+      : "attack1";
+  }
   if (state.selectedClassId !== "warrior") return "attack1";
   return state.player.autoCount > 0 && state.player.autoCount % 2 === 0
     ? "attack1_side_slash"

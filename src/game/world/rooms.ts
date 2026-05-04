@@ -109,6 +109,8 @@ export function clearRoomProjectiles(state: GameState) {
   state.combat.moonfallStrikes.length = 0;
   state.combat.motherslashWaves.length = 0;
   state.combat.verdantExplosions.length = 0;
+  state.combat.moonwellBeams.length = 0;
+  state.combat.moonBurstEffects.length = 0;
   state.combat.enemyRockThrows.length = 0;
   state.combat.shroomSporeClouds.length = 0;
   state.combat.shroomlings.length = 0;

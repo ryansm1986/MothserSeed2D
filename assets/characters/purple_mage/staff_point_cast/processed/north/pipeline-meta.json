@@ -1,0 +1,308 @@
+{
+  "target": "player",
+  "mode": "staff_point_cast",
+  "prompt": "Purple Mage staff point cast north: wide stance, points crescent staff to cast spell",
+  "role": "",
+  "input": "assets\\characters\\purple_mage\\staff_point_cast\\raw\\staff_point_cast_north_imagegen_8f_chromakey.png",
+  "threshold": 100,
+  "edge_threshold": 150,
+  "duration": 90,
+  "rows": 1,
+  "cols": 8,
+  "cell_size": 320,
+  "fit_scale": 0.9,
+  "trim_border": 4,
+  "edge_clean_depth": 3,
+  "align": "feet",
+  "shared_scale": true,
+  "component_mode": "all",
+  "component_padding": 22,
+  "min_component_area": 1,
+  "edge_touch_margin": 12,
+  "frame_labels": [
+    "staff_point_cast_north-1",
+    "staff_point_cast_north-2",
+    "staff_point_cast_north-3",
+    "staff_point_cast_north-4",
+    "staff_point_cast_north-5",
+    "staff_point_cast_north-6",
+    "staff_point_cast_north-7",
+    "staff_point_cast_north-8"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        246,
+        799
+      ],
+      "component_mode": "all",
+      "component_count": 7,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        43,
+        254,
+        204,
+        567
+      ],
+      "edge_touch": false,
+      "output_size": [
+        109,
+        212
+      ],
+      "paste_position": [
+        105,
+        93
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        246,
+        0,
+        492,
+        799
+      ],
+      "component_mode": "all",
+      "component_count": 4,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        33,
+        254,
+        238,
+        567
+      ],
+      "edge_touch": true,
+      "output_size": [
+        138,
+        212
+      ],
+      "paste_position": [
+        91,
+        93
+      ]
+    },
+    {
+      "grid": [
+        0,
+        2
+      ],
+      "source_box": [
+        492,
+        0,
+        738,
+        799
+      ],
+      "component_mode": "all",
+      "component_count": 10,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        45,
+        243,
+        238,
+        570
+      ],
+      "edge_touch": true,
+      "output_size": [
+        130,
+        221
+      ],
+      "paste_position": [
+        95,
+        84
+      ]
+    },
+    {
+      "grid": [
+        0,
+        3
+      ],
+      "source_box": [
+        738,
+        0,
+        984,
+        799
+      ],
+      "component_mode": "all",
+      "component_count": 13,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        0,
+        146,
+        193,
+        571
+      ],
+      "edge_touch": true,
+      "output_size": [
+        130,
+        288
+      ],
+      "paste_position": [
+        95,
+        17
+      ]
+    },
+    {
+      "grid": [
+        0,
+        4
+      ],
+      "source_box": [
+        984,
+        0,
+        1230,
+        799
+      ],
+      "component_mode": "all",
+      "component_count": 18,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        33,
+        249,
+        238,
+        569
+      ],
+      "edge_touch": true,
+      "output_size": [
+        138,
+        216
+      ],
+      "paste_position": [
+        91,
+        89
+      ]
+    },
+    {
+      "grid": [
+        0,
+        5
+      ],
+      "source_box": [
+        1230,
+        0,
+        1476,
+        799
+      ],
+      "component_mode": "all",
+      "component_count": 35,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        0,
+        170,
+        238,
+        576
+      ],
+      "edge_touch": true,
+      "output_size": [
+        161,
+        275
+      ],
+      "paste_position": [
+        79,
+        30
+      ]
+    },
+    {
+      "grid": [
+        0,
+        6
+      ],
+      "source_box": [
+        1476,
+        0,
+        1722,
+        799
+      ],
+      "component_mode": "all",
+      "component_count": 9,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        0,
+        218,
+        231,
+        576
+      ],
+      "edge_touch": true,
+      "output_size": [
+        156,
+        242
+      ],
+      "paste_position": [
+        82,
+        63
+      ]
+    },
+    {
+      "grid": [
+        0,
+        7
+      ],
+      "source_box": [
+        1722,
+        0,
+        1968,
+        799
+      ],
+      "component_mode": "all",
+      "component_count": 8,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        41,
+        254,
+        203,
+        567
+      ],
+      "edge_touch": false,
+      "output_size": [
+        109,
+        212
+      ],
+      "paste_position": [
+        105,
+        93
+      ]
+    }
+  ],
+  "edge_touch_frames": [
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      2
+    ],
+    [
+      0,
+      3
+    ],
+    [
+      0,
+      4
+    ],
+    [
+      0,
+      5
+    ],
+    [
+      0,
+      6
+    ]
+  ]
+}
