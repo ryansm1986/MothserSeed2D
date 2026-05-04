@@ -37,6 +37,7 @@ export type RenderAssets = {
   spinningHeadFrames: SpriteFrame[];
   moonfallFrames: SpriteFrame[];
   motherslashWaveFrames: SpriteFrame[];
+  verdantExplosionFrames: SpriteFrame[];
 };
 
 export type AnimationFrameLookup = {

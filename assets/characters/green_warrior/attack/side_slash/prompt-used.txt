@@ -1,0 +1,7 @@
+Create a production-ready 2D game sprite sheet for the same green warrior shown in the reference images in this conversation. Preserve the exact character identity, pixel-inspired HD RPG sprite style, proportions, green hair, green cloak with gold trim, silver shoulder armor, dark green outfit, boots, and large rune sword.
+
+Action: side-to-side sword slash attack in the 4 cardinal directions for top-down/isometric ARPG gameplay.
+
+Sheet layout: exactly 4 rows by 6 columns, 24 frames total. Each cell is the same size. Row 1 = facing south/down, row 2 = facing west/left, row 3 = facing east/right, row 4 = facing north/up. Each row is a 6-frame attack: ready stance, wind-up, slash begins, full sweeping horizontal arc, follow-through, return to guard. The slash should clearly travel side-to-side relative to the facing direction. Use compact green-gold glowing sword trails that stay inside each cell.
+
+Strict technical requirements: solid pure #FF00FF magenta background only, no shadows, no floor, no labels, no text, no grid lines, no extra props. Keep the character centered in every cell with consistent scale and feet anchor. Nothing may touch or cross cell edges. Keep at least 15 percent padding inside every cell. The sword trail must not be detached edge noise. Transparent-ready clean sprite-sheet look.

@@ -8,7 +8,9 @@ import type {
   ClassId,
   CombatState,
   DirectionName,
+  FrameGear,
   GearDrop,
+  GearEquipSlot,
   MonsterId,
   MonsterAnimationName,
   PlayerLifeState,
@@ -18,6 +20,11 @@ import type {
 } from "./types";
 
 export type Obstacle = { x: number; y: number; rx: number; ry: number; asset: WorldAssetName; scale: number };
+
+export const branchLatticeAbilitySlotCount = 5;
+export const branchLatticeModifierSlotCount = 6;
+export const inventoryColumnCount = 7;
+export const inventoryRowCount = 7;
 
 export type PlayerState = Vec2 & {
   lifeState: PlayerLifeState;
@@ -43,6 +50,7 @@ export type PlayerState = Vec2 & {
   animFrame: number;
   attackFlash: number;
   specialFlash: number;
+  frontFlipSlashTime: number;
   autoTimer: number;
   autoCount: number;
 };
@@ -99,10 +107,12 @@ export type MotherslashWave = Vec2 & {
   duration: number;
   maxRadius: number;
   damage: number;
+  chainTag: string;
   hitEnemyIds: string[];
 };
 
 export type EnemyRockThrowProjectile = Vec2 & {
+  ownerMonsterId: MonsterId;
   vx: number;
   vy: number;
   damage: number;
@@ -131,6 +141,7 @@ export type ShroomlingProjectile = Vec2 & {
   duration: number;
   damage: number;
   attackTimer: number;
+  chaseChompTimer: number;
 };
 
 export type TreeGoblinHeadProjectile = Vec2 & {
@@ -158,19 +169,38 @@ export type PendingMoonfallCast = {
   timer: number;
 };
 
+export type MotherLoadWindowState = {
+  isActive: boolean;
+  sourceAbilityId: string | null;
+  sourceAbilityName: string | null;
+};
+
+export type VerdantExplosionEffect = Vec2 & {
+  timer: number;
+  duration: number;
+  soundPlayed: boolean;
+};
+
 export type CombatRuntimeState = {
   cooldowns: Record<string, number>;
   magicMissiles: MagicMissileProjectile[];
   moonfallStrikes: MoonfallStrike[];
   motherslashWaves: MotherslashWave[];
+  verdantExplosions: VerdantExplosionEffect[];
   enemyRockThrows: EnemyRockThrowProjectile[];
   shroomSporeClouds: ShroomSporeCloud[];
   shroomlings: ShroomlingProjectile[];
   treeGoblinHeads: TreeGoblinHeadProjectile[];
   pendingMagicMissileCast: PendingMagicMissileCast | null;
   pendingMoonfallCast: PendingMoonfallCast | null;
+  motherLoadWindow: MotherLoadWindowState;
   targetLocked: boolean;
   droppedGear: GearDrop | null;
+  lootCorpseId: string | null;
+  hoveredLootCorpseId: string | null;
+  inventoryItems: InventoryBagItem[];
+  nextInventoryItemId: number;
+  equippedItems: Partial<Record<GearEquipSlot, GearDrop>>;
   equippedGear: GearDrop;
   branchLattice: BranchLatticeState;
   autoLoop: AutoAttackLoopState;
@@ -180,11 +210,21 @@ export type CombatRuntimeState = {
   roomTransitionCooldown: number;
 };
 
+export type InventoryBagItem = {
+  id: string;
+  gear: GearDrop;
+  classId: ClassId;
+  slot: number;
+  width: number;
+  height: number;
+};
+
 export type UiFlowState = {
   isTitleActive: boolean;
   isCharacterSelectActive: boolean;
   isPaused: boolean;
   isInventoryOpen: boolean;
+  isLootOpen: boolean;
   isBranchLatticeOpen: boolean;
   pauseMenuSource: "gameplay" | "title" | null;
 };
@@ -198,7 +238,28 @@ export type SoundEventId =
   | "warriorSwordThump"
   | "warriorHyah"
   | "warriorByMothertree"
-  | "motherslashPulseWave";
+  | "warriorTimeForMotherload"
+  | "warriorVerdantExplosionVoice"
+  | "motherslashPulseWave"
+  | "verdantExplosion"
+  | "shroomBiteSnap"
+  | "shroomPoisonSpray"
+  | "shroomSporeCloud"
+  | "shroomMouthToss"
+  | "shroomlingChomp"
+  | "playerDodge"
+  | "playerSprint"
+  | "magicMissileCast"
+  | "magicMissileImpact"
+  | "radiantBrand"
+  | "wardPulse"
+  | "judgment"
+  | "treeGoblinArmAttack"
+  | "treeGoblinHeadThrow"
+  | "treeGoblinHeadHit"
+  | "mossGolemRockThrow"
+  | "mossGolemRockImpact"
+  | "mossGolemRockSpray";
 
 export type GameEvent =
   | { kind: "log"; message: string; detail: string }
@@ -215,6 +276,14 @@ export type GameState = {
 };
 
 export function createInitialGameState(selectedClassId: ClassId = "warrior"): GameState {
+  const initialWeapon = createStartingWeapon(selectedClassId);
+  const initialAmulet = createStartingAmulet(selectedClassId);
+  const equippedItems: Partial<Record<GearEquipSlot, GearDrop>> = initialAmulet
+    ? { weapon: initialWeapon, amulet: initialAmulet }
+    : { weapon: initialWeapon };
+  const branchLattice = createBranchLatticeState(selectedClassId, "Common");
+  assignStartingLatticeAbilities(branchLattice, initialAmulet);
+
   return {
     selectedClassId,
     player: {
@@ -243,6 +312,7 @@ export function createInitialGameState(selectedClassId: ClassId = "warrior"): Ga
       animFrame: 0,
       attackFlash: 0,
       specialFlash: 0,
+      frontFlipSlashTime: 0,
       autoTimer: 0,
       autoCount: 0,
     },
@@ -281,22 +351,23 @@ export function createInitialGameState(selectedClassId: ClassId = "warrior"): Ga
       magicMissiles: [],
       moonfallStrikes: [],
       motherslashWaves: [],
+      verdantExplosions: [],
       enemyRockThrows: [],
       shroomSporeClouds: [],
       shroomlings: [],
       treeGoblinHeads: [],
       pendingMagicMissileCast: null,
       pendingMoonfallCast: null,
+      motherLoadWindow: createMotherLoadWindowState(),
       targetLocked: true,
       droppedGear: null,
-      equippedGear: {
-        name: "Recruit's Greatsword",
-        rarity: "Common",
-        power: 0,
-        ability: "Every third auto-attack deals +5 damage.",
-        frame: createFrameGear(selectedClassId, "Common"),
-      },
-      branchLattice: createBranchLatticeState(selectedClassId, "Common"),
+      lootCorpseId: null,
+      hoveredLootCorpseId: null,
+      inventoryItems: [],
+      nextInventoryItemId: 1,
+      equippedGear: initialWeapon,
+      equippedItems,
+      branchLattice,
       autoLoop: createAutoAttackLoopState(),
       playerRespawnTimer: 0,
       respawnTimer: 0,
@@ -308,6 +379,7 @@ export function createInitialGameState(selectedClassId: ClassId = "warrior"): Ga
       isCharacterSelectActive: false,
       isPaused: false,
       isInventoryOpen: false,
+      isLootOpen: false,
       isBranchLatticeOpen: false,
       pauseMenuSource: null,
     },
@@ -327,10 +399,40 @@ export function activeWeaponSpecials(state: GameState) {
 }
 
 export function activeLatticeSequence(state: GameState) {
-  const options = state.combat.equippedGear.frame.latticeAbilityOptions;
+  const options = branchLatticeFrame(state).latticeAbilityOptions;
   return state.combat.branchLattice.abilitySlotIds.map((optionId) =>
     optionId ? options.find((candidate) => candidate.id === optionId) ?? null : null,
   );
+}
+
+export function branchLatticeFrame(state: GameState): FrameGear {
+  const weaponSpecials = state.combat.equippedGear.frame.weaponSpecials.length > 0
+    ? state.combat.equippedGear.frame.weaponSpecials
+    : selectedClass(state).abilities;
+  const baselineFrame = createFrameGear(state.selectedClassId, "Common");
+  const abilityOptions: FrameGear["latticeAbilityOptions"] = baselineFrame.latticeAbilityOptions.filter(
+    (option) => option.source === "class",
+  );
+  const modifierOptions: FrameGear["modifierOptions"] = [];
+  const usedAbilityIds = new Set(abilityOptions.map((option) => option.id));
+  const usedModifierIds = new Set<string>();
+
+  Object.entries(state.combat.equippedItems).forEach(([slot, gear]) => {
+    if (!gear || slot === "weapon") return;
+
+    gear.frame.latticeAbilityOptions.forEach((option) => {
+      if (usedAbilityIds.has(option.id)) return;
+      usedAbilityIds.add(option.id);
+      abilityOptions.push(option);
+    });
+    gear.frame.modifierOptions.forEach((option) => {
+      if (usedModifierIds.has(option.id)) return;
+      usedModifierIds.add(option.id);
+      modifierOptions.push(option);
+    });
+  });
+
+  return { weaponSpecials, latticeAbilityOptions: abilityOptions, modifierOptions };
 }
 
 export function allEnemies(state: GameState): EnemyState[] {
@@ -339,6 +441,11 @@ export function allEnemies(state: GameState): EnemyState[] {
 
 export function livingEnemies(state: GameState): EnemyState[] {
   return allEnemies(state).filter((enemy) => enemy.visible && enemy.state !== "dead" && enemy.health > 0);
+}
+
+export function lootCorpse(state: GameState): EnemyState | null {
+  if (!state.combat.droppedGear || !state.combat.lootCorpseId) return null;
+  return allEnemies(state).find((enemy) => enemy.instanceId === state.combat.lootCorpseId && enemy.visible && enemy.state === "dead") ?? null;
 }
 
 export function promoteEnemy(state: GameState, nextTarget: EnemyState) {
@@ -350,7 +457,7 @@ export function promoteEnemy(state: GameState, nextTarget: EnemyState) {
   const previousTarget = state.enemy;
   state.enemy = nextTarget;
   state.extraEnemies.splice(nextIndex, 1);
-  if (previousTarget.visible && previousTarget.state !== "dead" && previousTarget.health > 0) {
+  if (previousTarget.visible) {
     state.extraEnemies.unshift(previousTarget);
   }
 }
@@ -374,6 +481,7 @@ export function isGameplayActive(state: GameState) {
     !state.ui.isCharacterSelectActive &&
     !state.ui.isPaused &&
     !state.ui.isInventoryOpen &&
+    !state.ui.isLootOpen &&
     !state.ui.isBranchLatticeOpen
   );
 }
@@ -385,6 +493,10 @@ export function isGameplayVisible(state: GameState) {
 export function applySelectedClass(state: GameState, classId: ClassId = state.selectedClassId) {
   const currentClass = characterClasses[classId];
   if (!currentClass.implemented) return false;
+  const startingWeapon = createStartingWeapon(classId);
+  const startingAmulet = createStartingAmulet(classId);
+  const branchLattice = createBranchLatticeState(classId, startingWeapon.rarity);
+  assignStartingLatticeAbilities(branchLattice, startingAmulet);
 
   state.selectedClassId = classId;
   state.player.maxHealth = currentClass.stats.health;
@@ -393,10 +505,17 @@ export function applySelectedClass(state: GameState, classId: ClassId = state.se
   state.player.stamina = currentClass.stats.stamina;
   state.player.maxMeter = currentClass.stats.meter;
   state.player.meter = 0;
+  state.player.attackFlash = 0;
+  state.player.specialFlash = 0;
+  state.player.frontFlipSlashTime = 0;
   state.combat.cooldowns = {};
-  state.combat.equippedGear.frame = createFrameGear(classId, state.combat.equippedGear.rarity);
-  state.combat.branchLattice = createBranchLatticeState(classId, state.combat.equippedGear.rarity);
+  state.combat.equippedGear = startingWeapon;
+  state.combat.equippedItems = startingAmulet
+    ? { weapon: startingWeapon, amulet: startingAmulet }
+    : { weapon: startingWeapon };
+  state.combat.branchLattice = branchLattice;
   state.combat.autoLoop = createAutoAttackLoopState();
+  state.combat.motherLoadWindow = createMotherLoadWindowState();
   return true;
 }
 
@@ -411,8 +530,10 @@ export function soundEvent(id: SoundEventId): GameEvent {
 export function createBranchLatticeState(classId: ClassId, rarity: GearDrop["rarity"]): BranchLatticeState {
   const frame = createFrameGear(classId, rarity);
   return {
-    abilitySlotIds: [frame.latticeAbilityOptions[0]?.id ?? null, null, null, null],
-    modifierSlotIds: [null, null, null, null],
+    abilitySlotIds: Array.from({ length: branchLatticeAbilitySlotCount }, (_, index) =>
+      index === 0 ? frame.latticeAbilityOptions[0]?.id ?? null : null,
+    ),
+    modifierSlotIds: Array.from({ length: branchLatticeModifierSlotCount }, () => null),
     selectedAbilitySlot: 0,
     selectedModifierSlot: 0,
     isPreviewOpen: false,
@@ -430,11 +551,71 @@ export function createAutoAttackLoopState(): AutoAttackLoopState {
   };
 }
 
+export function createMotherLoadWindowState(): MotherLoadWindowState {
+  return {
+    isActive: false,
+    sourceAbilityId: null,
+    sourceAbilityName: null,
+  };
+}
+
+function createStartingWeapon(classId: ClassId): GearDrop {
+  const frame = createFrameGear(classId, "Common");
+  frame.latticeAbilityOptions = [];
+  frame.modifierOptions = [];
+
+  return {
+    name: "Recruit's Greatsword",
+    slot: "weapon",
+    rarity: "Common",
+    power: 0,
+    ability: "Every third auto-attack deals +5 damage.",
+    frame,
+  };
+}
+
+function createStartingAmulet(classId: ClassId): GearDrop | null {
+  if (classId !== "warrior") return null;
+
+  return {
+    name: "Panache Seed Amulet",
+    slot: "amulet",
+    rarity: "Common",
+    power: 0,
+    ability: "Grants Panache Slash, a Finisher that opens Mother Load.",
+    frame: {
+      weaponSpecials: [],
+      latticeAbilityOptions: [createPanacheSlashAbility()],
+      modifierOptions: [],
+    },
+  };
+}
+
+function assignStartingLatticeAbilities(branchLattice: BranchLatticeState, amulet: GearDrop | null) {
+  const panache = amulet?.frame.latticeAbilityOptions.find((option) => option.kind === "front_flip_slash");
+  if (!panache || branchLattice.abilitySlotIds.includes(panache.id)) return;
+  branchLattice.abilitySlotIds[1] = panache.id;
+}
+
+function createPanacheSlashAbility(): FrameGear["latticeAbilityOptions"][number] {
+  return {
+    id: "lattice:warrior:front-flip-slash",
+    kind: "front_flip_slash" as const,
+    name: "Panache Slash",
+    detail: "Finisher front flip slash. Opens a Mother Load window until the next auto sequence starts.",
+    glyph: "PS",
+    range: 172,
+    baseCooldown: 0.92,
+    source: "gear" as const,
+    tags: ["Finisher"],
+  };
+}
+
 export function createFrameGear(classId: ClassId, rarity: GearDrop["rarity"]) {
   const weaponSpecials = characterClasses[classId].abilities.map((ability, index) => ({ ...ability, key: String(index + 1) }));
   const isMage = classId === "mage";
-  const weaponRange = isMage ? 520 : 120;
-  const latticeAbilityOptions = [
+  const weaponRange = isMage ? 520 : classId === "warrior" ? 150 : 120;
+  const latticeAbilityOptions: FrameGear["latticeAbilityOptions"] = [
     {
       id: "lattice:basic-attack-1",
       kind: "basic_attack_1" as const,
@@ -443,6 +624,7 @@ export function createFrameGear(classId: ClassId, rarity: GearDrop["rarity"]) {
       glyph: "A1",
       range: weaponRange,
       baseCooldown: 0.82,
+      source: "class" as const,
     },
     {
       id: "lattice:haste-1s",
@@ -453,6 +635,7 @@ export function createFrameGear(classId: ClassId, rarity: GearDrop["rarity"]) {
       range: 999,
       baseCooldown: 0.28,
       duration: 1,
+      source: "gear" as const,
     },
     {
       id: "lattice:combo-attack",
@@ -462,6 +645,7 @@ export function createFrameGear(classId: ClassId, rarity: GearDrop["rarity"]) {
       glyph: "CA",
       range: weaponRange,
       baseCooldown: 0.74,
+      source: "gear" as const,
     },
   ];
 

@@ -1,0 +1,13 @@
+Use case: game sprite animation sheet
+Asset type: player character attack sprite
+Reference role: Preserve the displayed green warrior's identity, proportions, costume, green hair, green cloak, gold trim, armor pieces, large rune sword, and pixel-inspired HD RPG sprite rendering style.
+
+Create a 2 row x 3 column animation sheet, exactly 6 frames total, on a perfectly flat solid #FF00FF magenta chroma-key background. Each cell contains the same green warrior performing one continuous side-to-side sword slash attack for a top-down / 3/4 browser ARPG sprite.
+
+Animation beats: frame 1 compact ready stance with sword held low-left; frame 2 compact wind-up with sword raised; frame 3 slash crossing the body through center; frame 4 opposite-side extension; frame 5 recovery with sword lowering; frame 6 return to ready stance. The attack should read as a broad horizontal side-to-side slash, but the sword trail must be compact and fully contained. Use a short green-gold crescent slash effect close to the blade, no giant arcs.
+
+Layout constraints: each sprite must fit comfortably inside its own cell with at least 15% magenta padding on every side. Center the feet/anchor consistently across all cells. Keep the character and sword smaller than the cell; no part of the sword, cloak, hair, slash trail, glow, or pixels may touch or cross a cell boundary. Use one character per cell.
+
+Style: project-native pixel-inspired HD fantasy RPG sprite, crisp transparent-sprite-friendly edges, same visual language as the reference.
+
+Hard constraints: no background scenery, no shadows, no text, no watermark, no UI, no duplicated extra bodies, no cropped sword, no cropped cloak, no edge contact, no perspective change, no redesign, no chibi, no mascot style. The #FF00FF background must be perfectly uniform and must not appear inside the character or slash effect.

@@ -1,7 +1,13 @@
 import titleImageUrl from "../../assets/Title.png?url";
-import titleNoTextAnimationUrl from "../../assets/ui/title-animation/title-no-text-fx.webp?url";
-import titleTextAnimationUrl from "../../assets/ui/title_plate_magenta/pulse_crystal_seed_text_sheen/title_plate_pulse_crystal_seed_text_sheen_1024.webp?url";
-import inventoryPanelUrl from "../../assets/ui/inventory-panel-drawer-v2.png?url";
+import titleNoTextAnimationUrl from "../../assets/ui/title/background.webp?url";
+import titleTextAnimationUrl from "../../assets/ui/title/logo.webp?url";
+import inventoryPanelUrl from "../../assets/ui/inventory-drawer/panel/background-fill.png?url";
+import inventoryBorderUrl from "../../assets/ui/inventory-drawer/panel/border-frame.png?url";
+import inventorySlotUrl from "../../assets/ui/inventory-drawer/equipment/2.9_INVENTORY_CELL.png?url";
+import inventoryHeaderUrl from "../../assets/ui/inventory-drawer/title-divider-glow/1.2_INVENTORY_HEADER.png?url";
+import inventoryCloseUrl from "../../assets/ui/inventory-drawer/panel/close.png?url";
+import inventoryDividerUrl from "../../assets/ui/inventory-drawer/title-divider-glow/1.6_SECTION_DIVIDER.png?url";
+import inventoryGlowUrl from "../../assets/ui/inventory-drawer/title-divider-glow/1.9_AMBIENT_GLOW_OVERLAY.png?url";
 import branchLatticeBackgroundUrl from "../../assets/ui/branch-lattice-background.png?url";
 import branchLatticeCloseUrl from "../../assets/ui/branch-lattice-close/sheet-transparent.png?url";
 
@@ -30,8 +36,13 @@ export type AppShell = {
   inventoryHero: HTMLElement;
   inventoryEquipment: HTMLElement;
   inventoryPack: HTMLElement;
-  inventoryPotions: HTMLElement;
-  inventoryDetails: HTMLElement;
+  lootMenu: HTMLElement;
+  lootFrame: HTMLDivElement;
+  lootCloseButton: HTMLButtonElement;
+  lootSource: HTMLElement;
+  lootGrid: HTMLElement;
+  lootPreview: HTMLElement;
+  lootTakeAllButton: HTMLButtonElement;
   branchLatticeMenu: HTMLElement;
   branchLatticeFrame: HTMLDivElement;
   branchLatticeCloseButton: HTMLButtonElement;
@@ -44,6 +55,7 @@ export type AppShell = {
   pauseKicker: HTMLElement;
   pauseTitle: HTMLElement;
   resumeButton: HTMLButtonElement;
+  quitToTitleButton: HTMLButtonElement;
   pauseTabs: HTMLButtonElement[];
   pausePanels: HTMLElement[];
   musicVolumeInput: HTMLInputElement;
@@ -118,19 +130,9 @@ export function createAppShell(): AppShell {
         <section class="action-bar">
           <div class="ability-row" id="abilities"></div>
         </section>
-        <section class="control-guide" aria-label="Controls">
-          <div><kbd>WASD</kbd><span>Move</span></div>
-          <div><kbd>Shift</kbd><span>Sprint</span></div>
-          <div><kbd>Space</kbd><span>Dodge</span></div>
-          <div><kbd>Tab</kbd><span>Target</span></div>
-          <div><kbd>1-3</kbd><span>Specials</span></div>
-          <div><kbd>E</kbd><span>Equip</span></div>
-          <div><kbd>I</kbd><span>Inventory</span></div>
-          <div><kbd>O</kbd><span>Lattice</span></div>
-        </section>
       </div>
     </div>
-    <section class="inventory-menu is-hidden" role="dialog" aria-modal="true" aria-labelledby="inventory-title" style="--inventory-art: url('${inventoryPanelUrl}')">
+    <section class="inventory-menu is-hidden" role="dialog" aria-modal="false" aria-labelledby="inventory-title" style="--inventory-art: url('${inventoryPanelUrl}'); --inventory-border-art: url('${inventoryBorderUrl}'); --inventory-slot-art: url('${inventorySlotUrl}'); --inventory-header-art: url('${inventoryHeaderUrl}'); --inventory-close-art: url('${inventoryCloseUrl}'); --inventory-divider-art: url('${inventoryDividerUrl}'); --inventory-glow-art: url('${inventoryGlowUrl}')">
       <div class="inventory-frame" tabindex="-1">
         <header class="inventory-header">
           <div>
@@ -143,12 +145,26 @@ export function createAppShell(): AppShell {
           <aside class="inventory-hero" id="inventory-hero"></aside>
           <section class="inventory-equipment" id="inventory-equipment" aria-label="Equipment"></section>
           <section class="inventory-pack" id="inventory-pack" aria-label="Backpack"></section>
-          <section class="inventory-potions" id="inventory-potions" aria-label="Quick items"></section>
-          <aside class="inventory-details" id="inventory-details"></aside>
         </div>
       </div>
     </section>
-    <section class="branch-lattice-menu is-hidden" role="dialog" aria-modal="true" aria-labelledby="branch-lattice-title" style="--branch-lattice-art: url('${branchLatticeBackgroundUrl}')">
+    <section class="loot-menu is-hidden" role="dialog" aria-modal="false" aria-labelledby="loot-title" style="--inventory-art: url('${inventoryPanelUrl}'); --inventory-border-art: url('${inventoryBorderUrl}'); --inventory-slot-art: url('${inventorySlotUrl}'); --inventory-header-art: url('${inventoryHeaderUrl}'); --inventory-close-art: url('${inventoryCloseUrl}'); --inventory-divider-art: url('${inventoryDividerUrl}'); --inventory-glow-art: url('${inventoryGlowUrl}')">
+      <div class="loot-frame" tabindex="-1">
+        <header class="loot-header">
+          <h1 id="loot-title">Loot</h1>
+          <button class="loot-close-button" type="button" aria-label="Close loot">Close</button>
+        </header>
+        <p class="loot-source" id="loot-source">Loot Cache</p>
+        <div class="loot-content">
+          <section class="loot-grid-panel" id="loot-grid-panel" aria-label="Loot items"></section>
+          <aside class="loot-preview" id="loot-preview" aria-label="Item preview"></aside>
+        </div>
+        <footer class="loot-footer">
+          <button class="loot-take-all-button" type="button">Take All</button>
+        </footer>
+      </div>
+    </section>
+    <section class="branch-lattice-menu is-hidden" role="dialog" aria-modal="false" aria-labelledby="branch-lattice-title" style="--branch-lattice-art: url('${branchLatticeBackgroundUrl}')">
       <div class="branch-lattice-frame" tabindex="-1">
         <header class="branch-lattice-header">
           <div class="branch-title-ornament"></div>
@@ -187,7 +203,10 @@ export function createAppShell(): AppShell {
             <p class="pause-kicker">Grove suspended</p>
             <h1 id="pause-title">Paused</h1>
           </div>
-          <button class="menu-button resume-button" type="button">Resume</button>
+          <div class="pause-header-actions">
+            <button class="menu-button quit-to-title-button" type="button">Quit to Main Menu</button>
+            <button class="menu-button resume-button" type="button">Resume</button>
+          </div>
         </header>
         <div class="pause-layout">
           <nav class="pause-tabs" aria-label="Pause menu">
@@ -205,7 +224,7 @@ export function createAppShell(): AppShell {
                 <div><kbd>1</kbd><span>First special</span></div>
                 <div><kbd>2</kbd><span>Second special</span></div>
                 <div><kbd>3</kbd><span>Third special</span></div>
-                <div><kbd>E</kbd><span>Equip drop</span></div>
+                <div><kbd>E</kbd><span>Loot drop</span></div>
                 <div><kbd>I</kbd><span>Inventory</span></div>
                 <div><kbd>O</kbd><span>Branch Lattice</span></div>
                 <div><kbd>Esc</kbd><span>Pause</span></div>
@@ -216,7 +235,7 @@ export function createAppShell(): AppShell {
                 <div><kbd>Dodge</kbd><span>Roll through danger</span></div>
                 <div><kbd>Target</kbd><span>Lock nearest enemy</span></div>
                 <div><kbd>1-3</kbd><span>Specials</span></div>
-                <div><kbd>Equip</kbd><span>Equip drop</span></div>
+                <div><kbd>Loot</kbd><span>Loot drop</span></div>
                 <div><kbd>Bag</kbd><span>Inventory</span></div>
                 <div><kbd>Menu</kbd><span>Pause</span></div>
               </div>
@@ -257,7 +276,7 @@ export function createAppShell(): AppShell {
         <button class="mobile-button mobile-special-button" type="button" data-mobile-special="0" aria-label="Use special 1">1</button>
         <button class="mobile-button mobile-special-button" type="button" data-mobile-special="1" aria-label="Use special 2">2</button>
         <button class="mobile-button mobile-special-button" type="button" data-mobile-special="2" aria-label="Use special 3">3</button>
-        <button class="mobile-button mobile-equip-button" type="button" aria-label="Equip drop">Equip</button>
+        <button class="mobile-button mobile-equip-button" type="button" aria-label="Loot drop">Loot</button>
       </div>
     </section>
     <section class="mobile-rotate-prompt" aria-label="Rotate phone">
@@ -297,8 +316,13 @@ export function createAppShell(): AppShell {
     inventoryHero: document.querySelector<HTMLElement>("#inventory-hero")!,
     inventoryEquipment: document.querySelector<HTMLElement>("#inventory-equipment")!,
     inventoryPack: document.querySelector<HTMLElement>("#inventory-pack")!,
-    inventoryPotions: document.querySelector<HTMLElement>("#inventory-potions")!,
-    inventoryDetails: document.querySelector<HTMLElement>("#inventory-details")!,
+    lootMenu: document.querySelector<HTMLElement>(".loot-menu")!,
+    lootFrame: document.querySelector<HTMLDivElement>(".loot-frame")!,
+    lootCloseButton: document.querySelector<HTMLButtonElement>(".loot-close-button")!,
+    lootSource: document.querySelector<HTMLElement>("#loot-source")!,
+    lootGrid: document.querySelector<HTMLElement>("#loot-grid-panel")!,
+    lootPreview: document.querySelector<HTMLElement>("#loot-preview")!,
+    lootTakeAllButton: document.querySelector<HTMLButtonElement>(".loot-take-all-button")!,
     branchLatticeMenu: document.querySelector<HTMLElement>(".branch-lattice-menu")!,
     branchLatticeFrame: document.querySelector<HTMLDivElement>(".branch-lattice-frame")!,
     branchLatticeCloseButton: document.querySelector<HTMLButtonElement>(".branch-lattice-close-button")!,
@@ -311,6 +335,7 @@ export function createAppShell(): AppShell {
     pauseKicker: document.querySelector<HTMLElement>(".pause-kicker")!,
     pauseTitle: document.querySelector<HTMLElement>("#pause-title")!,
     resumeButton: document.querySelector<HTMLButtonElement>(".resume-button")!,
+    quitToTitleButton: document.querySelector<HTMLButtonElement>(".quit-to-title-button")!,
     pauseTabs: Array.from(document.querySelectorAll<HTMLButtonElement>(".pause-tab")),
     pausePanels: Array.from(document.querySelectorAll<HTMLElement>(".pause-panel")),
     musicVolumeInput: document.querySelector<HTMLInputElement>("#music-volume")!,

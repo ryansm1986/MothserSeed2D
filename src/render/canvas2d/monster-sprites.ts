@@ -22,7 +22,7 @@ const monsterSubjects = {
 
 export async function loadMonsterSprites(): Promise<MonsterSpriteCatalog> {
   const catalog = {} as MonsterSpriteCatalog;
-  const animations = ["idle", "walk", "run", "rock_slam", "rock_spray", "rock_throw", "bite"] as const satisfies readonly MonsterAnimationName[];
+  const animations = ["idle", "walk", "run", "rock_slam", "rock_spray", "rock_throw", "bite", "death"] as const satisfies readonly MonsterAnimationName[];
 
   await Promise.all((Object.keys(monsterSubjects) as MonsterId[]).map(async (monsterId) => {
     const output = {} as MonsterSpriteSet;
@@ -54,6 +54,8 @@ function getMonsterFrameUrls(monsterId: MonsterId, direction: DirectionName, ani
 function getMossGolemFrameUrls(direction: DirectionName, animation: MonsterAnimationName): string[] {
   const animationCandidates = animation === "idle"
     ? ["idle_v2"]
+    : animation === "death"
+      ? ["death"]
     : animation === "run"
       ? ["run", "walk"]
       : animation === "bite"
@@ -70,6 +72,7 @@ function getMossGolemFrameUrls(direction: DirectionName, animation: MonsterAnima
 
 function monsterAnimationCandidates(monsterId: MonsterId, animation: MonsterAnimationName): string[] {
   if (animation === "idle") return ["idle"];
+  if (animation === "death") return ["death"];
   if (animation === "walk" || animation === "run") return ["walk", "idle"];
   if (monsterId === "tree_goblin") {
     if (animation === "rock_throw") return ["head_throw", "attack"];
@@ -84,6 +87,8 @@ function monsterAnimationCandidates(monsterId: MonsterId, animation: MonsterAnim
 function findMonsterV2FrameUrls(subject: string, animation: string, direction: DirectionName): string[] {
   const candidates = animation === "rock_spray"
     ? [compassDirectionFor(direction), direction]
+    : animation === "death"
+      ? [compassDirectionFor(direction), "south"]
     : animation === "rock_throw" || animation === "mouth_throw"
       ? [direction, compassDirectionFor(direction), cardinalCompassDirectionFor(direction)]
       : animation === "bite"

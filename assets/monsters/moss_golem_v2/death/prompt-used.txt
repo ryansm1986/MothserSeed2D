@@ -1,0 +1,1 @@
+Moss golem south-facing 8-frame death animation generated from visible MotherSeed 2D reference.

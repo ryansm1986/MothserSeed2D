@@ -1,10 +1,28 @@
 import { activeLatticeSequence, activeWeaponSpecials, allEnemies, livingEnemies, selectedClass, type GameState } from "../game/state";
+import type { SpecialAbility } from "../game/types";
+import { specialIconUrl } from "./special-icons";
 
 export type HudViewModel = {
   playerHtml: string;
   targetHtml: string;
   abilitiesHtml: string;
 };
+
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function specialDetail(ability: SpecialAbility) {
+  if (ability.id === "motherslash") {
+    return "Send a heavy Mother Slash wave through your target. During Mother Load, it releases a bonus wave and refunds meter.";
+  }
+
+  return `Use ${ability.name} against enemies within ${ability.range} range.`;
+}
 
 export function renderHud(state: GameState): HudViewModel {
   const currentClass = selectedClass(state);
@@ -33,6 +51,9 @@ export function renderHud(state: GameState): HudViewModel {
       ? `${currentAutoAbility.name}${autoLoop.slotTimer > 0 ? ` ${autoLoop.slotTimer.toFixed(1)}s` : ""}`
       : "No auto";
   const hasteStatus = autoLoop.hasteTimer > 0 ? `Haste ${autoLoop.hasteTimer.toFixed(1)}s` : "Normal";
+  const motherLoadStatus = state.combat.motherLoadWindow.isActive
+    ? `${state.combat.motherLoadWindow.sourceAbilityName ?? "Finisher"} primed`
+    : "Closed";
   const targetHtml = state.combat.targetLocked
     ? `
       <div class="label-row"><strong>${state.enemy.name}</strong><span>${state.enemy.state === "dead" ? "Respawning" : `${Math.ceil(state.enemy.health)} / ${state.enemy.maxHealth}`}</span></div>
@@ -42,6 +63,7 @@ export function renderHud(state: GameState): HudViewModel {
       <div class="label-row"><span>Gear</span><span>${gear.rarity}</span></div>
       <div class="label-row"><span>Auto Loop</span><span>${autoStatus}</span></div>
       <div class="label-row"><span>Tempo</span><span>${hasteStatus}</span></div>
+      <div class="label-row"><span>Mother Load</span><span>${motherLoadStatus}</span></div>
       <div class="${droppedGear ? "loot" : ""}">${droppedGear ? `${droppedGear.name}: ${droppedGear.ability}` : gear.ability}</div>
     `
     : `
@@ -50,6 +72,7 @@ export function renderHud(state: GameState): HudViewModel {
       <div class="label-row"><span>Chain</span><span>None</span></div>
       <div class="label-row"><span>Gear</span><span>${gear.rarity}</span></div>
       <div class="label-row"><span>Auto Loop</span><span>${autoStatus}</span></div>
+      <div class="label-row"><span>Mother Load</span><span>${motherLoadStatus}</span></div>
       <div class="${droppedGear ? "loot" : ""}">${droppedGear ? `${droppedGear.name}: ${droppedGear.ability}` : gear.ability}</div>
     `;
 
@@ -58,12 +81,18 @@ export function renderHud(state: GameState): HudViewModel {
       const cooldown = state.combat.cooldowns[ability.id] ?? 0;
       const ready = cooldown <= 0 && state.player.meter >= ability.cost;
       const status = cooldown > 0 ? `${cooldown.toFixed(1)}s` : `${ability.cost} meter`;
+      const iconUrl = specialIconUrl(ability.id);
       return `
-        <div class="ability ${ready ? "ready" : ""}">
-          <div class="ability-key">${ability.key}</div>
-          <div class="ability-name">${ability.name}</div>
-          <div class="ability-cost">${status}</div>
-        </div>
+        <button class="ability ${ready ? "ready" : ""}" type="button" aria-label="${escapeHtml(ability.name)} special, ${escapeHtml(status)}">
+          <span class="ability-key">${escapeHtml(ability.key)}</span>
+          ${iconUrl ? `<img class="ability-icon" src="${iconUrl}" alt="" />` : `<span class="ability-fallback">${escapeHtml(ability.name.slice(0, 1))}</span>`}
+          <span class="ability-preview" role="tooltip">
+            <em>Special ${escapeHtml(ability.key)}</em>
+            <strong>${escapeHtml(ability.name)}</strong>
+            <span>${escapeHtml(status)} - ${ability.cooldown}s cooldown - ${ability.range} range</span>
+            <p>${escapeHtml(specialDetail(ability))}</p>
+          </span>
+        </button>
       `;
     })
     .join("");

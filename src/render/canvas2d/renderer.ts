@@ -6,7 +6,7 @@ import {
   terrainOverlays,
   world,
 } from "../../game/world/arena";
-import { allEnemies, type EnemyState, type GameState, type Obstacle } from "../../game/state";
+import { allEnemies, lootCorpse, type EnemyState, type GameState, type Obstacle } from "../../game/state";
 import type { AnimationName, DirectionName, MonsterAnimationName, Vec2, WorldAssetName } from "../../game/types";
 import {
   magicMissileAnimationRate,
@@ -19,6 +19,7 @@ import {
   moonfallImpactDuration,
   shroomlingAnimationRate,
   treeGoblinHeadAnimationRate,
+  verdantExplosionAnimationRate,
 } from "../../game/combat/projectiles";
 import type { CanvasRenderer, DrawProfile, RenderAssets, SpriteFrame } from "./types";
 import { createCamera, resizeCanvas, updateCamera } from "./camera";
@@ -90,6 +91,7 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement, assets: RenderAs
     ctx.translate(-camera.x, -camera.y);
 
     drawWorld(ctx, assets);
+    drawVerdantExplosions(ctx, state, assets);
     allEnemies(state).forEach((enemy) => drawTelegraph(ctx, enemy));
     drawMagicMissiles(ctx, state, assets);
 
@@ -586,6 +588,42 @@ function drawMotherslashWaves(ctx: CanvasRenderingContext2D, state: GameState, a
   });
 }
 
+function drawVerdantExplosions(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets) {
+  if (assets.verdantExplosionFrames.length === 0) return;
+
+  state.combat.verdantExplosions.forEach((explosion) => {
+    if (explosion.timer < 0) return;
+
+    const progress = Math.min(explosion.timer / explosion.duration, 1);
+    const frameIndex = Math.min(
+      assets.verdantExplosionFrames.length - 1,
+      Math.floor(explosion.timer / verdantExplosionAnimationRate),
+    );
+    const frame = assets.verdantExplosionFrames[frameIndex];
+    if (!frame) return;
+
+    const bounds = frame.bounds ?? { x: 0, y: 0, w: frame.w, h: frame.h };
+    const scale = 330 / Math.max(bounds.w, bounds.h, 1);
+    const anchorX = bounds.x + bounds.w / 2;
+    const anchorY = bounds.y + bounds.h / 2;
+    const fadeIn = Math.min(progress / 0.12, 1);
+    const fadeOut = progress > 0.78 ? 1 - (progress - 0.78) / 0.22 : 1;
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(fadeIn, fadeOut));
+    ctx.shadowColor = "rgba(151, 255, 93, 0.62)";
+    ctx.shadowBlur = 24;
+    ctx.drawImage(
+      frame.canvas,
+      explosion.x - anchorX * scale,
+      explosion.y - anchorY * scale,
+      frame.w * scale,
+      frame.h * scale,
+    );
+    ctx.restore();
+  });
+}
+
 function drawMoonfallStrikes(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets) {
   state.combat.moonfallStrikes.forEach((strike) => {
     const progress = Math.min(strike.timer / strike.duration, 1);
@@ -688,11 +726,11 @@ function getPlayerDrawProfile(state: GameState, animation: AnimationName): DrawP
   if (state.selectedClassId === "mage") {
     if (animation === "dodge_roll") return purpleMageSpriteDraw.dodge;
     if (animation === "attack2") return purpleMageSpriteDraw.specialCast;
-    if (animation === "attack1") return purpleMageSpriteDraw.wideAction;
+    if (animation === "attack1" || animation === "attack1_side_slash" || animation === "front_flip_slash") return purpleMageSpriteDraw.wideAction;
     return purpleMageSpriteDraw.standard;
   }
 
-  return animation === "attack1" || animation === "attack2"
+  return animation === "attack1" || animation === "attack1_side_slash" || animation === "front_flip_slash" || animation === "attack2"
     ? warriorSpriteDraw.wideAction
     : warriorSpriteDraw.standard;
 }
@@ -704,7 +742,11 @@ function getPlayerDirectionScale(state: GameState, animation: AnimationName, dir
 
 function drawEnemy(ctx: CanvasRenderingContext2D, state: GameState, enemy: EnemyState, assets: RenderAssets, isTarget: boolean) {
   if (!enemy.visible) return;
-  drawShadow(ctx, enemy.x, enemy.y + 20, 96, 34, 0.4);
+  const isCorpse = enemy.state === "dead";
+  const isLootCorpse = state.combat.lootCorpseId === enemy.instanceId && !!state.combat.droppedGear;
+  const isHoveredLootCorpse = state.combat.hoveredLootCorpseId === enemy.instanceId;
+  drawShadow(ctx, enemy.x, enemy.y + 20, isCorpse ? 76 : 96, isCorpse ? 24 : 34, isCorpse ? 0.24 : 0.4);
+  if (isLootCorpse) drawLootableCorpseGlow(ctx, enemy, isHoveredLootCorpse);
 
   const frames = assets.monsterSprites[enemy.monsterId]?.[enemy.direction][enemy.anim]
     ?? assets.monsterSprites.moss_golem[enemy.direction][enemy.anim];
@@ -722,7 +764,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, state: GameState, enemy: Enemy
     ctx.restore();
   }
 
-  if (state.combat.targetLocked && isTarget) {
+  if (!isCorpse && state.combat.targetLocked && isTarget) {
     ctx.save();
     ctx.strokeStyle = "#f2d36b";
     ctx.lineWidth = 3;
@@ -732,6 +774,35 @@ function drawEnemy(ctx: CanvasRenderingContext2D, state: GameState, enemy: Enemy
     ctx.stroke();
     ctx.restore();
   }
+}
+
+function drawLootableCorpseGlow(ctx: CanvasRenderingContext2D, enemy: EnemyState, hovered: boolean) {
+  const pulse = (Math.sin(performance.now() / 260) + 1) * 0.5;
+  const alpha = hovered ? 0.46 + pulse * 0.14 : 0.18 + pulse * 0.08;
+  const radiusX = hovered ? 82 : 64;
+  const radiusY = hovered ? 34 : 24;
+
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  const glow = ctx.createRadialGradient(enemy.x, enemy.y + 18, 4, enemy.x, enemy.y + 18, radiusX);
+  glow.addColorStop(0, `rgba(255, 238, 150, ${alpha})`);
+  glow.addColorStop(0.46, `rgba(178, 255, 104, ${alpha * 0.38})`);
+  glow.addColorStop(1, "rgba(178, 255, 104, 0)");
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.ellipse(enemy.x, enemy.y + 18, radiusX, radiusY, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (hovered) {
+    ctx.globalCompositeOperation = "source-over";
+    ctx.strokeStyle = "rgba(255, 238, 150, 0.86)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([7, 6]);
+    ctx.beginPath();
+    ctx.ellipse(enemy.x, enemy.y + 18, radiusX, radiusY, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function drawRock(ctx: CanvasRenderingContext2D, obstacle: Obstacle, assets: RenderAssets) {
@@ -787,6 +858,20 @@ function drawWorldAsset(ctx: CanvasRenderingContext2D, assets: RenderAssets, ass
 
 function drawLoot(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets) {
   if (!state.combat.droppedGear) return;
+  const corpse = lootCorpse(state);
+  if (corpse) {
+    const hovered = state.combat.hoveredLootCorpseId === corpse.instanceId;
+    const pulse = (Math.sin(performance.now() / 240) + 1) * 0.5;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.fillStyle = `rgba(255, 238, 150, ${hovered ? 0.72 : 0.42 + pulse * 0.18})`;
+    ctx.beginPath();
+    ctx.arc(corpse.x + 34, corpse.y - 32 - pulse * 5, hovered ? 6 : 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
+
   const x = state.enemy.x + 42;
   const y = state.enemy.y + 28;
   if (assets.worldAssets.coin) {

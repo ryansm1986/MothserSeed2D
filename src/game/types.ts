@@ -3,8 +3,19 @@ export type FrameRect = { x: number; y: number; w: number; h: number };
 
 export type DirectionName = "down" | "down_right" | "right" | "up_right" | "up" | "up_left" | "left" | "down_left";
 export type CardinalDirectionName = "down" | "left" | "right" | "up";
-export type AnimationName = "idle" | "walk" | "run" | "sprint" | "dodge_roll" | "attack1" | "attack2" | "damage" | "victory";
-export type MonsterAnimationName = "idle" | "walk" | "run" | "rock_slam" | "rock_spray" | "rock_throw" | "bite";
+export type AnimationName =
+  | "idle"
+  | "walk"
+  | "run"
+  | "sprint"
+  | "dodge_roll"
+  | "attack1"
+  | "attack1_side_slash"
+  | "front_flip_slash"
+  | "attack2"
+  | "damage"
+  | "victory";
+export type MonsterAnimationName = "idle" | "walk" | "run" | "rock_slam" | "rock_spray" | "rock_throw" | "bite" | "death";
 export type MonsterId = "moss_golem" | "tree_goblin" | "shroom_boy";
 export type TelegraphKind =
   | "rock_slam"
@@ -39,8 +50,12 @@ export type WorldAssetName =
   | "crate"
   | "coin";
 
+export type GearSlot = "weapon" | "helmet" | "bodyArmour" | "gloves" | "ring" | "amulet" | "pants" | "boots";
+export type GearEquipSlot = "weapon" | "helmet" | "bodyArmour" | "gloves" | "ringOne" | "ringTwo" | "amulet" | "pants" | "boots";
+
 export type GearDrop = {
   name: string;
+  slot: GearSlot;
   rarity: "Common" | "Uncommon" | "Rare";
   power: number;
   ability: string;
@@ -56,7 +71,9 @@ export type SpecialAbility = {
   range: number;
 };
 
-export type LatticeAbilityKind = "basic_attack_1" | "combo_attack" | "haste";
+export type LatticeAbilityKind = "basic_attack_1" | "combo_attack" | "haste" | "front_flip_slash";
+export type LatticeAbilitySource = "class" | "gear";
+export type LatticeAbilityTag = "Finisher";
 
 export type LatticeAbilityOption = {
   id: string;
@@ -67,6 +84,8 @@ export type LatticeAbilityOption = {
   range: number;
   baseCooldown: number;
   duration?: number;
+  source?: LatticeAbilitySource;
+  tags?: LatticeAbilityTag[];
 };
 
 export type FrameModifierOption = {

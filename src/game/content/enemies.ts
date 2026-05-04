@@ -139,6 +139,12 @@ export const mossGolemSpriteDraw = {
     anchorY: 1128,
     baselineOffset: 34,
   },
+  death: {
+    scale: 2.2,
+    anchorX: 64,
+    anchorY: 120,
+    baselineOffset: 34,
+  },
 } as const satisfies Record<string, DrawProfile>;
 
 export const enemySpriteDraw = {
@@ -187,6 +193,7 @@ export const enemySpriteDraw = {
 
 export function getEnemyDrawProfile(monsterId: MonsterId, animation: MonsterAnimationName): DrawProfile {
   if (monsterId === "moss_golem") {
+    if (animation === "death") return mossGolemSpriteDraw.death;
     return animation === "idle" || animation === "rock_slam" || animation === "rock_spray" || animation === "rock_throw"
       ? mossGolemSpriteDraw.v2Action
       : mossGolemSpriteDraw.v2Standard;
@@ -206,4 +213,21 @@ export function getEnemyDrawProfile(monsterId: MonsterId, animation: MonsterAnim
 
 export const golemAudio = {
   rockSlamCrashVolume: 0.82,
+  rockThrowVolume: 0.66,
+  rockImpactVolume: 0.74,
+  rockSprayVolume: 0.62,
+} as const;
+
+export const shroomAudio = {
+  biteSnapVolume: 0.62,
+  poisonSprayVolume: 0.58,
+  sporeCloudVolume: 0.38,
+  mouthTossVolume: 0.54,
+  shroomlingChompVolume: 0.48,
+} as const;
+
+export const treeGoblinAudio = {
+  armAttackVolume: 0.58,
+  headThrowVolume: 0.62,
+  headHitVolume: 0.54,
 } as const;

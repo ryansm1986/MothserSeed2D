@@ -1,13 +1,22 @@
 import "./style.css";
 import { createAudioManager } from "./app/audio";
 import { castSpecial } from "./game/combat/abilities";
-import { equipDrop } from "./game/combat/gear";
+import {
+  canEquipInventoryItemToSlot,
+  canPlaceInventoryItem,
+  equipInventoryItem,
+  moveInventoryItem,
+  takeDropToInventory,
+  unequipGearSlot,
+} from "./game/combat/gear";
 import { clearTarget, isEnemyAtWorldPoint, lockTarget } from "./game/combat/player";
 import { characterClasses, characterOrder } from "./game/content/classes";
 import { clearInputState, createInputState, gameplayActionForCode } from "./game/input-actions";
 import { updateSimulation } from "./game/simulation";
 import {
   applySelectedClass,
+  allEnemies,
+  branchLatticeFrame,
   createAutoAttackLoopState,
   createInitialGameState,
   isGameplayActive,
@@ -16,7 +25,8 @@ import {
   selectedClass,
   type GameEvent,
 } from "./game/state";
-import type { ClassId } from "./game/types";
+import type { ClassId, GearEquipSlot } from "./game/types";
+import type { Vec2 } from "./game/types";
 import { screenToWorld } from "./render/canvas2d/camera";
 import { createCanvasRenderer } from "./render/canvas2d/renderer";
 import { createAnimationFrameLookup, loadRenderAssets } from "./render/canvas2d/sprite-loader";
@@ -27,6 +37,7 @@ import { applyCharacterSelect, renderCharacterSelect } from "./ui/character-sele
 import { pushGameEvents, pushLog } from "./ui/event-log";
 import { applyHud, renderHud } from "./ui/hud";
 import { applyInventory, renderInventory } from "./ui/inventory";
+import { applyLootScreen, renderLootScreen } from "./ui/loot";
 import { createMobileControls } from "./ui/mobile-controls";
 import { initializePauseTabs, selectPauseTab, setPauseMenuCopy } from "./ui/pause-menu";
 import { createTitleIntroController } from "./ui/title-screen";
@@ -63,7 +74,7 @@ const mobileControls = createMobileControls({
   canUseGameplayInput: () => isGameplayActive(state),
   onTarget: () => handleEvents(lockTarget(state)),
   onSpecial: (index) => handleEvents(castSpecial(state, index)),
-  onEquip: () => handleEvents(equipDrop(state)),
+  onEquip: () => openLootOrEquip(),
   onInventory: () => toggleInventory(),
   onBranchLattice: () => toggleBranchLattice(),
   onPause: () => togglePauseMenu(),
@@ -84,6 +95,7 @@ type BranchDragPayload = {
 };
 
 let activeBranchDrag: BranchDragPayload | null = null;
+let branchDragImageElement: HTMLElement | null = null;
 let suppressBranchClick = false;
 
 function handleEvents(events: readonly GameEvent[]) {
@@ -116,9 +128,43 @@ function updateInventory() {
     hero: shell.inventoryHero,
     equipment: shell.inventoryEquipment,
     pack: shell.inventoryPack,
-    potions: shell.inventoryPotions,
-    details: shell.inventoryDetails,
-  }, renderInventory(state));
+  }, renderInventory(state), {
+    canPlaceItem: (payload, slot) =>
+      canPlaceInventoryItem(state, payload.width, payload.height, slot, payload.kind === "inventory" ? payload.itemId : null),
+    canEquipItem: (itemId, equipSlot) => canEquipInventoryItemToSlot(state, itemId, equipSlot),
+    onMoveInventoryItem: (itemId, slot) => {
+      handleEvents(moveInventoryItem(state, itemId, slot));
+      updateInventory();
+    },
+    onTakeLoot: (slot) => {
+      handleEvents(takeDropToInventory(state, slot));
+      updateInventory();
+      updateLootScreen();
+      updateHud();
+      if (!state.combat.droppedGear) closeLootMenu();
+    },
+    onEquipInventoryItem: (itemId, equipSlot = null) => {
+      handleEvents(equipInventoryItem(state, itemId, equipSlot));
+      updateInventory();
+      updateHud();
+      if (state.ui.isBranchLatticeOpen) updateBranchLattice();
+    },
+    onUnequipItem: (equipSlot, slot) => {
+      handleEvents(unequipGearSlot(state, equipSlot, slot ?? null));
+      updateInventory();
+      updateHud();
+      if (state.ui.isBranchLatticeOpen) updateBranchLattice();
+    },
+  });
+}
+
+function updateLootScreen() {
+  applyLootScreen({
+    source: shell.lootSource,
+    grid: shell.lootGrid,
+    preview: shell.lootPreview,
+    takeAllButton: shell.lootTakeAllButton,
+  }, renderLootScreen(state));
 }
 
 function updateBranchLattice() {
@@ -145,12 +191,14 @@ function showCharacterSelect() {
   state.ui.isCharacterSelectActive = true;
   state.ui.isPaused = false;
   state.ui.isInventoryOpen = false;
+  state.ui.isLootOpen = false;
   state.ui.isBranchLatticeOpen = false;
   state.ui.pauseMenuSource = null;
   clearAllInput();
   audio.stopGameplayMusic();
   audio.playTitleMusic();
   shell.inventoryMenu.classList.add("is-hidden");
+  shell.lootMenu.classList.add("is-hidden");
   shell.branchLatticeMenu.classList.add("is-hidden");
   shell.pauseMenu.classList.add("is-hidden");
   shell.loadingScreen.classList.add("is-hidden");
@@ -164,12 +212,14 @@ function showTitleScreen() {
   state.ui.isCharacterSelectActive = false;
   state.ui.isPaused = false;
   state.ui.isInventoryOpen = false;
+  state.ui.isLootOpen = false;
   state.ui.isBranchLatticeOpen = false;
   state.ui.pauseMenuSource = null;
   clearAllInput();
   audio.stopGameplayMusic();
   audio.playTitleMusic();
   shell.inventoryMenu.classList.add("is-hidden");
+  shell.lootMenu.classList.add("is-hidden");
   shell.branchLatticeMenu.classList.add("is-hidden");
   shell.pauseMenu.classList.add("is-hidden");
   shell.loadingScreen.classList.add("is-hidden");
@@ -179,11 +229,19 @@ function showTitleScreen() {
   void titleIntro.start();
 }
 
+function quitToTitleScreen() {
+  if (state.ui.pauseMenuSource !== "gameplay") return;
+  const selectedClassId = state.selectedClassId;
+  Object.assign(state, createInitialGameState(selectedClassId));
+  showTitleScreen();
+}
+
 function openPauseMenu(tabName = "controls", source: "gameplay" | "title" = "gameplay") {
   if (source === "gameplay" && (!isGameplayVisible(state) || state.ui.isPaused)) return;
   if (source === "title" && !state.ui.isTitleActive) return;
   state.ui.isPaused = source === "gameplay";
   state.ui.isInventoryOpen = false;
+  state.ui.isLootOpen = false;
   state.ui.isBranchLatticeOpen = false;
   state.ui.pauseMenuSource = source;
   clearAllInput();
@@ -191,6 +249,7 @@ function openPauseMenu(tabName = "controls", source: "gameplay" | "title" = "gam
   audio.updateAudioSettingsUi();
   selectPauseTab(shell, tabName);
   shell.inventoryMenu.classList.add("is-hidden");
+  shell.lootMenu.classList.add("is-hidden");
   shell.branchLatticeMenu.classList.add("is-hidden");
   shell.pauseMenu.classList.remove("is-hidden");
   requestAnimationFrame(() => shell.pauseFrame.focus());
@@ -213,12 +272,12 @@ function togglePauseMenu() {
 }
 
 function openInventory() {
-  if (!isGameplayVisible(state) || state.ui.isPaused || state.ui.pauseMenuSource || state.ui.isBranchLatticeOpen) return;
+  if (!isGameplayVisible(state) || state.ui.isPaused || state.ui.pauseMenuSource) return;
   state.ui.isInventoryOpen = true;
   clearAllInput();
   updateInventory();
   shell.inventoryMenu.classList.remove("is-hidden");
-  requestAnimationFrame(() => shell.inventoryFrame.focus());
+  if (!state.ui.isLootOpen) requestAnimationFrame(() => shell.inventoryFrame.focus());
 }
 
 function closeInventory() {
@@ -226,6 +285,43 @@ function closeInventory() {
   state.ui.isInventoryOpen = false;
   clearAllInput();
   shell.inventoryMenu.classList.add("is-hidden");
+}
+
+function openLootMenu() {
+  if (!isGameplayVisible(state) || state.ui.isPaused || state.ui.pauseMenuSource || state.ui.isBranchLatticeOpen) {
+    return false;
+  }
+  if (!state.combat.droppedGear) return false;
+
+  state.ui.isInventoryOpen = true;
+  state.ui.isLootOpen = true;
+  clearAllInput();
+  updateInventory();
+  updateLootScreen();
+  shell.inventoryMenu.classList.remove("is-hidden");
+  shell.lootMenu.classList.remove("is-hidden");
+  requestAnimationFrame(() => shell.lootFrame.focus());
+  return true;
+}
+
+function closeLootMenu() {
+  if (!state.ui.isLootOpen) return;
+  state.ui.isLootOpen = false;
+  clearAllInput();
+  shell.lootMenu.classList.add("is-hidden");
+}
+
+function takeAllLoot() {
+  if (!state.ui.isLootOpen || !state.combat.droppedGear) return;
+  handleEvents(takeDropToInventory(state));
+  updateInventory();
+  updateLootScreen();
+  if (!state.combat.droppedGear) closeLootMenu();
+  updateHud();
+}
+
+function openLootOrEquip() {
+  openLootMenu();
 }
 
 function toggleInventory() {
@@ -240,12 +336,14 @@ function openBranchLattice() {
   if (!isGameplayVisible(state) || state.ui.pauseMenuSource === "title") return;
   state.ui.isBranchLatticeOpen = true;
   state.ui.isPaused = false;
-  state.ui.isInventoryOpen = false;
+  state.ui.isLootOpen = false;
   state.ui.pauseMenuSource = null;
   clearAllInput();
+  if (state.ui.isInventoryOpen) updateInventory();
   updateBranchLattice();
-  shell.inventoryMenu.classList.add("is-hidden");
+  shell.lootMenu.classList.add("is-hidden");
   shell.pauseMenu.classList.add("is-hidden");
+  if (state.ui.isInventoryOpen) shell.inventoryMenu.classList.remove("is-hidden");
   shell.branchLatticeMenu.classList.remove("is-hidden");
   requestAnimationFrame(() => shell.branchLatticeFrame.focus());
 }
@@ -278,9 +376,10 @@ function branchSlots(kind: BranchDragKind) {
 }
 
 function hasBranchOption(kind: BranchDragKind, optionId: string) {
+  const frame = branchLatticeFrame(state);
   return kind === "ability"
-    ? state.combat.equippedGear.frame.latticeAbilityOptions.some((option) => option.id === optionId)
-    : state.combat.equippedGear.frame.modifierOptions.some((option) => option.id === optionId);
+    ? frame.latticeAbilityOptions.some((option) => option.id === optionId)
+    : frame.modifierOptions.some((option) => option.id === optionId);
 }
 
 function selectBranchSlot(kind: BranchDragKind, slotIndex: number) {
@@ -376,11 +475,13 @@ async function startGame() {
   state.ui.isCharacterSelectActive = false;
   state.ui.isPaused = false;
   state.ui.isInventoryOpen = false;
+  state.ui.isLootOpen = false;
   state.ui.isBranchLatticeOpen = false;
   state.ui.pauseMenuSource = null;
   audio.stopTitleMusic();
   audio.playGameplayMusic();
   shell.inventoryMenu.classList.add("is-hidden");
+  shell.lootMenu.classList.add("is-hidden");
   shell.branchLatticeMenu.classList.add("is-hidden");
   shell.characterSelect.classList.add("is-hidden");
   shell.loadingScreen.classList.add("is-hidden");
@@ -415,17 +516,25 @@ function handleClassCardClick(event: Event) {
 
 function handleKeyDown(event: KeyboardEvent) {
   if (state.ui.isBranchLatticeOpen) {
+    if (event.code === "KeyI") {
+      event.preventDefault();
+      if (!event.repeat) toggleInventory();
+      return;
+    }
     if (event.code === "Escape" || event.code === "KeyO") {
       event.preventDefault();
       if (!event.repeat) closeBranchLattice();
+      return;
     }
     if (event.code === "KeyR") {
       event.preventDefault();
       if (!event.repeat) clearSelectedBranchModifier();
+      return;
     }
     if (event.code === "KeyC") {
       event.preventDefault();
       if (!event.repeat) clearBranchLatticeAssignments();
+      return;
     }
     if (event.code === "KeyP") {
       event.preventDefault();
@@ -433,6 +542,19 @@ function handleKeyDown(event: KeyboardEvent) {
         state.combat.branchLattice.isPreviewOpen = !state.combat.branchLattice.isPreviewOpen;
         updateBranchLattice();
       }
+      return;
+    }
+    return;
+  }
+
+  if (state.ui.isLootOpen) {
+    if (event.code === "Escape") {
+      event.preventDefault();
+      if (!event.repeat) closeLootMenu();
+    }
+    if (event.code === "Enter" || event.code === "KeyE") {
+      event.preventDefault();
+      if (!event.repeat) takeAllLoot();
     }
     return;
   }
@@ -440,14 +562,13 @@ function handleKeyDown(event: KeyboardEvent) {
   if (state.ui.isInventoryOpen) {
     if (event.code === "KeyO") {
       event.preventDefault();
-      if (!event.repeat) {
-        closeInventory();
-        openBranchLattice();
-      }
+      if (!event.repeat) toggleBranchLattice();
+      return;
     }
     if (event.code === "Escape" || event.code === "KeyI") {
       event.preventDefault();
       if (!event.repeat) closeInventory();
+      return;
     }
     return;
   }
@@ -520,7 +641,7 @@ function handleKeyDown(event: KeyboardEvent) {
   if (action === "special-1") handleEvents(castSpecial(state, 0));
   if (action === "special-2") handleEvents(castSpecial(state, 1));
   if (action === "special-3") handleEvents(castSpecial(state, 2));
-  if (action === "equip") handleEvents(equipDrop(state));
+  if (action === "equip") openLootOrEquip();
 }
 
 function handleKeyUp(event: KeyboardEvent) {
@@ -551,6 +672,34 @@ function setBranchDragPayload(event: DragEvent, payload: BranchDragPayload) {
   event.dataTransfer?.setData(branchDragMime, JSON.stringify(payload));
   event.dataTransfer?.setData("text/plain", payload.optionId);
   if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+}
+
+function clearBranchDragImage() {
+  branchDragImageElement?.remove();
+  branchDragImageElement = null;
+}
+
+function setBranchDragImage(event: DragEvent, source: HTMLElement) {
+  if (!event.dataTransfer) return;
+  const sourceImage = source.querySelector<HTMLImageElement>(".branch-icon img");
+  if (!sourceImage) return;
+
+  clearBranchDragImage();
+  const dragImage = document.createElement("div");
+  const image = sourceImage.cloneNode(false) as HTMLImageElement;
+  const size = source.classList.contains("ability-socket")
+    ? 104
+    : source.classList.contains("modifier-socket")
+      ? 62
+      : 68;
+
+  dragImage.className = "branch-drag-image";
+  image.style.width = `${size}px`;
+  image.style.height = `${size}px`;
+  dragImage.append(image);
+  document.body.append(dragImage);
+  event.dataTransfer.setDragImage(dragImage, size / 2, size / 2);
+  branchDragImageElement = dragImage;
 }
 
 function branchDropTarget(target: HTMLElement) {
@@ -591,6 +740,7 @@ function handleBranchDragStart(event: DragEvent) {
       source: "option",
       fromSlot: null,
     });
+    setBranchDragImage(event, abilityOption);
     abilityOption.classList.add("is-dragging");
     return;
   }
@@ -603,6 +753,7 @@ function handleBranchDragStart(event: DragEvent) {
       source: "option",
       fromSlot: null,
     });
+    setBranchDragImage(event, modifierOption);
     modifierOption.classList.add("is-dragging");
     return;
   }
@@ -613,6 +764,7 @@ function handleBranchDragStart(event: DragEvent) {
     const optionId = state.combat.branchLattice.abilitySlotIds[fromSlot];
     if (!optionId) return;
     setBranchDragPayload(event, { kind: "ability", optionId, source: "slot", fromSlot });
+    setBranchDragImage(event, abilitySlot);
     abilitySlot.classList.add("is-dragging");
     return;
   }
@@ -623,6 +775,7 @@ function handleBranchDragStart(event: DragEvent) {
     const optionId = state.combat.branchLattice.modifierSlotIds[fromSlot];
     if (!optionId) return;
     setBranchDragPayload(event, { kind: "modifier", optionId, source: "slot", fromSlot });
+    setBranchDragImage(event, modifierSlot);
     modifierSlot.classList.add("is-dragging");
   }
 }
@@ -635,8 +788,10 @@ function handleBranchDragOver(event: DragEvent) {
   if (target.slot === null && payload.source !== "slot") return;
   event.preventDefault();
   if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-  clearBranchDropTargets();
-  target.element.classList.add("is-drag-target");
+  if (!target.element.classList.contains("is-drag-target")) {
+    clearBranchDropTargets();
+    target.element.classList.add("is-drag-target");
+  }
 }
 
 function handleBranchDrop(event: DragEvent) {
@@ -655,6 +810,7 @@ function handleBranchDrop(event: DragEvent) {
   }
 
   activeBranchDrag = null;
+  clearBranchDragImage();
   suppressBranchClick = true;
   clearBranchDragStyles();
   window.setTimeout(() => {
@@ -664,11 +820,35 @@ function handleBranchDrop(event: DragEvent) {
 
 function handleBranchDragEnd() {
   activeBranchDrag = null;
+  clearBranchDragImage();
   suppressBranchClick = true;
   clearBranchDragStyles();
   window.setTimeout(() => {
     suppressBranchClick = false;
   }, 0);
+}
+
+function lootCorpseAtWorldPoint(point: Vec2) {
+  if (!state.combat.droppedGear || !state.combat.lootCorpseId) return null;
+  return allEnemies(state).find((enemy) => {
+    if (enemy.instanceId !== state.combat.lootCorpseId || !enemy.visible || enemy.state !== "dead") return false;
+    const dx = (point.x - enemy.x) / Math.max(72, enemy.radius * 2.5);
+    const dy = (point.y - (enemy.y + 18)) / Math.max(34, enemy.radius * 1.25);
+    return dx * dx + dy * dy <= 1;
+  }) ?? null;
+}
+
+function updateLootCorpseHover(clientX: number, clientY: number) {
+  if (!renderer || !isGameplayActive(state)) {
+    state.combat.hoveredLootCorpseId = null;
+    shell.canvas.style.cursor = "";
+    return;
+  }
+
+  const worldPoint = screenToWorld(shell.canvas, renderer.camera, clientX, clientY);
+  const hoveredCorpse = lootCorpseAtWorldPoint(worldPoint);
+  state.combat.hoveredLootCorpseId = hoveredCorpse?.instanceId ?? null;
+  shell.canvas.style.cursor = hoveredCorpse ? "pointer" : "";
 }
 
 shell.startButton.addEventListener("click", showCharacterSelect);
@@ -680,7 +860,10 @@ void titleIntro.start();
 shell.backButton.addEventListener("click", showTitleScreen);
 shell.continueButton.addEventListener("click", () => void startGame());
 shell.resumeButton.addEventListener("click", closePauseMenu);
+shell.quitToTitleButton.addEventListener("click", quitToTitleScreen);
 shell.inventoryCloseButton.addEventListener("click", closeInventory);
+shell.lootCloseButton.addEventListener("click", closeLootMenu);
+shell.lootTakeAllButton.addEventListener("click", takeAllLoot);
 shell.branchLatticeCloseButton.addEventListener("click", closeBranchLattice);
 initializePauseTabs(shell, (tabName) => selectPauseTab(shell, tabName));
 shell.characterGrid.addEventListener("click", handleClassCardClick);
@@ -733,7 +916,18 @@ const renderAssetsReady = loadRenderAssets().then((assets) => {
   shell.canvas.addEventListener("click", (event) => {
     if (event.button !== 0 || !renderer || !isGameplayActive(state)) return;
     const worldPoint = screenToWorld(shell.canvas, renderer.camera, event.clientX, event.clientY);
+    if (lootCorpseAtWorldPoint(worldPoint)) {
+      openLootMenu();
+      return;
+    }
     handleEvents(isEnemyAtWorldPoint(state, worldPoint) ? lockTarget(state) : clearTarget(state));
+  });
+  shell.canvas.addEventListener("pointermove", (event) => {
+    updateLootCorpseHover(event.clientX, event.clientY);
+  });
+  shell.canvas.addEventListener("pointerleave", () => {
+    state.combat.hoveredLootCorpseId = null;
+    shell.canvas.style.cursor = "";
   });
 
   pushLog(shell.eventLog, "MotherSeed prototype ready", "Close for melee, dodge the red telegraphs");

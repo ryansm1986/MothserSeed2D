@@ -1,11 +1,27 @@
 import { castSpecial, updateAutoAttack } from "../src/game/combat/abilities";
-import { equipDrop, generateGear } from "../src/game/combat/gear";
+import {
+  canEquipInventoryItemToSlot,
+  equipDrop,
+  equipInventoryItem,
+  gearInventorySize,
+  generateGear,
+  unequipGearSlot,
+} from "../src/game/combat/gear";
 import { clampToArena } from "../src/game/world/collision";
 import { world } from "../src/game/world/arena";
 import { distance } from "../src/game/math";
 import { createInputState } from "../src/game/input-actions";
 import { updateSimulation } from "../src/game/simulation";
-import { activeLatticeSequence, activeWeaponSpecials, applySelectedClass, createInitialGameState, type GameEvent } from "../src/game/state";
+import {
+  activeLatticeSequence,
+  activeWeaponSpecials,
+  applySelectedClass,
+  branchLatticeFrame,
+  branchLatticeAbilitySlotCount,
+  branchLatticeModifierSlotCount,
+  createInitialGameState,
+  type GameEvent,
+} from "../src/game/state";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) {
@@ -16,13 +32,23 @@ function assert(condition: unknown, message: string): asserts condition {
 const state = createInitialGameState("warrior");
 const serializedState = JSON.stringify(state);
 assert(serializedState.includes("Recruit's Greatsword"), "initial state should be JSON serializable");
+assert(serializedState.includes("Panache Seed Amulet"), "warrior initial state should include the starter Panache amulet");
 assert(serializedState.includes("branchLattice"), "initial state should include Branch Lattice data");
 assert(state.combat.equippedGear.frame.weaponSpecials.length > 0, "initial gear should include weapon specials");
-assert(state.combat.equippedGear.frame.latticeAbilityOptions.length > 0, "initial gear should include lattice ability options");
-assert(state.combat.equippedGear.frame.modifierOptions.length > 0, "initial gear should include frame modifier options");
+assert(state.combat.equippedGear.frame.latticeAbilityOptions.length === 0, "initial weapon should not grant lattice abilities");
+assert(state.combat.equippedItems.amulet?.name === "Panache Seed Amulet", "warrior should start with the Panache amulet equipped");
+assert(
+  branchLatticeFrame(state).latticeAbilityOptions.some((option) => option.kind === "front_flip_slash" && option.tags?.includes("Finisher")),
+  "warrior starter amulet should grant Panache Slash as a Finisher",
+);
+assert(
+  state.combat.branchLattice.abilitySlotIds.some((optionId) => optionId === "lattice:warrior:front-flip-slash"),
+  "warrior should start with Panache Slash slotted into the Branch Lattice",
+);
 
 assert(applySelectedClass(state, "mage"), "implemented mage class should apply");
 assert(state.player.maxHealth === 95, "mage health should be copied into player state");
+assert(!state.combat.equippedItems.amulet, "switching to mage should remove the warrior starter amulet");
 
 const farPoint = { x: world.center.x + 5000, y: world.center.y + 5000 };
 clampToArena(farPoint);
@@ -106,21 +132,69 @@ assert(state.player.health < healthBeforeSyncedSpray, "rock spray should deal da
 for (let index = 0; index < 25; index += 1) {
   const gear = generateGear(state.selectedClassId);
   assert(["Common", "Uncommon", "Rare"].includes(gear.rarity), "gear rarity should be known");
+  assert(
+    ["weapon", "helmet", "bodyArmour", "gloves", "ring", "amulet", "pants", "boots"].includes(gear.slot),
+    "gear slot should be known",
+  );
   assert(gear.power >= 2 && gear.power <= 8, "gear power should stay in expected bounds");
-  assert(gear.frame.weaponSpecials.length > 0, "generated gear should include weapon specials");
-  assert(gear.frame.latticeAbilityOptions.length > 0, "generated gear should include lattice ability options");
-  assert(gear.frame.modifierOptions.length > 0, "generated gear should include frame modifier options");
+  assert(
+    gear.slot === "weapon" ? gear.frame.weaponSpecials.length > 0 : gear.frame.weaponSpecials.length === 0,
+    "only generated weapons should include weapon specials",
+  );
+  assert(
+    gear.slot === "weapon" ? gear.frame.latticeAbilityOptions.length === 0 : gear.frame.latticeAbilityOptions.length > 0,
+    "only generated non-weapons should include lattice ability options",
+  );
+  assert(
+    gear.slot === "weapon" ? gear.frame.modifierOptions.length === 0 : gear.frame.modifierOptions.length > 0,
+    "only generated non-weapons should include frame modifier options",
+  );
+  const size = gearInventorySize(gear);
+  assert(
+    gear.slot === "ring" || gear.slot === "amulet" ? size.width === 1 && size.height === 1 : size.width === 2 && size.height === 2,
+    "inventory size should be 1x1 for rings and amulets, 2x2 for everything else",
+  );
 }
 
 const latticeState = createInitialGameState("warrior");
-assert(latticeState.combat.branchLattice.abilitySlotIds.length === 4, "Branch Lattice should initialize four ability slots");
-const basic = latticeState.combat.equippedGear.frame.latticeAbilityOptions.find((option) => option.kind === "basic_attack_1");
-const haste = latticeState.combat.equippedGear.frame.latticeAbilityOptions.find((option) => option.kind === "haste");
-const combo = latticeState.combat.equippedGear.frame.latticeAbilityOptions.find((option) => option.kind === "combo_attack");
-const fire = latticeState.combat.equippedGear.frame.modifierOptions.find((option) => option.id === "mod:fire");
-assert(basic && haste && combo && fire, "starting frame should expose basic, haste, combo, and fire options");
-latticeState.combat.branchLattice.abilitySlotIds = [haste.id, basic.id, combo.id, null];
-latticeState.combat.branchLattice.modifierSlotIds = [null, fire.id, fire.id, null];
+let bodyArmourDrop = generateGear("warrior");
+for (let index = 0; index < 50 && bodyArmourDrop.slot !== "bodyArmour"; index += 1) {
+  bodyArmourDrop = generateGear("warrior");
+}
+assert(bodyArmourDrop.slot === "bodyArmour", "test setup should generate body armour");
+const bodyArmourSize = gearInventorySize(bodyArmourDrop);
+latticeState.combat.inventoryItems.push({
+  id: "test-body-armour",
+  gear: bodyArmourDrop,
+  classId: "warrior",
+  slot: 0,
+  width: bodyArmourSize.width,
+  height: bodyArmourSize.height,
+});
+assert(
+  !canEquipInventoryItemToSlot(latticeState, "test-body-armour", "helmet"),
+  "body armour should not be accepted by the helmet slot",
+);
+equipInventoryItem(latticeState, "test-body-armour");
+assert(latticeState.combat.equippedItems.bodyArmour === bodyArmourDrop, "body armour should equip into its slot");
+assert(
+  latticeState.combat.branchLattice.abilitySlotIds.length === branchLatticeAbilitySlotCount,
+  "Branch Lattice should initialize configured ability slots",
+);
+assert(
+  latticeState.combat.branchLattice.modifierSlotIds.length === branchLatticeModifierSlotCount,
+  "Branch Lattice should initialize configured modifier slots",
+);
+const equippedBranchFrame = branchLatticeFrame(latticeState);
+const basic = equippedBranchFrame.latticeAbilityOptions.find((option) => option.kind === "basic_attack_1");
+const haste = equippedBranchFrame.latticeAbilityOptions.find((option) => option.kind === "haste");
+const combo = equippedBranchFrame.latticeAbilityOptions.find((option) => option.kind === "combo_attack");
+const fire = equippedBranchFrame.modifierOptions.find((option) => option.id === "mod:fire");
+assert(basic && haste && combo && fire, "equipped armour should expose basic, haste, combo, and fire options");
+latticeState.combat.branchLattice.abilitySlotIds = [haste.id, basic.id, combo.id, null, ...Array(branchLatticeAbilitySlotCount).fill(null)]
+  .slice(0, branchLatticeAbilitySlotCount);
+latticeState.combat.branchLattice.modifierSlotIds = [null, fire.id, fire.id, null, ...Array(branchLatticeModifierSlotCount).fill(null)]
+  .slice(0, branchLatticeModifierSlotCount);
 latticeState.player.lifeState = "alive";
 latticeState.enemy.state = "idle";
 latticeState.enemy.health = latticeState.enemy.maxHealth;
@@ -140,15 +214,66 @@ assert(latticeState.combat.autoLoop.restartTimer > 0, "auto loop should wait bef
 assert(loopEvents.some((event) => event.kind === "log" && event.message.includes("Combo Attack")), "Combo Attack should execute after Basic Attack");
 assert(activeLatticeSequence(latticeState).filter(Boolean).length === 3, "active lattice sequence should expose slotted auto abilities");
 
+const motherLoadState = createInitialGameState("warrior");
+const motherLoadFrame = branchLatticeFrame(motherLoadState);
+const panacheSlash = motherLoadFrame.latticeAbilityOptions.find((option) => option.kind === "front_flip_slash");
+assert(panacheSlash, "warrior should expose Panache Slash");
+motherLoadState.combat.branchLattice.abilitySlotIds = [panacheSlash.id, null, null, null, null];
+motherLoadState.player.lifeState = "alive";
+motherLoadState.player.meter = motherLoadState.player.maxMeter;
+motherLoadState.enemy.state = "idle";
+motherLoadState.enemy.health = motherLoadState.enemy.maxHealth;
+motherLoadState.enemy.x = motherLoadState.player.x + 80;
+motherLoadState.enemy.y = motherLoadState.player.y;
+const motherLoadEvents: GameEvent[] = [];
+updateAutoAttack(motherLoadState, 0.016, motherLoadEvents);
+assert(motherLoadState.combat.motherLoadWindow.isActive, "Panache Slash should open a Mother Load window");
+assert(motherLoadEvents.some((event) => event.kind === "log" && event.message === "Panache Slash Finisher"), "Finisher should log the Mother Load window");
+const specialMotherLoadEvents = castSpecial(motherLoadState, 0);
+assert(!motherLoadState.combat.motherLoadWindow.isActive, "using a special should consume the Mother Load window");
+assert(motherLoadState.combat.motherslashWaves[0]?.damage > Math.round(50 * 0.42), "Mother Load should add damage to Motherslash waves");
+assert(motherLoadState.combat.motherslashWaves[0]?.chainTag === "Mother Load", "Mother Load should change Motherslash wave chain tag");
+assert(
+  specialMotherLoadEvents.some((event) => event.kind === "log" && event.message === "Mother Load triggered"),
+  "Mother Load special consumption should emit a log event",
+);
+
+const ringState = createInitialGameState("warrior");
+let ringDrop = generateGear("warrior");
+for (let index = 0; index < 80 && ringDrop.slot !== "ring"; index += 1) {
+  ringDrop = generateGear("warrior");
+}
+assert(ringDrop.slot === "ring", "test setup should generate a ring");
+const ringSize = gearInventorySize(ringDrop);
+ringState.combat.inventoryItems.push({
+  id: "test-ring",
+  gear: ringDrop,
+  classId: "warrior",
+  slot: 0,
+  width: ringSize.width,
+  height: ringSize.height,
+});
+assert(canEquipInventoryItemToSlot(ringState, "test-ring", "ringTwo"), "rings should be accepted by either ring equipment slot");
+equipInventoryItem(ringState, "test-ring", "ringTwo");
+assert(ringState.combat.equippedItems.ringTwo === ringDrop, "drag-targeted ring equip should use the requested ring slot");
+
 latticeState.combat.branchLattice.abilitySlotIds[1] = "lattice:not-on-frame";
 latticeState.combat.branchLattice.abilitySlotIds[2] = haste.id;
 latticeState.combat.branchLattice.modifierSlotIds[0] = "mod:not-on-frame";
 latticeState.combat.branchLattice.modifierSlotIds[2] = fire.id;
-latticeState.combat.droppedGear = generateGear("warrior");
+for (let index = 0; index < 50; index += 1) {
+  const gear = generateGear("warrior");
+  if (gear.slot === "weapon") {
+    latticeState.combat.droppedGear = gear;
+    break;
+  }
+}
+assert(latticeState.combat.droppedGear?.slot === "weapon", "test setup should generate a weapon drop");
 equipDrop(latticeState);
+const normalizedBranchFrame = branchLatticeFrame(latticeState);
 assert(
   latticeState.combat.branchLattice.abilitySlotIds.every((optionId) =>
-    !optionId || latticeState.combat.equippedGear.frame.latticeAbilityOptions.some((option) => option.id === optionId),
+    !optionId || normalizedBranchFrame.latticeAbilityOptions.some((option) => option.id === optionId),
   ),
   "equipping gear should clear incompatible lattice ability assignments",
 );
@@ -159,7 +284,7 @@ assert(
 );
 assert(
   latticeState.combat.branchLattice.modifierSlotIds.every((optionId) =>
-    !optionId || latticeState.combat.equippedGear.frame.modifierOptions.some((option) => option.id === optionId),
+    !optionId || normalizedBranchFrame.modifierOptions.some((option) => option.id === optionId),
   ),
   "equipping gear should clear incompatible lattice modifier assignments",
 );
@@ -168,5 +293,14 @@ assert(
     latticeState.combat.branchLattice.modifierSlotIds.filter(Boolean).length,
   "equipping gear should clear duplicate lattice modifier assignments",
 );
+unequipGearSlot(latticeState, "bodyArmour");
+assert(!latticeState.combat.equippedItems.bodyArmour, "body armour should unequip from its slot");
+assert(
+  !branchLatticeFrame(latticeState).modifierOptions.some((option) => option.id === "mod:fire"),
+  "unequipping body armour should remove its modifiers from the Branch Lattice pool",
+);
+unequipGearSlot(latticeState, "weapon");
+assert(!latticeState.combat.equippedItems.weapon, "weapon should unequip from its slot");
+assert(latticeState.combat.equippedGear.power === 0, "unequipping weapon should leave a harmless fallback weapon");
 
 console.log("simulation smoke passed");

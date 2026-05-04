@@ -14,11 +14,11 @@
 
 ## Game State And Simulation
 
-- `src/game/state.ts` defines player, enemy, combat runtime, weapon Specials, Branch Lattice auto-loop state, UI flow, and events.
+- `src/game/state.ts` defines player, enemy, combat runtime, weapon Specials, Branch Lattice auto-loop state, Mother Load window state, UI flow, and events.
 - `src/game/simulation.ts` coordinates the frame update and returns `GameEvent[]`.
 - `src/game/combat/player.ts` owns movement, stamina, dodge, target lock, and facing.
 - `src/game/combat/enemy-ai.ts` owns Rootbound Elite movement, windup/active/recovery states, and hit checks.
-- `src/game/combat/abilities.ts` owns Branch Lattice auto-loop execution, weapon Special cooldowns, and special dispatch by `special.id`.
+- `src/game/combat/abilities.ts` owns Branch Lattice auto-loop execution, Finisher-triggered Mother Load windows, weapon Special cooldowns, and special dispatch by `special.id`.
 - `src/game/combat/projectiles.ts` owns Magic Missile and Moonfall state updates.
 - `src/game/combat/damage.ts` owns damage, chains, death, respawn, and loot drop transitions.
 - `src/game/combat/gear.ts` owns gear generation, weapon Special/frame option generation, equipping, and Branch Lattice assignment normalization.
@@ -50,6 +50,11 @@
 - `src/ui/mobile-controls.ts` maps phone-only virtual controls onto the existing `InputState`.
 - `src/ui/pause-menu.ts` owns pause tabs and copy.
 - `src/ui/event-log.ts` applies log events.
+- `src/style.css` owns DOM overlay styling, including the shared `Cinzel` UI font family.
+
+## Design Docs
+
+- `docs/game_design/ITEMS_AND_AFFIXES.md` defines the planned equipment slots, core stats, affix types, and how gear contributes Abilities and Modifiers to the Branch Lattice.
 
 ## Refactor Guardrails
 

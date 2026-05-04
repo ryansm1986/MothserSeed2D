@@ -4,6 +4,7 @@ export type PauseMenuTargets = {
   pauseKicker: HTMLElement;
   pauseTitle: HTMLElement;
   resumeButton: HTMLButtonElement;
+  quitToTitleButton: HTMLButtonElement;
 };
 
 export function initializePauseTabs(targets: PauseMenuTargets, onSelect: (tabName: string) => void) {
@@ -30,4 +31,5 @@ export function setPauseMenuCopy(targets: PauseMenuTargets, source: "gameplay" |
   targets.pauseKicker.textContent = isTitleMenu ? "Motherseed" : "Grove suspended";
   targets.pauseTitle.textContent = isTitleMenu ? "Menu" : "Paused";
   targets.resumeButton.textContent = isTitleMenu ? "Back" : "Resume";
+  targets.quitToTitleButton.classList.toggle("is-hidden", isTitleMenu);
 }

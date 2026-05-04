@@ -26,8 +26,11 @@ export const motherslashCastTiming = {
 } as const;
 export const motherslashWaveAnimationRate = 0.085;
 export const motherslashWaveHitBand = 30;
+export const verdantExplosionAnimationRate = 0.08;
+export const verdantExplosionDuration = 0.78;
 const shroomSporeCloudSpeed = 62;
 const shroomlingCrawlSpeed = 185;
+const shroomlingChaseChompInterval = 0.58;
 const treeGoblinHeadDuration = 5.4;
 const treeGoblinHeadReturnStart = 4.35;
 
@@ -123,6 +126,7 @@ export function spawnEnemyRockThrow(state: GameState, enemy: EnemyState = state.
   const duration = Math.min(0.72, Math.max(0.28, travelDistance / 820));
 
   state.combat.enemyRockThrows.push({
+    ownerMonsterId: enemy.monsterId,
     x: start.x,
     y: start.y,
     vx: toTarget.x / duration,
@@ -152,6 +156,7 @@ export function updateEnemyRockThrows(state: GameState, delta: number, events: G
       state.combat.enemyRockThrows.splice(index, 1);
       state.player.health = Math.max(0, state.player.health - projectile.damage);
       state.player.anim = "damage";
+      if (projectile.ownerMonsterId === "moss_golem") events.push(soundEvent("mossGolemRockImpact"));
       events.push(logEvent(`Rock throw: ${projectile.damage}`, "The boulder found its mark"));
       if (state.player.health <= 0) defeatPlayer(state, events);
       continue;
@@ -205,6 +210,7 @@ export function updateShroomSporeClouds(state: GameState, delta: number, events:
       cloud.hitTimer = 0.8;
       state.player.health = Math.max(0, state.player.health - cloud.damage);
       state.player.anim = "damage";
+      events.push(soundEvent("shroomSporeCloud"));
       events.push(logEvent(`Poison spores: ${cloud.damage}`, "The cloud clings to you"));
       if (state.player.health <= 0) defeatPlayer(state, events);
     }
@@ -246,6 +252,7 @@ export function spawnShroomlingToss(state: GameState, enemy: EnemyState) {
     duration: 5,
     damage: 9,
     attackTimer: 0,
+    chaseChompTimer: 0,
   });
 }
 
@@ -254,6 +261,7 @@ export function updateShroomlings(state: GameState, delta: number, events: GameE
     const shroomling = state.combat.shroomlings[index];
     shroomling.timer += delta;
     shroomling.attackTimer = Math.max(0, shroomling.attackTimer - delta);
+    shroomling.chaseChompTimer = Math.max(0, shroomling.chaseChompTimer - delta);
 
     if (shroomling.timer < shroomling.tossDuration) {
       shroomling.x += shroomling.vx * delta;
@@ -261,11 +269,20 @@ export function updateShroomlings(state: GameState, delta: number, events: GameE
       shroomling.direction = cardinalDirectionFromVector({ x: shroomling.vx, y: shroomling.vy });
     } else {
       const toPlayer = { x: state.player.x - shroomling.x, y: state.player.y - shroomling.y };
+      const playerDistance = Math.hypot(toPlayer.x, toPlayer.y);
       if (lengthSq(toPlayer) > 0.001) {
         normalize(toPlayer);
         shroomling.x += toPlayer.x * shroomlingCrawlSpeed * delta;
         shroomling.y += toPlayer.y * shroomlingCrawlSpeed * delta;
         shroomling.direction = cardinalDirectionFromVector(toPlayer);
+      }
+      if (
+        state.player.lifeState === "alive"
+        && playerDistance > state.player.radius + shroomling.radius + 18
+        && shroomling.chaseChompTimer <= 0
+      ) {
+        shroomling.chaseChompTimer = shroomlingChaseChompInterval;
+        events.push(soundEvent("shroomlingChomp"));
       }
     }
 
@@ -276,8 +293,10 @@ export function updateShroomlings(state: GameState, delta: number, events: GameE
       && distance(shroomling, state.player) <= state.player.radius + shroomling.radius
     ) {
       shroomling.attackTimer = 0.7;
+      shroomling.chaseChompTimer = shroomlingChaseChompInterval;
       state.player.health = Math.max(0, state.player.health - shroomling.damage);
       state.player.anim = "damage";
+      events.push(soundEvent("shroomlingChomp"));
       events.push(logEvent(`Shroomling bite: ${shroomling.damage}`, "The tossed cap snaps at your heels"));
       if (state.player.health <= 0) defeatPlayer(state, events);
     }
@@ -374,6 +393,7 @@ export function updateTreeGoblinHeads(state: GameState, delta: number, events: G
       head.hitTimer = 0.52;
       state.player.health = Math.max(0, state.player.health - head.damage);
       state.player.anim = "damage";
+      events.push(soundEvent("treeGoblinHeadHit"));
       events.push(logEvent(`Flying head: ${head.damage}`, "The spinning head clips you"));
       if (state.player.health <= 0) defeatPlayer(state, events);
     }
@@ -384,7 +404,7 @@ export function updateTreeGoblinHeads(state: GameState, delta: number, events: G
   }
 }
 
-export function spawnMotherslashWaves(state: GameState, damage: number, maxRadius: number) {
+export function spawnMotherslashWaves(state: GameState, damage: number, maxRadius: number, chainTag = "Cyclone") {
   const center = {
     x: state.player.x,
     y: state.player.y + 8,
@@ -401,6 +421,7 @@ export function spawnMotherslashWaves(state: GameState, damage: number, maxRadiu
       duration: 0.74 + index * 0.08,
       maxRadius,
       damage: Math.max(1, Math.round(damage * weight)),
+      chainTag,
       hitEnemyIds: [],
     });
   });
@@ -426,12 +447,42 @@ export function updateMotherslashWaves(state: GameState, delta: number, events: 
       dealSpecificEnemyDamage(state, enemy, wave.damage, "Motherslash", events);
       if (enemy.health > 0 && enemy.visible) {
         state.player.meter = Math.min(state.player.maxMeter, state.player.meter + 5);
-        applyEnemyChain(enemy, "Cyclone", 4.5);
+        applyEnemyChain(enemy, wave.chainTag, wave.chainTag === "Mother Load" ? 5.5 : 4.5);
       }
     });
 
     if (wave.timer >= wave.duration + 0.18) {
       state.combat.motherslashWaves.splice(index, 1);
+    }
+  }
+}
+
+export function spawnVerdantExplosion(state: GameState, delay = 0) {
+  const hasTarget = state.combat.targetLocked
+    && state.enemy.visible
+    && state.enemy.health > 0
+    && state.enemy.state !== "dead";
+  const origin = hasTarget ? state.enemy : state.player;
+
+  state.combat.verdantExplosions.push({
+    x: origin.x,
+    y: origin.y + (hasTarget ? 4 : -12),
+    timer: -delay,
+    duration: verdantExplosionDuration,
+    soundPlayed: false,
+  });
+}
+
+export function updateVerdantExplosions(state: GameState, delta: number, events: GameEvent[]) {
+  for (let index = state.combat.verdantExplosions.length - 1; index >= 0; index -= 1) {
+    const explosion = state.combat.verdantExplosions[index];
+    explosion.timer += delta;
+    if (!explosion.soundPlayed && explosion.timer >= 0) {
+      explosion.soundPlayed = true;
+      events.push(soundEvent("warriorVerdantExplosionVoice"), soundEvent("verdantExplosion"));
+    }
+    if (explosion.timer >= explosion.duration) {
+      state.combat.verdantExplosions.splice(index, 1);
     }
   }
 }

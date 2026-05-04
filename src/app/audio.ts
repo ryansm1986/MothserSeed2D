@@ -3,13 +3,34 @@ import overworldMusicUrl from "../../assets/Music/Mothertree_Chill_Overworld.mp3
 import moonfallCrashUrl from "../../assets/characters/purple_mage/spells/moonfall/sound_effects/Crashing.mp3?url";
 import moonfallPortalUrl from "../../assets/characters/purple_mage/spells/moonfall/sound_effects/Portal.mp3?url";
 import moonfallVoiceUrl from "../../assets/characters/purple_mage/spells/moonfall/voiceline/Moonfall.mp3?url";
-import warriorSwordSwishUrl from "../../assets/characters/green_warrior_v4/sounds/sword/Sword_swish.mp3?url";
-import warriorSwordThumpUrl from "../../assets/characters/green_warrior_v4/sounds/sword/Sword_Thump.mp3?url";
-import warriorByMothertreeUrl from "../../assets/characters/green_warrior_v4/sounds/voice/Guy_ByMothertree.mp3?url";
-import warriorHyahUrl from "../../assets/characters/green_warrior_v4/sounds/voice/Guy_Hyah.mp3?url";
+import warriorSwordSwishUrl from "../../assets/characters/green_warrior/sounds/sword/Sword_swish.mp3?url";
+import warriorSwordThumpUrl from "../../assets/characters/green_warrior/sounds/sword/Sword_Thump.mp3?url";
+import warriorByMothertreeUrl from "../../assets/characters/green_warrior/sounds/voice/Guy_ByMothertree.mp3?url";
+import warriorHyahUrl from "../../assets/characters/green_warrior/sounds/voice/Guy_Hyah.mp3?url";
+import warriorTimeForMotherloadUrl from "../../assets/characters/green_warrior/sounds/voice/Time_for_Motherload.mp3?url";
+import warriorVerdantExplosionVoiceUrl from "../../assets/characters/green_warrior/sounds/voice/Verdant_Explosion.mp3?url";
+import verdantExplosionUrl from "../../assets/characters/green_warrior/sounds/motherload/verdant_explosion.mp3?url";
+import playerDodgeUrl from "../../assets/characters/green_warrior/sounds/movement/dodge_roll.mp3?url";
+import playerSprintUrl from "../../assets/characters/green_warrior/sounds/movement/sprint_start.mp3?url";
+import magicMissileCastUrl from "../../assets/characters/purple_mage/sounds/magic_missile_cast.mp3?url";
+import magicMissileImpactUrl from "../../assets/characters/purple_mage/sounds/magic_missile_impact.mp3?url";
+import radiantBrandUrl from "../../assets/characters/cleric/sounds/radiant_brand.mp3?url";
+import wardPulseUrl from "../../assets/characters/cleric/sounds/ward_pulse.mp3?url";
+import judgmentUrl from "../../assets/characters/cleric/sounds/judgment.mp3?url";
 import golemRockSlamCrashUrl from "../../assets/sound_effects/Crashing.mp3?url";
 import motherslashPulseWaveUrl from "../../assets/sound_effects/Pulse_Wave.mp3?url";
-import { golemAudio } from "../game/content/enemies";
+import shroomBiteSnapUrl from "../../assets/monsters/shroom_boy/sounds/shroom_bite_snap.mp3?url";
+import shroomPoisonSprayUrl from "../../assets/monsters/shroom_boy/sounds/shroom_poison_spray.mp3?url";
+import shroomSporeCloudUrl from "../../assets/monsters/shroom_boy/sounds/shroom_spore_cloud.mp3?url";
+import shroomMouthTossUrl from "../../assets/monsters/shroom_boy/sounds/shroom_mouth_toss.mp3?url";
+import shroomlingChompUrl from "../../assets/monsters/shroom_boy/sounds/shroomling_chomp.mp3?url";
+import treeGoblinArmAttackUrl from "../../assets/monsters/tree_goblin/sounds/tree_goblin_arm_attack.mp3?url";
+import treeGoblinHeadThrowUrl from "../../assets/monsters/tree_goblin/sounds/tree_goblin_head_throw.mp3?url";
+import treeGoblinHeadHitUrl from "../../assets/monsters/tree_goblin/sounds/tree_goblin_head_hit.mp3?url";
+import mossGolemRockThrowUrl from "../../assets/monsters/moss_golem_v2/sounds/moss_golem_rock_throw.mp3?url";
+import mossGolemRockImpactUrl from "../../assets/monsters/moss_golem_v2/sounds/moss_golem_rock_impact.mp3?url";
+import mossGolemRockSprayUrl from "../../assets/monsters/moss_golem_v2/sounds/moss_golem_rock_spray.mp3?url";
+import { golemAudio, shroomAudio, treeGoblinAudio } from "../game/content/enemies";
 import type { SoundEventId } from "../game/state";
 import { clamp } from "../game/math";
 
@@ -31,7 +52,26 @@ const warriorAudio = {
   swordThumpVolume: 0.62,
   hyahVolume: 0.72,
   byMothertreeVolume: 0.78,
+  timeForMotherloadVolume: 0.82,
+  verdantExplosionVoiceVolume: 0.82,
   pulseWaveVolume: 0.7,
+  verdantExplosionVolume: 0.72,
+} as const;
+
+const playerMovementAudio = {
+  dodgeVolume: 0.5,
+  sprintVolume: 0.38,
+} as const;
+
+const mageAudio = {
+  magicMissileCastVolume: 0.48,
+  magicMissileImpactVolume: 0.58,
+} as const;
+
+const clericAudio = {
+  radiantBrandVolume: 0.56,
+  wardPulseVolume: 0.52,
+  judgmentVolume: 0.66,
 } as const;
 
 export type AudioSettings = typeof defaultAudioSettings;
@@ -123,7 +163,28 @@ export function createAudioManager(controls: AudioControls) {
     if (id === "warriorSwordThump") playSound(warriorSwordThumpUrl, warriorAudio.swordThumpVolume);
     if (id === "warriorHyah") playSound(warriorHyahUrl, warriorAudio.hyahVolume);
     if (id === "warriorByMothertree") playSound(warriorByMothertreeUrl, warriorAudio.byMothertreeVolume);
+    if (id === "warriorTimeForMotherload") playSound(warriorTimeForMotherloadUrl, warriorAudio.timeForMotherloadVolume);
+    if (id === "warriorVerdantExplosionVoice") playSound(warriorVerdantExplosionVoiceUrl, warriorAudio.verdantExplosionVoiceVolume);
     if (id === "motherslashPulseWave") playSound(motherslashPulseWaveUrl, warriorAudio.pulseWaveVolume);
+    if (id === "verdantExplosion") playSound(verdantExplosionUrl, warriorAudio.verdantExplosionVolume);
+    if (id === "shroomBiteSnap") playSound(shroomBiteSnapUrl, shroomAudio.biteSnapVolume);
+    if (id === "shroomPoisonSpray") playSound(shroomPoisonSprayUrl, shroomAudio.poisonSprayVolume);
+    if (id === "shroomSporeCloud") playSound(shroomSporeCloudUrl, shroomAudio.sporeCloudVolume);
+    if (id === "shroomMouthToss") playSound(shroomMouthTossUrl, shroomAudio.mouthTossVolume);
+    if (id === "shroomlingChomp") playSound(shroomlingChompUrl, shroomAudio.shroomlingChompVolume);
+    if (id === "playerDodge") playSound(playerDodgeUrl, playerMovementAudio.dodgeVolume);
+    if (id === "playerSprint") playSound(playerSprintUrl, playerMovementAudio.sprintVolume);
+    if (id === "magicMissileCast") playSound(magicMissileCastUrl, mageAudio.magicMissileCastVolume);
+    if (id === "magicMissileImpact") playSound(magicMissileImpactUrl, mageAudio.magicMissileImpactVolume);
+    if (id === "radiantBrand") playSound(radiantBrandUrl, clericAudio.radiantBrandVolume);
+    if (id === "wardPulse") playSound(wardPulseUrl, clericAudio.wardPulseVolume);
+    if (id === "judgment") playSound(judgmentUrl, clericAudio.judgmentVolume);
+    if (id === "treeGoblinArmAttack") playSound(treeGoblinArmAttackUrl, treeGoblinAudio.armAttackVolume);
+    if (id === "treeGoblinHeadThrow") playSound(treeGoblinHeadThrowUrl, treeGoblinAudio.headThrowVolume);
+    if (id === "treeGoblinHeadHit") playSound(treeGoblinHeadHitUrl, treeGoblinAudio.headHitVolume);
+    if (id === "mossGolemRockThrow") playSound(mossGolemRockThrowUrl, golemAudio.rockThrowVolume);
+    if (id === "mossGolemRockImpact") playSound(mossGolemRockImpactUrl, golemAudio.rockImpactVolume);
+    if (id === "mossGolemRockSpray") playSound(mossGolemRockSprayUrl, golemAudio.rockSprayVolume);
   }
 
   controls.musicVolumeInput.addEventListener("input", () => {

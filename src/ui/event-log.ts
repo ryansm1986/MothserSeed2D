@@ -4,7 +4,7 @@ export function pushLog(eventLog: HTMLElement, message: string, detail: string) 
   const line = document.createElement("div");
   line.innerHTML = detail ? `<strong>${message}</strong> ${detail}` : `<strong>${message}</strong>`;
   eventLog.prepend(line);
-  while (eventLog.children.length > 5) {
+  while (eventLog.children.length > 8) {
     eventLog.lastElementChild?.remove();
   }
 }

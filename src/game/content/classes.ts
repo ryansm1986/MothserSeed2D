@@ -1,4 +1,4 @@
-import warriorPortraitUrl from "../../../assets/characters/green_warrior_v4/portrait.png?url";
+import warriorPortraitUrl from "../../../assets/characters/green_warrior/portrait.png?url";
 import purpleMagePortraitUrl from "../../../assets/characters/purple_mage/portrait.png?url";
 import type { CharacterClass, ClassId } from "../types";
 

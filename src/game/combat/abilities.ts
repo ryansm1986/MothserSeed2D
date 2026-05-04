@@ -1,10 +1,28 @@
-import { activeLatticeSequence, activeWeaponSpecials, logEvent, soundEvent, type GameEvent, type GameState } from "../state";
+import {
+  activeLatticeSequence,
+  activeWeaponSpecials,
+  branchLatticeFrame,
+  createMotherLoadWindowState,
+  logEvent,
+  soundEvent,
+  type GameEvent,
+  type GameState,
+} from "../state";
 import { directionFromVector, distance, lengthSq } from "../math";
+import type { LatticeAbilityOption, SpecialAbility } from "../types";
 import { applyChain, dealEnemyDamage } from "./damage";
-import { magicMissileCastTiming, moonfallCastTiming, motherslashCastTiming, spawnMotherslashWaves } from "./projectiles";
+import { magicMissileCastTiming, moonfallCastTiming, motherslashCastTiming, spawnMotherslashWaves, spawnVerdantExplosion } from "./projectiles";
 
 const autoLoopRestartCooldown = 3;
 const hasteMultiplier = 1.8;
+
+type MotherLoadEffect = {
+  damageBonus: number;
+  meterRefund: number;
+  invulnerableTime: number;
+  chainTag: string | null;
+  detail: string;
+};
 
 export function castSpecial(state: GameState, index: number): GameEvent[] {
   const events: GameEvent[] = [];
@@ -24,6 +42,7 @@ export function castSpecial(state: GameState, index: number): GameEvent[] {
   player.meter -= ability.cost;
   combat.cooldowns[ability.id] = ability.cooldown;
   player.specialFlash = 1.18;
+  const motherLoad = consumeMotherLoadWindow(state, ability, events);
 
   if (ability.id === "moonfall") {
     player.specialFlash = moonfallCastTiming.specialFlash;
@@ -44,17 +63,23 @@ export function castSpecial(state: GameState, index: number): GameEvent[] {
     const toEnemy = { x: enemy.x - player.x, y: enemy.y - player.y };
     if (lengthSq(toEnemy) > 0.001) player.direction = directionFromVector(toEnemy);
     player.specialFlash = motherslashCastTiming.specialFlash;
-    player.invulnerableTime = Math.max(player.invulnerableTime, 0.28);
-    spawnMotherslashWaves(state, 50 + Math.ceil(combat.equippedGear.power * 1.2), ability.range);
-    applyChain(state, "Cyclone", 4.5);
+    player.invulnerableTime = Math.max(player.invulnerableTime, 0.28, motherLoad?.invulnerableTime ?? 0);
+    spawnMotherslashWaves(
+      state,
+      50 + Math.ceil(combat.equippedGear.power * 1.2) + (motherLoad?.damageBonus ?? 0),
+      ability.range,
+      motherLoad?.chainTag ?? "Cyclone",
+    );
+    applyChain(state, motherLoad?.chainTag ?? "Cyclone", motherLoad ? 5.5 : 4.5);
     events.push(
       soundEvent("warriorByMothertree"),
       soundEvent("motherslashPulseWave"),
-      logEvent("Motherslash", "Cyclone waves pulse outward"),
+      logEvent("Motherslash", motherLoad?.detail ?? "Cyclone waves pulse outward"),
     );
   }
 
   if (ability.id === "radiant-brand") {
+    events.push(soundEvent("radiantBrand"));
     dealEnemyDamage(state, 17 + combat.equippedGear.power, "Radiant Brand", events);
     applyChain(state, "Radiant", 8);
     events.push(logEvent("Radiant primer applied", "Judgment can detonate it"));
@@ -63,13 +88,14 @@ export function castSpecial(state: GameState, index: number): GameEvent[] {
   if (ability.id === "ward-pulse") {
     player.invulnerableTime = 0.5;
     player.health = Math.min(player.maxHealth, player.health + 18);
-    events.push(logEvent("Ward Pulse", "Recovered health and steadied your guard"));
+    events.push(soundEvent("wardPulse"), logEvent("Ward Pulse", "Recovered health and steadied your guard"));
     if (distanceToEnemy <= ability.range) {
       dealEnemyDamage(state, 10 + combat.equippedGear.power, "Ward Pulse", events);
     }
   }
 
   if (ability.id === "judgment") {
+    events.push(soundEvent("judgment"));
     let damage = 25 + combat.equippedGear.power;
     if (enemy.chainTag === "Radiant") {
       damage += 24;
@@ -78,6 +104,10 @@ export function castSpecial(state: GameState, index: number): GameEvent[] {
       events.push(logEvent("Consecrated chain", "Radiant detonated by Judgment"));
     }
     dealEnemyDamage(state, damage, "Judgment", events);
+  }
+
+  if (motherLoad && ability.id !== "motherslash") {
+    applyMotherLoadFallback(state, motherLoad, events);
   }
 
   return events;
@@ -99,6 +129,7 @@ export function updateAutoAttack(state: GameState, delta: number, events: GameEv
     if (loop.restartTimer > 0) return;
     loop.currentSlotIndex = 0;
     loop.lastResolvedKind = null;
+    combat.motherLoadWindow = createMotherLoadWindowState();
   }
 
   if (loop.slotTimer > 0) {
@@ -166,8 +197,24 @@ function executeLatticeAbility(state: GameState, slotIndex: number, events: Game
 
   const damage = ability.kind === "combo_attack"
     ? Math.max(1, Math.round(basicWeaponDamage(state) * 0.8))
-    : basicWeaponDamage(state);
-  dealBasicWeaponAttack(state, damage, ability.kind === "combo_attack" ? "Combo Attack" : "Basic Attack 1", slotIndex, events);
+    : ability.kind === "front_flip_slash"
+      ? Math.max(1, Math.round(basicWeaponDamage(state) * 1.35) + 4)
+      : basicWeaponDamage(state);
+  const source = ability.kind === "combo_attack"
+    ? "Combo Attack"
+    : ability.kind === "front_flip_slash"
+      ? "Panache Slash"
+      : "Basic Attack 1";
+  dealBasicWeaponAttack(state, damage, source, slotIndex, events);
+  if (ability.kind === "front_flip_slash") {
+    state.player.attackFlash = 0;
+    state.player.specialFlash = 0;
+    state.player.frontFlipSlashTime = Math.max(state.player.frontFlipSlashTime, 0.92);
+    state.player.invulnerableTime = Math.max(state.player.invulnerableTime, 0.18);
+  }
+  if (isFinisher(ability)) {
+    openMotherLoadWindow(state, ability, events);
+  }
   state.combat.autoLoop.lastResolvedKind = ability.kind;
   return true;
 }
@@ -191,6 +238,7 @@ function dealBasicWeaponAttack(state: GameState, damage: number, source: string,
       damage: totalDamage,
       timer: magicMissileCastTiming.releaseDelay,
     };
+    events.push(soundEvent("magicMissileCast"));
     if (fireDamage > 0) events.push(logEvent("Fire Modifier", `Next missile carries +${fireDamage} fire`));
     return;
   }
@@ -212,5 +260,85 @@ function dealBasicWeaponAttack(state: GameState, damage: number, source: string,
 function modifierForSlot(state: GameState, slotIndex: number) {
   const modifierId = state.combat.branchLattice.modifierSlotIds[slotIndex];
   if (!modifierId) return null;
-  return state.combat.equippedGear.frame.modifierOptions.find((option) => option.id === modifierId) ?? null;
+  return branchLatticeFrame(state).modifierOptions.find((option) => option.id === modifierId) ?? null;
+}
+
+function isFinisher(ability: LatticeAbilityOption) {
+  return ability.tags?.includes("Finisher") ?? false;
+}
+
+function openMotherLoadWindow(state: GameState, ability: LatticeAbilityOption, events: GameEvent[]) {
+  state.combat.motherLoadWindow = {
+    isActive: true,
+    sourceAbilityId: ability.id,
+    sourceAbilityName: ability.name,
+  };
+  if (state.selectedClassId === "warrior" && canUseAnySpecial(state)) {
+    events.push(soundEvent("warriorTimeForMotherload"));
+  }
+  events.push(logEvent(`${ability.name} Finisher`, "Mother Load window opened"));
+}
+
+function canUseAnySpecial(state: GameState) {
+  return activeWeaponSpecials(state).some((special) => {
+    const cooldown = state.combat.cooldowns[special.id] ?? 0;
+    const isRangeGated = special.id !== "motherslash" && special.id !== "ward-pulse";
+    return (
+      cooldown <= 0
+      && state.player.meter >= special.cost
+      && (!isRangeGated || distance(state.player, state.enemy) <= special.range)
+    );
+  });
+}
+
+function consumeMotherLoadWindow(state: GameState, special: SpecialAbility, events: GameEvent[]): MotherLoadEffect | null {
+  const window = state.combat.motherLoadWindow;
+  if (!window.isActive) return null;
+
+  const sourceName = window.sourceAbilityName ?? "Finisher";
+  state.combat.motherLoadWindow = createMotherLoadWindowState();
+  const effect = motherLoadEffectForSpecial(state, special.id);
+  if (state.selectedClassId === "warrior") {
+    spawnVerdantExplosion(state, motherLoadVisualDelayForSpecial(special.id));
+  }
+  if (effect.meterRefund > 0) {
+    state.player.meter = Math.min(state.player.maxMeter, state.player.meter + effect.meterRefund);
+  }
+  events.push(logEvent("Mother Load triggered", `${sourceName} empowers ${special.name}`));
+  return effect;
+}
+
+function motherLoadVisualDelayForSpecial(specialId: string) {
+  if (specialId === "motherslash") return motherslashCastTiming.specialFlash + 0.08;
+  if (specialId === "moonfall") return moonfallCastTiming.specialFlash + 0.08;
+  return 0.6;
+}
+
+function motherLoadEffectForSpecial(state: GameState, specialId: string): MotherLoadEffect {
+  const power = state.combat.equippedGear.power;
+  if (specialId === "motherslash") {
+    return {
+      damageBonus: 28 + Math.ceil(power * 0.8),
+      meterRefund: 8,
+      invulnerableTime: 0.42,
+      chainTag: "Mother Load",
+      detail: "Mother Load erupts through the cyclone waves",
+    };
+  }
+
+  return {
+    damageBonus: 12 + Math.ceil(power * 0.5),
+    meterRefund: 5,
+    invulnerableTime: 0,
+    chainTag: "Mother Load",
+    detail: "Mother Load adds bonus damage",
+  };
+}
+
+function applyMotherLoadFallback(state: GameState, effect: MotherLoadEffect, events: GameEvent[]) {
+  if (effect.chainTag) applyChain(state, effect.chainTag, 4);
+  if (effect.damageBonus > 0) {
+    dealEnemyDamage(state, effect.damageBonus, "Mother Load", events);
+  }
+  events.push(logEvent("Mother Load", effect.detail));
 }

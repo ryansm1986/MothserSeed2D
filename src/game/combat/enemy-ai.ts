@@ -1,6 +1,6 @@
 import { enemyAttackTimings, getEnemyDefinition } from "../content/enemies";
 import { directionFromVector, distance, dot, length, lengthSq, normalize } from "../math";
-import { allEnemies, type EnemyState, logEvent, type GameEvent, type GameState } from "../state";
+import { allEnemies, type EnemyState, logEvent, soundEvent, type GameEvent, type GameState } from "../state";
 import type { MonsterAnimationName, TelegraphKind } from "../types";
 import { clampToArena, resolveObstacleCollision } from "../world/collision";
 import { defeatPlayer } from "./damage";
@@ -63,6 +63,7 @@ function updateOneEnemy(state: GameState, enemy: EnemyState, delta: number, even
     enemy.state = "active";
     enemy.stateTimer = enemyAttackTimings[enemy.currentAttack].active;
     enemy.hasHitPlayer = false;
+    pushEnemyAbilitySound(enemy, events);
     if (!isProjectileAttack(enemy.currentAttack)) {
       resolveEnemyHit(state, enemy, events);
     }
@@ -220,6 +221,26 @@ function resolveEnemyHit(state: GameState, enemy: EnemyState, events: GameEvent[
     events.push(logEvent(`Hit for ${damage}`, "Watch the telegraph timing"));
     if (state.player.health <= 0) defeatPlayer(state, events);
   }
+}
+
+function pushEnemyAbilitySound(enemy: EnemyState, events: GameEvent[]) {
+  if (enemy.monsterId === "moss_golem") {
+    if (enemy.currentAttack === "rock_throw") events.push(soundEvent("mossGolemRockThrow"));
+    if (enemy.currentAttack === "rock_spray") events.push(soundEvent("mossGolemRockSpray"));
+    return;
+  }
+
+  if (enemy.monsterId === "tree_goblin") {
+    if (enemy.currentAttack === "arm_attack") events.push(soundEvent("treeGoblinArmAttack"));
+    if (enemy.currentAttack === "head_throw") events.push(soundEvent("treeGoblinHeadThrow"));
+    return;
+  }
+
+  if (enemy.monsterId !== "shroom_boy") return;
+
+  if (enemy.currentAttack === "bite") events.push(soundEvent("shroomBiteSnap"));
+  if (enemy.currentAttack === "spore_cloud") events.push(soundEvent("shroomPoisonSpray"));
+  if (enemy.currentAttack === "shroom_toss") events.push(soundEvent("shroomMouthToss"));
 }
 
 export function setMonsterAnimation(enemy: EnemyState, nextAnim: MonsterAnimationName) {

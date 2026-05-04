@@ -3,12 +3,14 @@ import type { PlayerSpriteSet, SpriteFrame } from "./types";
 import { loadImage, makeImageFrame, mirrorFrameHorizontally } from "./sprite-loader";
 
 const warriorFrameUrls = import.meta.glob([
-  "../../../assets/characters/green_warrior_v4/idle/frames/idle_*_[0-9][0-9].png",
-  "../../../assets/characters/green_warrior_v4/walk/frames/walk_*_[0-9][0-9].png",
-  "../../../assets/characters/green_warrior_v4/sprint/frames/sprint_*_[0-9][0-9].png",
-  "../../../assets/characters/green_warrior_v4/dodge/frames/dodge_*_[0-9][0-9].png",
-  "../../../assets/characters/green_warrior_v4/attack/frames/attack_*_[0-9][0-9].png",
-  "../../../assets/characters/green_warrior_v4/special/frames/special_*_[0-9][0-9].png",
+  "../../../assets/characters/green_warrior/idle/frames/idle_*_[0-9][0-9].png",
+  "../../../assets/characters/green_warrior/walk/frames/walk_*_[0-9][0-9].png",
+  "../../../assets/characters/green_warrior/sprint/frames/sprint_*_[0-9][0-9].png",
+  "../../../assets/characters/green_warrior/dodge/frames/dodge_*_[0-9][0-9].png",
+  "../../../assets/characters/green_warrior/attack/down_slash/frames/attack_*_[0-9][0-9].png",
+  "../../../assets/characters/green_warrior/attack/side_slash/{down,left,right,up}/attack_*_[0-9][0-9].png",
+  "../../../assets/characters/green_warrior/attack/front_flip_slash/{left,Right}/front_flip_slash-[1-9].png",
+  "../../../assets/characters/green_warrior/special/frames/special_*_[0-9][0-9].png",
 ], {
   eager: true,
   import: "default",
@@ -65,6 +67,8 @@ const warriorAnimationPaths = {
   sprint: "sprint",
   dodge_roll: "dodge",
   attack1: "attack",
+  attack1_side_slash: "side_slash",
+  front_flip_slash: "front_flip_slash",
   attack2: "special",
 } as const satisfies Record<Exclude<AnimationName, "damage" | "victory">, string>;
 
@@ -97,7 +101,7 @@ export async function loadPlayerSprites(): Promise<Partial<Record<ClassId, Playe
 
 async function loadWarriorSprites(): Promise<PlayerSpriteSet> {
   const output = {} as PlayerSpriteSet;
-  const animations = ["idle", "walk", "sprint", "dodge_roll", "attack1", "attack2"] as const satisfies readonly AnimationName[];
+  const animations = ["idle", "walk", "sprint", "dodge_roll", "attack1", "attack1_side_slash", "front_flip_slash", "attack2"] as const satisfies readonly AnimationName[];
 
   await Promise.all(warriorDirections.map(async (direction) => {
     output[direction] = {} as Record<AnimationName, SpriteFrame[]>;
@@ -116,7 +120,7 @@ async function loadWarriorSprites(): Promise<PlayerSpriteSet> {
 
 async function loadPurpleMageSprites(): Promise<PlayerSpriteSet> {
   const output = {} as PlayerSpriteSet;
-  const animations = ["idle", "walk", "sprint", "dodge_roll", "attack1", "attack2"] as const satisfies readonly AnimationName[];
+  const animations = ["idle", "walk", "sprint", "dodge_roll", "attack1", "attack1_side_slash", "front_flip_slash", "attack2"] as const satisfies readonly AnimationName[];
 
   await Promise.all(warriorDirections.map(async (direction) => {
     output[direction] = {} as Record<AnimationName, SpriteFrame[]>;
@@ -150,13 +154,13 @@ function getWarriorFrameUrls(direction: DirectionName, animation: AnimationName)
     const walkDirection = warriorCardinalDirectionFallbacks[direction];
     const walkFallbackUrls = walkDirection ? findWarriorFrameUrls("walk", walkDirection) : [];
     if (walkFallbackUrls.length > 0) {
-      console.warn(`Missing green_warrior_v4 walk/${direction}; using ${walkDirection} four-direction walk frames.`);
+      console.warn(`Missing green_warrior walk/${direction}; using ${walkDirection} four-direction walk frames.`);
       return walkFallbackUrls;
     }
 
     const sprintFallbackUrls = findWarriorFrameUrls("sprint", direction);
     if (sprintFallbackUrls.length > 0) {
-      console.warn(`Missing green_warrior_v4 walk/${direction}; using sprint frames until that four-direction walk direction is exported.`);
+      console.warn(`Missing green_warrior walk/${direction}; using sprint frames until that four-direction walk direction is exported.`);
       return sprintFallbackUrls;
     }
   }
@@ -165,13 +169,13 @@ function getWarriorFrameUrls(direction: DirectionName, animation: AnimationName)
     const dodgeDirection = warriorCardinalDirectionFallbacks[direction];
     const dodgeFallbackUrls = dodgeDirection ? findWarriorFrameUrls("dodge", dodgeDirection) : [];
     if (dodgeFallbackUrls.length > 0) {
-      console.warn(`Missing green_warrior_v4 ${assetAnimation}/${direction}; using ${dodgeDirection} four-direction dodge frames.`);
+      console.warn(`Missing green_warrior ${assetAnimation}/${direction}; using ${dodgeDirection} four-direction dodge frames.`);
       return dodgeFallbackUrls;
     }
 
     const fallbackUrls = findWarriorFrameUrls("sprint", direction);
     if (fallbackUrls.length > 0) {
-      console.warn(`Missing green_warrior_v4 ${assetAnimation}/${direction}; using sprint frames until v4 dodge is exported.`);
+      console.warn(`Missing green_warrior ${assetAnimation}/${direction}; using sprint frames until dodge is exported.`);
       return fallbackUrls;
     }
   }
@@ -180,15 +184,37 @@ function getWarriorFrameUrls(direction: DirectionName, animation: AnimationName)
     const attackDirection = warriorCardinalDirectionFallbacks[direction];
     const attackFallbackUrls = attackDirection ? findWarriorFrameUrls("attack", attackDirection) : [];
     if (attackFallbackUrls.length > 0) {
-      console.warn(`Missing green_warrior_v4 ${assetAnimation}/${direction}; using ${attackDirection} four-direction attack frames.`);
+      console.warn(`Missing green_warrior ${assetAnimation}/${direction}; using ${attackDirection} four-direction attack frames.`);
       return attackFallbackUrls;
     }
+  }
+
+  if (animation === "attack1_side_slash") {
+    const sideSlashDirection = warriorCardinalDirectionFallbacks[direction];
+    const sideSlashFallbackUrls = sideSlashDirection ? findWarriorFrameUrls("side_slash", sideSlashDirection) : [];
+    if (sideSlashFallbackUrls.length > 0) {
+      console.warn(`Missing green_warrior ${assetAnimation}/${direction}; using ${sideSlashDirection} four-direction side slash frames.`);
+      return sideSlashFallbackUrls;
+    }
+
+    const attackDirection = warriorCardinalDirectionFallbacks[direction];
+    const attackFallbackUrls = attackDirection ? findWarriorFrameUrls("attack", attackDirection) : findWarriorFrameUrls("attack", direction);
+    if (attackFallbackUrls.length > 0) {
+      console.warn(`Missing green_warrior ${assetAnimation}/${direction}; using original attack frames.`);
+      return attackFallbackUrls;
+    }
+  }
+
+  if (animation === "front_flip_slash") {
+    const frontFlipDirection = frontFlipSlashDirection(direction);
+    const frontFlipUrls = findWarriorFrameUrls("front_flip_slash", frontFlipDirection);
+    if (frontFlipUrls.length > 0) return frontFlipUrls;
   }
 
   if (animation === "sprint" || animation === "run") {
     const fallbackUrls = findWarriorFrameUrls("walk", direction);
     if (fallbackUrls.length > 0) {
-      console.warn(`Missing green_warrior_v4 ${assetAnimation}/${direction}; using walk frames until that sprint direction is exported.`);
+      console.warn(`Missing green_warrior ${assetAnimation}/${direction}; using walk frames until that sprint direction is exported.`);
       return fallbackUrls;
     }
   }
@@ -197,32 +223,62 @@ function getWarriorFrameUrls(direction: DirectionName, animation: AnimationName)
     const specialDirection = warriorSpecialDirectionFallbacks[direction];
     const specialFallbackUrls = specialDirection ? findWarriorFrameUrls("special", specialDirection) : [];
     if (specialFallbackUrls.length > 0) {
-      console.warn(`Missing green_warrior_v4 ${assetAnimation}/${direction}; using ${specialDirection} special frames.`);
+      console.warn(`Missing green_warrior ${assetAnimation}/${direction}; using ${specialDirection} special frames.`);
       return specialFallbackUrls;
     }
 
     const downSpecialUrls = findWarriorFrameUrls("special", "down");
     if (downSpecialUrls.length > 0) {
-      console.warn(`Missing green_warrior_v4 ${assetAnimation}/${direction}; using down spinning special frames.`);
+      console.warn(`Missing green_warrior ${assetAnimation}/${direction}; using down spinning special frames.`);
       return downSpecialUrls;
     }
 
     const fallbackUrls = findWarriorFrameUrls("attack", direction);
     if (fallbackUrls.length > 0) {
-      console.warn(`Missing green_warrior_v4 ${assetAnimation}/${direction}; using attack frames until that special direction is exported.`);
+      console.warn(`Missing green_warrior ${assetAnimation}/${direction}; using attack frames until that special direction is exported.`);
       return fallbackUrls;
     }
   }
 
-  throw new Error(`Missing green_warrior_v4 frames for ${direction}/${animation}. Expected canonical ${assetAnimation}_${direction}_NN.png files.`);
+  throw new Error(`Missing green_warrior frames for ${direction}/${animation}. Expected canonical ${assetAnimation}_${direction}_NN.png files.`);
 }
 
 function findWarriorFrameUrls(assetAnimation: string, direction: DirectionName): string[] {
-  const prefix = `/assets/characters/green_warrior_v4/${assetAnimation}/frames/${assetAnimation}_${direction}_`;
+  const prefix = warriorFramePrefix(assetAnimation, direction);
   return Object.entries(warriorFrameUrls)
-    .filter(([path]) => path.includes(prefix) && /^\d{2}\.png$/.test(path.slice(path.lastIndexOf("_") + 1)))
-    .sort(([left], [right]) => left.localeCompare(right))
+    .filter(([path]) => path.includes(prefix) && warriorFramePathMatches(assetAnimation, path))
+    .sort(([left], [right]) => warriorFrameSortValue(left) - warriorFrameSortValue(right))
     .map(([, url]) => url);
+}
+
+function warriorFramePathMatches(assetAnimation: string, path: string) {
+  if (assetAnimation === "front_flip_slash") return /front_flip_slash-\d+\.png$/.test(path);
+  return /^\d{2}\.png$/.test(path.slice(path.lastIndexOf("_") + 1));
+}
+
+function warriorFrameSortValue(path: string) {
+  const match = path.match(/(?:_|-)(\d+)\.png$/);
+  return match ? Number(match[1]) : 0;
+}
+
+function warriorFramePrefix(assetAnimation: string, direction: DirectionName) {
+  if (assetAnimation === "attack") {
+    return `/assets/characters/green_warrior/attack/down_slash/frames/attack_${direction}_`;
+  }
+
+  if (assetAnimation === "side_slash") {
+    return `/assets/characters/green_warrior/attack/side_slash/${direction}/attack_${direction}_`;
+  }
+
+  if (assetAnimation === "front_flip_slash") {
+    return `/assets/characters/green_warrior/attack/front_flip_slash/${direction === "left" ? "left" : "Right"}/front_flip_slash-`;
+  }
+
+  return `/assets/characters/green_warrior/${assetAnimation}/frames/${assetAnimation}_${direction}_`;
+}
+
+function frontFlipSlashDirection(direction: DirectionName): "left" | "right" {
+  return direction === "left" || direction === "up_left" || direction === "down_left" ? "left" : "right";
 }
 
 function getPurpleMageFrameSource(direction: DirectionName, animation: AnimationName): FrameUrlResolution {
@@ -259,6 +315,14 @@ function getPurpleMageFrameSource(direction: DirectionName, animation: Animation
   }
 
   if (animation === "attack1") {
+    return { urls: findPurpleMageFrameUrls("attack", assetDirection) };
+  }
+
+  if (animation === "attack1_side_slash") {
+    return { urls: findPurpleMageFrameUrls("attack", assetDirection) };
+  }
+
+  if (animation === "front_flip_slash") {
     return { urls: findPurpleMageFrameUrls("attack", assetDirection) };
   }
 

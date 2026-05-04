@@ -7,7 +7,7 @@ The game is a custom Canvas 2D and TypeScript prototype. Character select and HU
 ## Core Files
 
 - `src/game/types.ts`
-  Defines `ClassId`, `CharacterClass`, `SpecialAbility`, Branch Lattice auto ability types, animation names, and shared gameplay types.
+  Defines `ClassId`, `CharacterClass`, `SpecialAbility`, Branch Lattice auto ability types, Finisher tags, animation names, and shared gameplay types.
 - `src/game/content/classes.ts`
   Defines character select data, stats, starting weapon Special metadata, portraits, and character order.
 - `src/game/input-actions.ts`
@@ -37,9 +37,10 @@ The current playable character path has these stages:
 4. `renderer.ts` chooses the active sprite set for animation and drawing.
 5. `updatePlayer()` in `src/game/combat/player.ts` chooses movement/dodge animation intent.
 6. `updateAutoAttack()` in `src/game/combat/abilities.ts` runs the Branch Lattice auto-attack loop.
-7. `castSpecial()` in `src/game/combat/abilities.ts` dispatches weapon Special behavior by `special.id`.
-8. Projectile/spell state updates live in `src/game/combat/projectiles.ts`; visuals are drawn in `renderer.ts`.
-9. `renderHud()` reads state and ability metadata for the panels.
+7. Finisher-tagged Branch abilities open a Mother Load window until the next auto sequence starts.
+8. `castSpecial()` in `src/game/combat/abilities.ts` dispatches weapon Special behavior by `special.id` and consumes an active Mother Load window for bonus effects.
+9. Projectile/spell state updates live in `src/game/combat/projectiles.ts`; visuals are drawn in `renderer.ts`.
+10. `renderHud()` reads state and ability metadata for the panels.
 
 ## Add A Playable Character
 
@@ -253,6 +254,22 @@ Projectile behavior should be split into three small functions:
 
 Keep projectile state serializable where possible. Do not store canvas contexts, DOM nodes, or loaded images in projectile instances.
 
+### 6a. Add Finishers And Mother Load
+
+Branch Lattice abilities can opt into the `Finisher` tag in `src/game/types.ts` / `src/game/state.ts`. When a Finisher resolves in `updateAutoAttack()`, `src/game/combat/abilities.ts` opens `state.combat.motherLoadWindow`. The player has until the next auto-loop sequence begins to cast a weapon Special. A successful Special consumes the window and applies a Mother Load bonus through `castSpecial()`.
+
+Keep Mother Load state serializable:
+
+```ts
+{
+  isActive: true,
+  sourceAbilityId: "lattice:warrior:front-flip-slash",
+  sourceAbilityName: "Panache Slash",
+}
+```
+
+The first implemented Finisher is the warrior's **Panache Slash**, a front flip slash granted by the starting **Panache Seed Amulet**. The amulet starts equipped and pre-slots Panache Slash into the Branch Lattice. Warrior Branch autos use a slightly forgiving melee range so the greatsword can connect without standing directly on the enemy. Panache uses the warrior `front_flip_slash` animation, deals a heavier melee auto hit, and primes Motherslash so the cyclone waves gain bonus damage, a small meter refund, the Mother Load chain tag, and the **Verdant Explosion** visual from `assets/effects/motherload/verdant_explosion`. If the Mother Load window opens while a weapon Special is usable, `openMotherLoadWindow()` emits the `warriorTimeForMotherload` voice cue from `assets/characters/green_warrior/sounds/voice/Time_for_Motherload.mp3`.
+
 ### 7. Implement Specials
 
 Starting weapon Special metadata is seeded from `classes.ts`, but behavior is dispatched by `special.id` in `castSpecial()` in `src/game/combat/abilities.ts`.
@@ -281,7 +298,7 @@ if (ability.id === "moonfall") {
 }
 ```
 
-For delayed effects, use a state object and update it each frame. Apply damage once at a clear impact point, then remove the effect after its visual recovery. Moonfall uses `attack2` as the special animation state, maps the purple mage to `special_cast/frames`, and queues the falling moon after `moonfallCastTiming.releaseDelay` so the spell effect lines up with the cast pose. Motherslash uses the warrior `special/frames` spin animation, then updates `motherslashWaves` so pulse damage follows the outward cyclone rings.
+For delayed effects, use a state object and update it each frame. Apply damage once at a clear impact point, then remove the effect after its visual recovery. Moonfall uses `attack2` as the special animation state, maps the purple mage to `special_cast/frames`, and queues the falling moon after `moonfallCastTiming.releaseDelay` so the spell effect lines up with the cast pose. Motherslash uses the warrior `special/frames` spin animation, then updates `motherslashWaves` so pulse damage follows the outward cyclone rings. Warrior Mother Load also spawns `verdantExplosions`, a delayed Canvas-only visual effect loaded from `assets/effects/motherload/verdant_explosion/frames` and drawn low in the render order behind actors and projectiles. When the delayed explosion activates, `updateVerdantExplosions()` emits the `warriorVerdantExplosionVoice` and `verdantExplosion` sound events for the Green Warrior voice line in `assets/characters/green_warrior/sounds/voice/` and the impact SFX in `assets/characters/green_warrior/sounds/motherload/`.
 
 ### 8. Add Effect Assets
 
@@ -356,6 +373,7 @@ Use this table for common changes.
 | Change special cost, cooldown, or range | `abilities` in `classes.ts` |
 | Change special behavior or damage | `castSpecial()` in `src/game/combat/abilities.ts` |
 | Change default attack range, cadence, or damage | `updateAutoAttack()` in `src/game/combat/abilities.ts` |
+| Add a Finisher or Mother Load bonus | `src/game/types.ts`, `src/game/state.ts`, and `src/game/combat/abilities.ts` |
 | Change projectile speed or lifetime | The class projectile state/update functions |
 | Change sprite scale or baseline | Character draw profile in `src/render/canvas2d/renderer.ts` |
 | Change portrait | `portraitUrl` import and asset file |

@@ -2,7 +2,7 @@ import type { InputState } from "./input-actions";
 import { type AnimationFrameLookup } from "../render/canvas2d/types";
 import { enemyAttackTimings } from "./content/enemies";
 import { allEnemies, livingEnemies, soundEvent, type EnemyState, type GameEvent, type GameState } from "./state";
-import { respawnEnemy, respawnPlayer, updateBleed } from "./combat/damage";
+import { respawnPlayer, updateBleed } from "./combat/damage";
 import { updateEnemy } from "./combat/enemy-ai";
 import { updateAutoAttack, updateCooldowns } from "./combat/abilities";
 import { updatePlayer } from "./combat/player";
@@ -17,6 +17,7 @@ import {
   updateShroomlings,
   updateShroomSporeClouds,
   updateTreeGoblinHeads,
+  updateVerdantExplosions,
 } from "./combat/projectiles";
 
 export function updateSimulation(
@@ -41,6 +42,7 @@ function updateCombat(state: GameState, delta: number, events: GameEvent[], fram
     state.combat.pendingMagicMissileCast = null;
     state.combat.pendingMoonfallCast = null;
     state.combat.motherslashWaves.length = 0;
+    state.combat.verdantExplosions.length = 0;
     state.combat.enemyRockThrows.length = 0;
     state.combat.shroomSporeClouds.length = 0;
     state.combat.shroomlings.length = 0;
@@ -50,9 +52,9 @@ function updateCombat(state: GameState, delta: number, events: GameEvent[], fram
     return;
   }
 
+  updateVerdantExplosions(state, delta, events);
+
   if (livingEnemies(state).length === 0) {
-    state.combat.respawnTimer -= delta;
-    if (state.combat.respawnTimer <= 0) respawnEnemy(state, events);
     return;
   }
 
@@ -86,7 +88,7 @@ function updateAnimations(state: GameState, delta: number, frameLookup: Animatio
   const playerRate =
     state.player.anim === "idle"
       ? 0.22
-      : state.player.anim === "attack1"
+      : state.player.anim === "attack1" || state.player.anim === "attack1_side_slash" || state.player.anim === "front_flip_slash"
         ? isWarrior ? 0.16 : 0.24
         : state.player.anim === "attack2"
           ? isWarrior ? 0.2 : 0.26
@@ -98,7 +100,11 @@ function updateAnimations(state: GameState, delta: number, frameLookup: Animatio
   const playerFrameCount = frameLookup?.playerFrameCount(state.selectedClassId, state.player.direction, state.player.anim) ?? 1;
   if (state.player.animTimer >= playerRate) {
     state.player.animTimer = 0;
-    const oneShot = state.player.anim === "attack1" || state.player.anim === "attack2" || state.player.anim === "dodge_roll";
+    const oneShot = state.player.anim === "attack1"
+      || state.player.anim === "attack1_side_slash"
+      || state.player.anim === "front_flip_slash"
+      || state.player.anim === "attack2"
+      || state.player.anim === "dodge_roll";
     const nextFrame = state.player.animFrame + 1;
     state.player.animFrame = oneShot && nextFrame >= playerFrameCount ? playerFrameCount - 1 : nextFrame % playerFrameCount;
   }
@@ -111,6 +117,7 @@ function updateEnemyAnimation(enemy: EnemyState, delta: number, frameLookup: Ani
   enemy.animTimer += delta;
   const enemyFrameCount = frameLookup?.monsterFrameCount(enemy.monsterId, enemy.direction, enemy.anim) ?? 1;
   const isAttackAnimation = enemy.anim === "rock_slam" || enemy.anim === "rock_spray" || enemy.anim === "rock_throw" || enemy.anim === "bite";
+  const isOneShotAnimation = isAttackAnimation || enemy.anim === "death";
   if (syncTreeGoblinHeadThrowAnimation(enemy, enemyFrameCount)) return;
   if (syncGolemStrikeAnimation(enemy, enemyFrameCount)) {
     maybePlayRockSlamCrash(enemy, enemyFrameCount, events);
@@ -121,6 +128,8 @@ function updateEnemyAnimation(enemy: EnemyState, delta: number, frameLookup: Ani
     : 1;
   const enemyRate = enemy.anim === "rock_throw"
     ? 0.08
+    : enemy.anim === "death"
+      ? 0.13
     : isAttackAnimation
     ? Math.max(0.04, attackDuration / enemyFrameCount)
     : enemy.anim === "idle"
@@ -129,7 +138,7 @@ function updateEnemyAnimation(enemy: EnemyState, delta: number, frameLookup: Ani
   if (enemy.animTimer >= enemyRate) {
     enemy.animTimer = 0;
     const nextFrame = enemy.animFrame + 1;
-    enemy.animFrame = isAttackAnimation && nextFrame >= enemyFrameCount ? enemyFrameCount - 1 : nextFrame % enemyFrameCount;
+    enemy.animFrame = isOneShotAnimation && nextFrame >= enemyFrameCount ? enemyFrameCount - 1 : nextFrame % enemyFrameCount;
   }
 
   maybePlayRockSlamCrash(enemy, enemyFrameCount, events);
@@ -194,6 +203,7 @@ function syncGolemStrikeAnimation(enemy: EnemyState, enemyFrameCount: number) {
 function maybePlayRockSlamCrash(enemy: EnemyState, enemyFrameCount: number, events: GameEvent[]) {
   if (
     enemy.anim === "rock_slam"
+    && enemy.currentAttack === "rock_slam"
     && !enemy.rockSlamCrashPlayed
     && enemy.animFrame >= Math.max(0, enemyFrameCount - 1)
   ) {

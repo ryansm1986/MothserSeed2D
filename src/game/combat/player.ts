@@ -1,6 +1,6 @@
 import { movementFromActions, type InputState } from "../input-actions";
 import { directionFromVector, distance, lengthSq, normalize } from "../math";
-import { livingEnemies, logEvent, promoteEnemy, type GameEvent, type GameState } from "../state";
+import { livingEnemies, logEvent, promoteEnemy, soundEvent, type GameEvent, type GameState } from "../state";
 import type { AnimationName, Vec2 } from "../types";
 import { clampToArena, resolveObstacleCollision } from "../world/collision";
 
@@ -12,6 +12,7 @@ export function updatePlayer(state: GameState, inputState: InputState, delta: nu
     player.invulnerableTime = 0;
     player.attackFlash = 0;
     player.specialFlash = 0;
+    player.frontFlipSlashTime = 0;
     setPlayerAnimation(state, "damage");
     return;
   }
@@ -21,6 +22,7 @@ export function updatePlayer(state: GameState, inputState: InputState, delta: nu
   player.invulnerableTime = Math.max(0, player.invulnerableTime - delta);
   player.attackFlash = Math.max(0, player.attackFlash - delta);
   player.specialFlash = Math.max(0, player.specialFlash - delta);
+  player.frontFlipSlashTime = Math.max(0, player.frontFlipSlashTime - delta);
   player.autoTimer = Math.max(0, player.autoTimer - delta);
 
   const input = movementFromActions(inputState.pressedActions);
@@ -52,7 +54,11 @@ export function updatePlayer(state: GameState, inputState: InputState, delta: nu
     player.dodgeTime = 0.24;
     player.dodgeAnimTime = 0.44;
     player.invulnerableTime = 0.38;
-    events.push(logEvent("Dodge window", ""));
+    events.push(soundEvent("playerDodge"), logEvent("Dodge window", ""));
+  }
+
+  if (sprinting && player.dodgeTime <= 0 && player.anim !== "sprint") {
+    events.push(soundEvent("playerSprint"));
   }
 
   const speed = player.dodgeTime > 0 ? player.dodgeSpeed : sprinting ? player.sprintSpeed : player.speed;
@@ -69,10 +75,12 @@ export function updatePlayer(state: GameState, inputState: InputState, delta: nu
   }
 
   const nextAnim: AnimationName =
-    player.specialFlash > 0
+    player.frontFlipSlashTime > 0
+      ? "front_flip_slash"
+      : player.specialFlash > 0
       ? "attack2"
       : player.attackFlash > 0
-        ? "attack1"
+        ? getAttackAnimation(state)
         : player.dodgeAnimTime > 0
           ? "dodge_roll"
           : sprinting
@@ -81,6 +89,13 @@ export function updatePlayer(state: GameState, inputState: InputState, delta: nu
               ? "walk"
               : "idle";
   setPlayerAnimation(state, nextAnim);
+}
+
+function getAttackAnimation(state: GameState): AnimationName {
+  if (state.selectedClassId !== "warrior") return "attack1";
+  return state.player.autoCount > 0 && state.player.autoCount % 2 === 0
+    ? "attack1_side_slash"
+    : "attack1";
 }
 
 export function updateTargetFacing(state: GameState) {

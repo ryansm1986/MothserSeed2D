@@ -1,5 +1,6 @@
-import { activeLatticeSequence, selectedClass, type GameState } from "../game/state";
+import { activeLatticeSequence, branchLatticeFrame, selectedClass, type GameState } from "../game/state";
 import type { FrameModifierOption, LatticeAbilityOption } from "../game/types";
+import { branchOptionIconUrl } from "./branch-lattice-icons";
 
 export type BranchLatticeViewModel = {
   abilityListHtml: string;
@@ -19,7 +20,7 @@ function escapeHtml(value: string) {
 function renderAbilityOption(option: LatticeAbilityOption) {
   return `
     <button class="branch-option ability-option" type="button" draggable="true" data-branch-ability-option="${escapeHtml(option.id)}">
-      <span>${escapeHtml(option.glyph)}</span>
+      ${renderBranchIcon(option.id, option.glyph)}
       <strong>${escapeHtml(option.name)}</strong>
       <em>${escapeHtml(option.detail)}</em>
     </button>
@@ -29,19 +30,55 @@ function renderAbilityOption(option: LatticeAbilityOption) {
 function renderModifierOption(option: FrameModifierOption) {
   return `
     <button class="branch-option modifier-option ${option.tone}" type="button" draggable="true" data-branch-modifier-option="${escapeHtml(option.id)}">
-      <span>${escapeHtml(option.glyph)}</span>
+      ${renderBranchIcon(option.id, option.glyph)}
       <strong>${escapeHtml(option.name)}</strong>
       <em>${escapeHtml(option.detail)}</em>
     </button>
   `;
 }
 
+function renderBranchIcon(optionId: string, fallbackGlyph: string) {
+  const iconUrl = branchOptionIconUrl(optionId);
+  return iconUrl
+    ? `<span class="branch-icon"><img src="${iconUrl}" alt="" aria-hidden="true"></span>`
+    : `<span>${escapeHtml(fallbackGlyph)}</span>`;
+}
+
+function renderSocketPreview(option: LatticeAbilityOption | FrameModifierOption, label: string) {
+  return `
+    <span class="branch-socket-preview" role="tooltip">
+      <span>${escapeHtml(label)}</span>
+      <strong>${escapeHtml(option.name)}</strong>
+      <em>${escapeHtml(option.detail)}</em>
+    </span>
+  `;
+}
+
+type LatticeSocketLayout =
+  | { kind: "ability"; index: number; x: number; y: number }
+  | { kind: "modifier"; index: number; x: number; y: number };
+
+const latticeSocketLayout: LatticeSocketLayout[] = [
+  { kind: "modifier", index: 0, x: 72, y: 6 },
+  { kind: "ability", index: 0, x: 31, y: 14 },
+  { kind: "modifier", index: 1, x: 72, y: 21 },
+  { kind: "ability", index: 1, x: 31, y: 31 },
+  { kind: "modifier", index: 2, x: 72, y: 38 },
+  { kind: "ability", index: 2, x: 31, y: 48 },
+  { kind: "modifier", index: 3, x: 72, y: 55 },
+  { kind: "ability", index: 3, x: 31, y: 66 },
+  { kind: "modifier", index: 4, x: 72, y: 72 },
+  { kind: "ability", index: 4, x: 31, y: 84 },
+  { kind: "modifier", index: 5, x: 72, y: 91 },
+];
+
 export function renderBranchLattice(state: GameState): BranchLatticeViewModel {
   const currentClass = selectedClass(state);
   const gear = state.combat.equippedGear;
+  const frame = branchLatticeFrame(state);
   const { branchLattice } = state.combat;
-  const abilityOptions = gear.frame.latticeAbilityOptions;
-  const modifierOptions = gear.frame.modifierOptions;
+  const abilityOptions = frame.latticeAbilityOptions;
+  const modifierOptions = frame.modifierOptions;
   const assignedAbilityIds = new Set(branchLattice.abilitySlotIds.filter(Boolean));
   const assignedModifierIds = new Set(branchLattice.modifierSlotIds.filter(Boolean));
   const availableAbilityOptions = abilityOptions.filter((option) => !assignedAbilityIds.has(option.id));
@@ -54,36 +91,28 @@ export function renderBranchLattice(state: GameState): BranchLatticeViewModel {
     ? availableModifierOptions.map((option) => renderModifierOption(option)).join("")
     : `<p class="branch-empty-copy">All modifiers are slotted.</p>`;
 
-  const rows = branchLattice.abilitySlotIds.flatMap((abilityOptionId, index) => {
-    const abilityOption = abilityOptionId ? abilityOptions.find((option) => option.id === abilityOptionId) : null;
-    const abilityNode = `
-      <button class="branch-socket ability-socket ${abilityOption ? "is-filled" : ""} ${branchLattice.selectedAbilitySlot === index ? "is-selected" : ""}" type="button" draggable="${abilityOption ? "true" : "false"}" data-branch-ability-slot="${index}">
-        <span>${abilityOption ? escapeHtml(abilityOption.glyph) : String(index + 1)}</span>
-        <strong>${abilityOption ? escapeHtml(abilityOption.name) : "Auto Slot"}</strong>
-      </button>
-    `;
-    if (index >= branchLattice.modifierSlotIds.length) return [abilityNode];
+  const rows = latticeSocketLayout.map((socket) => {
+    const style = `style="--socket-x:${socket.x}%; --socket-y:${socket.y}%;"`;
+    if (socket.kind === "ability") {
+      const abilityOptionId = branchLattice.abilitySlotIds[socket.index];
+      const abilityOption = abilityOptionId ? abilityOptions.find((option) => option.id === abilityOptionId) : null;
+      return `
+        <button class="branch-socket ability-socket ${abilityOption ? "is-filled" : ""} ${branchLattice.selectedAbilitySlot === socket.index ? "is-selected" : ""}" type="button" draggable="${abilityOption ? "true" : "false"}" data-branch-ability-slot="${socket.index}" ${style}>
+          ${abilityOption ? renderBranchIcon(abilityOption.id, abilityOption.glyph) : ""}
+          ${abilityOption ? renderSocketPreview(abilityOption, "Ability") : ""}
+        </button>
+      `;
+    }
 
-    const modifierOptionId = branchLattice.modifierSlotIds[index];
+    const modifierOptionId = branchLattice.modifierSlotIds[socket.index];
     const modifierOption = modifierOptionId ? modifierOptions.find((option) => option.id === modifierOptionId) : null;
-    const modifierNode = `
-      <button class="branch-socket modifier-socket ${modifierOption ? `is-filled ${modifierOption.tone}` : ""} ${branchLattice.selectedModifierSlot === index ? "is-selected" : ""}" type="button" draggable="${modifierOption ? "true" : "false"}" data-branch-modifier-slot="${index}">
-        <span>${modifierOption ? escapeHtml(modifierOption.glyph) : "+"}</span>
+    return `
+      <button class="branch-socket modifier-socket ${modifierOption ? `is-filled ${modifierOption.tone}` : ""} ${branchLattice.selectedModifierSlot === socket.index ? "is-selected" : ""}" type="button" draggable="${modifierOption ? "true" : "false"}" data-branch-modifier-slot="${socket.index}" ${style}>
+        ${modifierOption ? renderBranchIcon(modifierOption.id, modifierOption.glyph) : ""}
+        ${modifierOption ? renderSocketPreview(modifierOption, "Modifier") : ""}
       </button>
     `;
-    return [abilityNode, modifierNode];
   });
-
-  const tailModifierIndex = branchLattice.modifierSlotIds.length - 1;
-  if (tailModifierIndex >= branchLattice.abilitySlotIds.length) {
-    const modifierOptionId = branchLattice.modifierSlotIds[tailModifierIndex];
-    const modifierOption = modifierOptionId ? modifierOptions.find((option) => option.id === modifierOptionId) : null;
-    rows.push(`
-      <button class="branch-socket modifier-socket ${modifierOption ? `is-filled ${modifierOption.tone}` : ""} ${branchLattice.selectedModifierSlot === tailModifierIndex ? "is-selected" : ""}" type="button" draggable="${modifierOption ? "true" : "false"}" data-branch-modifier-slot="${tailModifierIndex}">
-        <span>${modifierOption ? escapeHtml(modifierOption.glyph) : "+"}</span>
-      </button>
-    `);
-  }
 
   const latticeHtml = rows.join("");
   const active = activeLatticeSequence(state).filter((ability): ability is LatticeAbilityOption => Boolean(ability));

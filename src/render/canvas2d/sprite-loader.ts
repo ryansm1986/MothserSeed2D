@@ -58,7 +58,16 @@ const spinningHeadFrameUrls = import.meta.glob("../../../assets/monsters/tree_go
 }) as Record<string, string>;
 
 const motherslashWaveFrameUrls = import.meta.glob(
-  "../../../assets/characters/green_warrior_v4/special/special_effects/hollow_outer_pulse_padded_frames/circle_special_effect_hollow_outer_pulse_padded_[0-9][0-9].png",
+  "../../../assets/characters/green_warrior/special/special_effects/hollow_outer_pulse_padded_frames/circle_special_effect_hollow_outer_pulse_padded_[0-9][0-9].png",
+  {
+    eager: true,
+    import: "default",
+    query: "?url",
+  },
+) as Record<string, string>;
+
+const verdantExplosionFrameUrls = import.meta.glob(
+  "../../../assets/effects/motherload/verdant_explosion/frames/verdant_explosion_[0-9][0-9].png",
   {
     eager: true,
     import: "default",
@@ -131,8 +140,10 @@ async function loadWorldAndEffectAssets(): Promise<Omit<RenderAssets, "playerSpr
     .sort(([left], [right]) => left.localeCompare(right));
   const motherslashWaveEntries = Object.entries(motherslashWaveFrameUrls)
     .sort(([left], [right]) => left.localeCompare(right));
+  const verdantExplosionEntries = Object.entries(verdantExplosionFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
 
-  const [magicMissileFrames, moonfallFrames, enemyRockThrowFrames, poisonCloudFrames, shroomlingFrames, spinningHeadFrames, motherslashWaveFrames] = await Promise.all([
+  const [magicMissileFrames, moonfallFrames, enemyRockThrowFrames, poisonCloudFrames, shroomlingFrames, spinningHeadFrames, motherslashWaveFrames, verdantExplosionFrames] = await Promise.all([
     magicMissileEntries.length > 0
       ? Promise.all(magicMissileEntries.map(([, url]) => loadImage(url).then(makeImageFrame)))
       : loadImage(magicMissileUrl).then(makeGreenScreenFrame).then((frame) => [frame]),
@@ -144,6 +155,7 @@ async function loadWorldAndEffectAssets(): Promise<Omit<RenderAssets, "playerSpr
     loadDirectionalFrameMap(shroomlingEntries),
     Promise.all(spinningHeadEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
     Promise.all(motherslashWaveEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(verdantExplosionEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
   ]);
 
   return {
@@ -159,6 +171,7 @@ async function loadWorldAndEffectAssets(): Promise<Omit<RenderAssets, "playerSpr
     spinningHeadFrames,
     moonfallFrames,
     motherslashWaveFrames,
+    verdantExplosionFrames,
   };
 }
 

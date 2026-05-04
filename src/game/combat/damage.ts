@@ -3,6 +3,7 @@ import { generateGear } from "./gear";
 import {
   allEnemies,
   createAutoAttackLoopState,
+  createMotherLoadWindowState,
   livingEnemies,
   logEvent,
   promoteEnemy,
@@ -10,10 +11,19 @@ import {
   type GameEvent,
   type GameState,
 } from "../state";
-import { clearRoomProjectiles, spawnRoomEnemy } from "../world/rooms";
 
 export function dealEnemyDamage(state: GameState, amount: number, source: string, events: GameEvent[]) {
   dealSpecificEnemyDamage(state, state.enemy, amount, source, events);
+}
+
+function dropGearOnEnemyCorpse(state: GameState, enemy: EnemyState, events: GameEvent[]) {
+  if (state.combat.droppedGear) return;
+
+  const droppedGear = generateGear(state.selectedClassId);
+  state.combat.droppedGear = droppedGear;
+  state.combat.lootCorpseId = enemy.instanceId;
+  state.combat.hoveredLootCorpseId = null;
+  events.push(logEvent(`${droppedGear.rarity} drop: ${droppedGear.name}`, "Loot the fallen body or press E to open loot"));
 }
 
 export function dealSpecificEnemyDamage(state: GameState, enemy: EnemyState, amount: number, source: string, events: GameEvent[]) {
@@ -24,10 +34,21 @@ export function dealSpecificEnemyDamage(state: GameState, enemy: EnemyState, amo
 
   if (enemy.health <= 0) {
     enemy.state = "dead";
-    enemy.visible = false;
+    enemy.visible = true;
+    enemy.anim = "death";
+    enemy.direction = "down";
+    enemy.animFrame = 0;
+    enemy.animTimer = 0;
+    enemy.flashTimer = 0;
+    enemy.chainTag = "";
+    enemy.chainTimer = 0;
+    enemy.bleedTimer = 0;
+    enemy.bleedTick = 0;
     state.combat.pendingMagicMissileCast = null;
     state.combat.pendingMoonfallCast = null;
     state.combat.magicMissiles.length = 0;
+
+    dropGearOnEnemyCorpse(state, enemy, events);
 
     const remainingEnemies = livingEnemies(state);
     if (enemy === state.enemy && remainingEnemies.length > 0) {
@@ -35,14 +56,13 @@ export function dealSpecificEnemyDamage(state: GameState, enemy: EnemyState, amo
     }
 
     if (remainingEnemies.length === 0) {
+      state.combat.motherLoadWindow = createMotherLoadWindowState();
       state.combat.motherslashWaves.length = 0;
+      state.combat.verdantExplosions.length = 0;
       state.combat.enemyRockThrows.length = 0;
       state.combat.shroomSporeClouds.length = 0;
       state.combat.shroomlings.length = 0;
       state.combat.treeGoblinHeads.length = 0;
-      state.combat.droppedGear = generateGear(state.selectedClassId);
-      state.combat.respawnTimer = 5.2;
-      events.push(logEvent(`${state.combat.droppedGear.rarity} drop: ${state.combat.droppedGear.name}`, "Press E to equip"));
     }
   }
 }
@@ -79,11 +99,13 @@ export function defeatPlayer(state: GameState, events: GameEvent[]) {
   state.combat.pendingMagicMissileCast = null;
   state.combat.pendingMoonfallCast = null;
   state.combat.motherslashWaves.length = 0;
+  state.combat.verdantExplosions.length = 0;
   state.combat.enemyRockThrows.length = 0;
   state.combat.shroomSporeClouds.length = 0;
   state.combat.shroomlings.length = 0;
   state.combat.treeGoblinHeads.length = 0;
   state.combat.autoLoop = createAutoAttackLoopState();
+  state.combat.motherLoadWindow = createMotherLoadWindowState();
   state.combat.playerRespawnTimer = 3.2;
   events.push(logEvent("You fall", "Regrowing at the grove heart"));
 }
@@ -107,18 +129,12 @@ export function respawnPlayer(state: GameState, events: GameEvent[]) {
   state.combat.pendingMoonfallCast = null;
   state.combat.cooldowns = {};
   state.combat.autoLoop = createAutoAttackLoopState();
+  state.combat.motherLoadWindow = createMotherLoadWindowState();
   state.combat.motherslashWaves.length = 0;
+  state.combat.verdantExplosions.length = 0;
   state.combat.enemyRockThrows.length = 0;
   state.combat.shroomSporeClouds.length = 0;
   state.combat.shroomlings.length = 0;
   state.combat.treeGoblinHeads.length = 0;
   events.push(logEvent("Regrown", "Back in the fight"));
-}
-
-export function respawnEnemy(state: GameState, events: GameEvent[]) {
-  spawnRoomEnemy(state);
-  clearRoomProjectiles(state);
-  state.combat.autoLoop = createAutoAttackLoopState();
-  const encounterNames = [state.enemy, ...state.extraEnemies].map((enemy) => enemy.name).join(" and ");
-  events.push(logEvent(`${encounterNames} enter the circle`, ""));
 }
