@@ -17,9 +17,15 @@ import { clearInputState, createInputState, gameplayActionForCode } from "./game
 import { hasSavedGame, loadSavedGame, saveGame } from "./game/save";
 import { updateSimulation } from "./game/simulation";
 import {
+  advanceCodgerLatticeTutorial,
   canPlayerTalkToCodger,
+  canSkipCodgerTutorial,
+  continueCodgerTutorial,
   interactWithCodger,
+  isCodgerLatticeTourStep,
   maybeFinishCodgerGift,
+  maybeAdvanceCodgerAmuletEquipped,
+  skipCodgerTutorial,
 } from "./game/world/intro-room";
 import {
   applySelectedClass,
@@ -42,6 +48,7 @@ import type { AnimationFrameLookup, CanvasRenderer } from "./render/canvas2d/typ
 import { createAppShell } from "./ui/app-shell";
 import { applyBranchLattice, renderBranchLattice } from "./ui/branch-lattice";
 import { applyCharacterSelect, renderCharacterSelect } from "./ui/character-select";
+import { applyCodgerTutorial, renderCodgerTutorial } from "./ui/codger-tutorial";
 import { pushGameEvents, pushLog } from "./ui/event-log";
 import { applyHud, renderHud } from "./ui/hud";
 import { applyInventory, renderInventory } from "./ui/inventory";
@@ -131,6 +138,7 @@ function updateHud() {
     targetPanel: shell.targetPanel,
     abilityPanel: shell.abilityPanel,
   }, renderHud(state));
+  updateCodgerTutorial();
 }
 
 function updateInventory() {
@@ -156,12 +164,14 @@ function updateInventory() {
     },
     onEquipInventoryItem: (itemId, equipSlot = null) => {
       handleEvents(equipInventoryItem(state, itemId, equipSlot));
+      syncCodgerAmuletTutorial();
       updateInventory();
       updateHud();
       if (state.ui.isBranchLatticeOpen) updateBranchLattice();
     },
     onEquipLoot: (equipSlot) => {
       handleEvents(equipDropToSlot(state, equipSlot));
+      syncCodgerAmuletTutorial();
       updateInventory();
       updateLootScreen();
       updateHud();
@@ -200,6 +210,41 @@ function updateBranchLattice() {
     lattice: shell.branchLatticeSockets,
     details: shell.branchLatticeDetails,
   }, renderBranchLattice(state));
+  updateCodgerTutorial();
+}
+
+function updateCodgerTutorial() {
+  const view = renderCodgerTutorial(state);
+  applyCodgerTutorial({
+    root: shell.codgerTutorial,
+    title: shell.codgerTutorialTitle,
+    copy: shell.codgerTutorialCopy,
+    hint: shell.codgerTutorialHint,
+    primaryButton: shell.codgerTutorialPrimaryButton,
+    secondaryButton: shell.codgerTutorialSecondaryButton,
+  }, view);
+  applyCodgerTutorialHighlights(view.target);
+}
+
+function applyCodgerTutorialHighlights(target: ReturnType<typeof renderCodgerTutorial>["target"]) {
+  [
+    shell.mobileBranchLatticeButton,
+    shell.branchLatticeAbilities.closest<HTMLElement>(".branch-abilities-panel"),
+    shell.branchLatticeModifiers.closest<HTMLElement>(".branch-modifiers-panel"),
+    shell.branchLatticeSockets,
+    shell.branchLatticeDetails,
+    shell.targetPanel,
+    shell.playerPanel,
+  ].forEach((element) => element?.classList.remove("codger-tutorial-highlight"));
+
+  if (target === "latticeButton") shell.mobileBranchLatticeButton.classList.add("codger-tutorial-highlight");
+  if (target === "latticeAbilities") shell.branchLatticeAbilities.closest<HTMLElement>(".branch-abilities-panel")?.classList.add("codger-tutorial-highlight");
+  if (target === "latticeModifiers") shell.branchLatticeModifiers.closest<HTMLElement>(".branch-modifiers-panel")?.classList.add("codger-tutorial-highlight");
+  if (target === "latticeSockets") shell.branchLatticeSockets.classList.add("codger-tutorial-highlight");
+  if (target === "latticeDetails") shell.branchLatticeDetails.classList.add("codger-tutorial-highlight");
+  if (target === "hudAuto") shell.targetPanel.classList.add("codger-tutorial-highlight");
+  if (target === "hudBloomMeter") shell.playerPanel.classList.add("codger-tutorial-highlight");
+  if (target === "hudMotherLoad") shell.targetPanel.classList.add("codger-tutorial-highlight");
 }
 
 function renderCharacterSelectScreen() {
@@ -257,6 +302,7 @@ function showCharacterSelect() {
   shell.titleScreen.classList.add("is-hidden");
   shell.characterSelect.classList.remove("is-hidden");
   renderCharacterSelectScreen();
+  updateCodgerTutorial();
 }
 
 function showTitleScreen() {
@@ -279,6 +325,7 @@ function showTitleScreen() {
   shell.characterSelect.classList.add("is-hidden");
   shell.titleScreen.classList.remove("is-hidden");
   refreshSaveControls();
+  updateCodgerTutorial();
   void titleIntro.start();
 }
 
@@ -305,6 +352,7 @@ function openPauseMenu(tabName = "controls", source: "gameplay" | "title" = "gam
   shell.lootMenu.classList.add("is-hidden");
   shell.branchLatticeMenu.classList.add("is-hidden");
   shell.pauseMenu.classList.remove("is-hidden");
+  updateCodgerTutorial();
   requestAnimationFrame(() => shell.pauseFrame.focus());
 }
 
@@ -314,6 +362,7 @@ function closePauseMenu() {
   state.ui.pauseMenuSource = null;
   clearAllInput();
   shell.pauseMenu.classList.add("is-hidden");
+  updateCodgerTutorial();
 }
 
 function togglePauseMenu() {
@@ -329,6 +378,7 @@ function openInventory() {
   state.ui.isInventoryOpen = true;
   clearAllInput();
   updateInventory();
+  updateCodgerTutorial();
   shell.inventoryMenu.classList.remove("is-hidden");
   if (!state.ui.isLootOpen) requestAnimationFrame(() => shell.inventoryFrame.focus());
 }
@@ -341,6 +391,7 @@ function closeInventory() {
   shell.inventoryMenu.classList.add("is-hidden");
   shell.lootMenu.classList.add("is-hidden");
   finishCodgerGiftIfMenusClosed();
+  updateCodgerTutorial();
 }
 
 function openLootMenu() {
@@ -354,6 +405,7 @@ function openLootMenu() {
   clearAllInput();
   updateInventory();
   updateLootScreen();
+  updateCodgerTutorial();
   shell.inventoryMenu.classList.remove("is-hidden");
   shell.lootMenu.classList.remove("is-hidden");
   requestAnimationFrame(() => shell.lootFrame.focus());
@@ -366,6 +418,7 @@ function closeLootMenu() {
   clearAllInput();
   shell.lootMenu.classList.add("is-hidden");
   finishCodgerGiftIfMenusClosed();
+  updateCodgerTutorial();
 }
 
 function takeAllLoot() {
@@ -395,6 +448,7 @@ function talkToCodgerOrOpenGift() {
 
   handleEvents(interactWithCodger(state));
   updateHud();
+  updateCodgerTutorial();
   if (state.intro.codger.phase === "giftOffered" && state.combat.droppedGear) {
     openLootMenu();
   }
@@ -405,6 +459,12 @@ function finishCodgerGiftIfMenusClosed() {
   if (state.ui.isInventoryOpen || state.ui.isLootOpen) return;
   handleEvents(maybeFinishCodgerGift(state));
   updateHud();
+}
+
+function syncCodgerAmuletTutorial() {
+  handleEvents(maybeAdvanceCodgerAmuletEquipped(state));
+  updateHud();
+  updateCodgerTutorial();
 }
 
 function toggleInventory() {
@@ -428,11 +488,24 @@ function openBranchLattice() {
   shell.pauseMenu.classList.add("is-hidden");
   if (state.ui.isInventoryOpen) shell.inventoryMenu.classList.remove("is-hidden");
   shell.branchLatticeMenu.classList.remove("is-hidden");
+  if (state.intro.tutorial.step === "openLattice") {
+    handleEvents(advanceCodgerLatticeTutorial(state));
+    updateBranchLattice();
+  } else {
+    updateCodgerTutorial();
+  }
   requestAnimationFrame(() => shell.branchLatticeFrame.focus());
 }
 
-function closeBranchLattice() {
+function canCloseBranchLattice() {
+  if (!isCodgerLatticeTourStep(state)) return true;
+  handleEvents([logEvent("Codger", "Finish this lattice step first")]);
+  return false;
+}
+
+function closeBranchLattice(force = false) {
   if (!state.ui.isBranchLatticeOpen) return;
+  if (!force && !canCloseBranchLattice()) return;
   state.ui.isBranchLatticeOpen = false;
   clearAllInput();
   shell.branchLatticeMenu.classList.add("is-hidden");
@@ -445,6 +518,32 @@ function toggleBranchLattice() {
   } else {
     openBranchLattice();
   }
+}
+
+function advanceCodgerTutorialPrimary() {
+  if (state.intro.tutorial.step === "openLattice") {
+    openBranchLattice();
+    return;
+  }
+
+  if (isCodgerLatticeTourStep(state)) {
+    const wasFinalLatticeStep = state.intro.tutorial.step === "latticeTourLoop";
+    handleEvents(advanceCodgerLatticeTutorial(state));
+    if (wasFinalLatticeStep) closeBranchLattice(true);
+    updateBranchLattice();
+    updateHud();
+    return;
+  }
+
+  handleEvents(continueCodgerTutorial(state));
+  updateHud();
+}
+
+function skipCurrentCodgerTutorial() {
+  if (!canSkipCodgerTutorial(state)) return;
+  handleEvents(skipCodgerTutorial(state));
+  if (state.ui.isBranchLatticeOpen) closeBranchLattice(true);
+  updateHud();
 }
 
 function firstOpenSlot(slots: Array<string | null>) {
@@ -625,6 +724,11 @@ function handleClassCardClick(event: Event) {
 
 function handleKeyDown(event: KeyboardEvent) {
   if (state.ui.isBranchLatticeOpen) {
+    if ((event.code === "Enter" || event.code === "Space") && isCodgerLatticeTourStep(state)) {
+      event.preventDefault();
+      if (!event.repeat) advanceCodgerTutorialPrimary();
+      return;
+    }
     if (event.code === "KeyI") {
       event.preventDefault();
       if (!event.repeat) toggleInventory();
@@ -979,7 +1083,9 @@ shell.saveGameButton.addEventListener("click", saveCurrentGame);
 shell.inventoryCloseButton.addEventListener("click", closeInventory);
 shell.lootCloseButton.addEventListener("click", closeLootMenu);
 shell.lootTakeAllButton.addEventListener("click", takeAllLoot);
-shell.branchLatticeCloseButton.addEventListener("click", closeBranchLattice);
+shell.branchLatticeCloseButton.addEventListener("click", () => closeBranchLattice());
+shell.codgerTutorialPrimaryButton.addEventListener("click", advanceCodgerTutorialPrimary);
+shell.codgerTutorialSecondaryButton.addEventListener("click", skipCurrentCodgerTutorial);
 initializePauseTabs(shell, (tabName) => selectPauseTab(shell, tabName));
 shell.characterGrid.addEventListener("click", handleClassCardClick);
 shell.branchLatticeMenu.addEventListener("dragstart", handleBranchDragStart);

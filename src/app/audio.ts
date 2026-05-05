@@ -3,9 +3,9 @@ import overworldMusicUrl from "../../assets/Music/Mothertree_Chill_Overworld.mp3
 import moonfallCrashUrl from "../../assets/characters/purple_mage/spells/moonfall/sound_effects/Crashing.mp3?url";
 import moonfallPortalUrl from "../../assets/characters/purple_mage/spells/moonfall/sound_effects/Portal.mp3?url";
 import moonfallVoiceUrl from "../../assets/characters/purple_mage/spells/moonfall/voiceline/Moonfall.mp3?url";
-import mageMoonAwaitsUrl from "../../assets/characters/purple_mage/voice_lines/Moon_awaits.mp3?url";
-import moonwellVoiceUrl from "../../assets/characters/purple_mage/voice_lines/A_Moonwell.mp3?url";
-import moonwellEffectUrl from "../../assets/effects/motherload/moonwell/sound/moonwell_soundeffect.mp3?url";
+import mageMoonAwaitsUrl from "../../assets/characters/purple_mage/sounds/voice/Moon_awaits.mp3?url";
+import moonwellVoiceUrl from "../../assets/characters/purple_mage/sounds/voice/A_Moonwell.mp3?url";
+import moonwellEffectUrl from "../../assets/characters/purple_mage/sounds/motherload/moonwell_soundeffect.mp3?url";
 import warriorSwordSwishUrl from "../../assets/characters/green_warrior/sounds/sword/Sword_swish.mp3?url";
 import warriorSwordThumpUrl from "../../assets/characters/green_warrior/sounds/sword/Sword_Thump.mp3?url";
 import warriorByMothertreeUrl from "../../assets/characters/green_warrior/sounds/voice/Guy_ByMothertree.mp3?url";
@@ -33,8 +33,19 @@ import treeGoblinHeadHitUrl from "../../assets/monsters/tree_goblin/sounds/tree_
 import mossGolemRockThrowUrl from "../../assets/monsters/moss_golem_v2/sounds/moss_golem_rock_throw.mp3?url";
 import mossGolemRockImpactUrl from "../../assets/monsters/moss_golem_v2/sounds/moss_golem_rock_impact.mp3?url";
 import mossGolemRockSprayUrl from "../../assets/monsters/moss_golem_v2/sounds/moss_golem_rock_spray.mp3?url";
-import codgerMotherTrialBeginUrl from "../../assets/characters/codger/voice_lines/Mother_Trial_begin.mp3?url";
-import codgerGoUpStairsUrl from "../../assets/characters/codger/voice_lines/Go_Up_stairs.mp3?url";
+import codgerMotherTrialBeginUrl from "../../assets/characters/codger/sounds/voice/Mother_Trial_begin.mp3?url";
+import codgerGoUpStairsUrl from "../../assets/characters/codger/sounds/voice/Go_Up_stairs.mp3?url";
+import codgerTutorialTrialBeginUrl from "../../assets/characters/codger/sounds/voice/tutorial/codger_01_trial_begin.mp3?url";
+import codgerTutorialAmuletLatticeUrl from "../../assets/characters/codger/sounds/voice/tutorial/codger_02_amulet_lattice.mp3?url";
+import codgerTutorialPressOUrl from "../../assets/characters/codger/sounds/voice/tutorial/codger_03_press_o.mp3?url";
+import codgerTutorialLatticeAbilitiesUrl from "../../assets/characters/codger/sounds/voice/tutorial/codger_04_lattice_abilities.mp3?url";
+import codgerTutorialLatticeModifiersUrl from "../../assets/characters/codger/sounds/voice/tutorial/codger_05_lattice_modifiers.mp3?url";
+import codgerTutorialLatticeLoopUrl from "../../assets/characters/codger/sounds/voice/tutorial/codger_06_lattice_loop.mp3?url";
+import codgerTutorialAutoAttackUrl from "../../assets/characters/codger/sounds/voice/tutorial/codger_07_auto_attack.mp3?url";
+import codgerTutorialMeterUrl from "../../assets/characters/codger/sounds/voice/tutorial/codger_08_meter.mp3?url";
+import codgerTutorialMotherLoadUrl from "../../assets/characters/codger/sounds/voice/tutorial/codger_09_motherload_window.mp3?url";
+import codgerTutorialSkippedUrl from "../../assets/characters/codger/sounds/voice/tutorial/codger_10_tutorial_skipped.mp3?url";
+import codgerTutorialGoUpstairsUrl from "../../assets/characters/codger/sounds/voice/tutorial/codger_11_go_upstairs.mp3?url";
 import { golemAudio, shroomAudio, treeGoblinAudio } from "../game/content/enemies";
 import type { SoundEventId } from "../game/state";
 import { clamp } from "../game/math";
@@ -98,6 +109,7 @@ export type AudioControls = {
 export function createAudioManager(controls: AudioControls) {
   let titleMusic: HTMLAudioElement | null = null;
   let gameplayMusic: HTMLAudioElement | null = null;
+  let activeCodgerVoice: HTMLAudioElement | null = null;
   let audioSettings = loadAudioSettings();
 
   function saveAudioSettings() {
@@ -126,6 +138,23 @@ export function createAudioManager(controls: AudioControls) {
     const sound = new Audio(url);
     sound.volume = scaledVolume(volume, audioSettings.sfx);
     void sound.play().catch(() => undefined);
+  }
+
+  function playCodgerVoice(url: string, volume = 1) {
+    if (activeCodgerVoice) {
+      activeCodgerVoice.pause();
+      activeCodgerVoice.currentTime = 0;
+    }
+
+    const sound = new Audio(url);
+    activeCodgerVoice = sound;
+    sound.volume = scaledVolume(volume, audioSettings.sfx);
+    sound.addEventListener("ended", () => {
+      if (activeCodgerVoice === sound) activeCodgerVoice = null;
+    }, { once: true });
+    void sound.play().catch(() => {
+      if (activeCodgerVoice === sound) activeCodgerVoice = null;
+    });
   }
 
   function ensureTitleMusic() {
@@ -200,8 +229,19 @@ export function createAudioManager(controls: AudioControls) {
     if (id === "mossGolemRockThrow") playSound(mossGolemRockThrowUrl, golemAudio.rockThrowVolume);
     if (id === "mossGolemRockImpact") playSound(mossGolemRockImpactUrl, golemAudio.rockImpactVolume);
     if (id === "mossGolemRockSpray") playSound(mossGolemRockSprayUrl, golemAudio.rockSprayVolume);
-    if (id === "codgerMotherTrialBegin") playSound(codgerMotherTrialBeginUrl, codgerAudio.voiceVolume);
-    if (id === "codgerGoUpStairs") playSound(codgerGoUpStairsUrl, codgerAudio.voiceVolume);
+    if (id === "codgerTutorialTrialBegin") playCodgerVoice(codgerTutorialTrialBeginUrl, codgerAudio.voiceVolume);
+    if (id === "codgerTutorialAmuletLattice") playCodgerVoice(codgerTutorialAmuletLatticeUrl, codgerAudio.voiceVolume);
+    if (id === "codgerTutorialPressO") playCodgerVoice(codgerTutorialPressOUrl, codgerAudio.voiceVolume);
+    if (id === "codgerTutorialLatticeAbilities") playCodgerVoice(codgerTutorialLatticeAbilitiesUrl, codgerAudio.voiceVolume);
+    if (id === "codgerTutorialLatticeModifiers") playCodgerVoice(codgerTutorialLatticeModifiersUrl, codgerAudio.voiceVolume);
+    if (id === "codgerTutorialLatticeLoop") playCodgerVoice(codgerTutorialLatticeLoopUrl, codgerAudio.voiceVolume);
+    if (id === "codgerTutorialAutoAttack") playCodgerVoice(codgerTutorialAutoAttackUrl, codgerAudio.voiceVolume);
+    if (id === "codgerTutorialMeter") playCodgerVoice(codgerTutorialMeterUrl, codgerAudio.voiceVolume);
+    if (id === "codgerTutorialMotherLoad") playCodgerVoice(codgerTutorialMotherLoadUrl, codgerAudio.voiceVolume);
+    if (id === "codgerTutorialSkipped") playCodgerVoice(codgerTutorialSkippedUrl, codgerAudio.voiceVolume);
+    if (id === "codgerTutorialGoUpstairs") playCodgerVoice(codgerTutorialGoUpstairsUrl, codgerAudio.voiceVolume);
+    if (id === "codgerMotherTrialBegin") playCodgerVoice(codgerMotherTrialBeginUrl, codgerAudio.voiceVolume);
+    if (id === "codgerGoUpStairs") playCodgerVoice(codgerGoUpStairsUrl, codgerAudio.voiceVolume);
   }
 
   controls.musicVolumeInput.addEventListener("input", () => {

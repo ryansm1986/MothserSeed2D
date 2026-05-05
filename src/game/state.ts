@@ -292,6 +292,17 @@ export type SoundEventId =
   | "mossGolemRockThrow"
   | "mossGolemRockImpact"
   | "mossGolemRockSpray"
+  | "codgerTutorialTrialBegin"
+  | "codgerTutorialAmuletLattice"
+  | "codgerTutorialPressO"
+  | "codgerTutorialLatticeAbilities"
+  | "codgerTutorialLatticeModifiers"
+  | "codgerTutorialLatticeLoop"
+  | "codgerTutorialAutoAttack"
+  | "codgerTutorialMeter"
+  | "codgerTutorialMotherLoad"
+  | "codgerTutorialSkipped"
+  | "codgerTutorialGoUpstairs"
   | "codgerMotherTrialBegin"
   | "codgerGoUpStairs";
 
@@ -321,6 +332,27 @@ export type IntroRoomState = {
     animTimer: number;
     animFrame: number;
   };
+  tutorial: CodgerTutorialState;
+};
+
+export type CodgerTutorialStep =
+  | "waiting"
+  | "equipAmulet"
+  | "amuletEquippedChoice"
+  | "openLattice"
+  | "latticeTourAbilities"
+  | "latticeTourModifiers"
+  | "latticeTourLoop"
+  | "autoAttackExplain"
+  | "bloomMeterExplain"
+  | "motherLoadExplain"
+  | "readyForStairs";
+
+export type CodgerTutorialCompletionReason = "completed" | "skipped";
+
+export type CodgerTutorialState = {
+  step: CodgerTutorialStep;
+  completionReason: CodgerTutorialCompletionReason | null;
 };
 
 export function createInitialGameState(selectedClassId: ClassId = "warrior"): GameState {
@@ -585,6 +617,10 @@ export function createIntroRoomState(): IntroRoomState {
       animTimer: 0,
       animFrame: 0,
     },
+    tutorial: {
+      step: "waiting",
+      completionReason: null,
+    },
   };
 }
 
@@ -731,7 +767,7 @@ export function createFrameGear(classId: ClassId, rarity: GearDrop["rarity"]) {
     {
       id: "mod:sap-fed",
       name: "Sap Fed",
-      detail: "Preview: slightly improves meter economy.",
+      detail: "Preview: slightly improves Bloom Meter economy.",
       glyph: "SF",
       tone: "common" as const,
     },

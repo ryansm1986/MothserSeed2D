@@ -80,7 +80,7 @@ function slotPositionVars(slot: number) {
 
 function renderGearPreview(gear: GearDrop, iconLabel: string, title: string) {
   const specials = gear.frame.weaponSpecials.length > 0
-    ? gear.frame.weaponSpecials.map((special) => `<li><strong>${escapeHtml(special.name)}</strong><span>${special.cost} meter, ${special.cooldown}s cooldown</span></li>`).join("")
+    ? gear.frame.weaponSpecials.map((special) => `<li><strong>${escapeHtml(special.name)}</strong><span>${special.cost} Bloom Meter, ${special.cooldown}s cooldown</span></li>`).join("")
     : `<li><strong>Class defaults</strong><span>Uses the character's base weapon specials.</span></li>`;
   const abilities = gear.frame.latticeAbilityOptions.length > 0 ? gear.frame.latticeAbilityOptions.map((ability) => `
     <li>

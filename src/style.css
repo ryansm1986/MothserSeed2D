@@ -4346,3 +4346,93 @@ body .game-shell * {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.codger-tutorial {
+  position: fixed;
+  left: 50%;
+  bottom: clamp(92px, 14vh, 156px);
+  width: min(520px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  z-index: 130;
+  pointer-events: none;
+}
+
+.codger-tutorial-frame {
+  border: 1px solid rgba(229, 198, 122, 0.48);
+  border-radius: 8px;
+  padding: 16px 18px;
+  color: var(--ui-ink);
+  background:
+    linear-gradient(180deg, rgba(38, 28, 18, 0.96), rgba(14, 18, 14, 0.96));
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42);
+  pointer-events: auto;
+}
+
+.codger-tutorial-kicker,
+.codger-tutorial-hint {
+  margin: 0;
+  color: var(--ui-gold);
+  font-family: "Lucida Console", Monaco, Consolas, monospace;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.codger-tutorial h2 {
+  margin: 4px 0 8px;
+  font-family: Cinzel, Georgia, serif;
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.codger-tutorial p {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.codger-tutorial .codger-tutorial-hint {
+  margin-top: 10px;
+}
+
+.codger-tutorial-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.codger-tutorial-actions .menu-button {
+  min-width: 138px;
+}
+
+.codger-tutorial-highlight {
+  position: relative;
+  outline: 2px solid rgba(244, 214, 128, 0.95);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 5px rgba(244, 214, 128, 0.16), 0 0 24px rgba(244, 214, 128, 0.32);
+}
+
+.branch-lattice-menu .codger-tutorial-highlight {
+  z-index: 8;
+}
+
+@media (max-width: 760px) {
+  .codger-tutorial {
+    bottom: 118px;
+    width: min(460px, calc(100vw - 20px));
+  }
+
+  .codger-tutorial-frame {
+    padding: 12px 14px;
+  }
+
+  .codger-tutorial h2 {
+    font-size: 18px;
+  }
+
+  .codger-tutorial p {
+    font-size: 13px;
+  }
+}

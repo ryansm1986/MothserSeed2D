@@ -16,6 +16,14 @@ import { distance } from "../src/game/math";
 import { createInputState } from "../src/game/input-actions";
 import { updateSimulation } from "../src/game/simulation";
 import {
+  advanceCodgerLatticeTutorial,
+  canUseIntroStairs,
+  continueCodgerTutorial,
+  interactWithCodger,
+  maybeAdvanceCodgerAmuletEquipped,
+  skipCodgerTutorial,
+} from "../src/game/world/intro-room";
+import {
   activeLatticeSequence,
   activeWeaponSpecials,
   applySelectedClass,
@@ -45,6 +53,42 @@ assert(
   branchLatticeFrame(state).latticeAbilityOptions.some((option) => option.kind === "front_flip_slash" && option.tags?.includes("Finisher")),
   "warrior codger amulet should grant Panache Slash as a Finisher",
 );
+
+const tutorialState = createInitialGameState("warrior");
+tutorialState.player.x = tutorialState.intro.codger.x;
+tutorialState.player.y = tutorialState.intro.codger.y;
+const codgerGiftEvents = interactWithCodger(tutorialState);
+assert(tutorialState.intro.tutorial.step === "equipAmulet", "talking to Codger should start the amulet tutorial");
+assert(tutorialState.combat.droppedGear?.slot === "amulet", "Codger should offer the starter amulet as loot");
+assert(!canUseIntroStairs(tutorialState), "intro stairs should stay gated before tutorial completion");
+assert(codgerGiftEvents.some((event) => event.kind === "sound" && event.id === "codgerTutorialTrialBegin"), "Codger tutorial should emit the first voice hook");
+equipDropToSlot(tutorialState, "amulet");
+maybeAdvanceCodgerAmuletEquipped(tutorialState);
+assert(tutorialState.intro.tutorial.step === "amuletEquippedChoice", "equipping the amulet should reveal tutorial continue or skip");
+skipCodgerTutorial(tutorialState);
+assert(tutorialState.intro.tutorial.completionReason === "skipped", "skip should persist a skipped tutorial completion reason");
+assert(canUseIntroStairs(tutorialState), "skipping after the amulet should unlock the stairs");
+
+const guidedTutorialState = createInitialGameState("warrior");
+guidedTutorialState.player.x = guidedTutorialState.intro.codger.x;
+guidedTutorialState.player.y = guidedTutorialState.intro.codger.y;
+interactWithCodger(guidedTutorialState);
+equipDropToSlot(guidedTutorialState, "amulet");
+maybeAdvanceCodgerAmuletEquipped(guidedTutorialState);
+continueCodgerTutorial(guidedTutorialState);
+assert(guidedTutorialState.intro.tutorial.step === "openLattice", "continuing should ask the player to open the Branch Lattice");
+advanceCodgerLatticeTutorial(guidedTutorialState);
+advanceCodgerLatticeTutorial(guidedTutorialState);
+advanceCodgerLatticeTutorial(guidedTutorialState);
+advanceCodgerLatticeTutorial(guidedTutorialState);
+assert(guidedTutorialState.intro.tutorial.step === "autoAttackExplain", "lattice tour should end on the auto attack explanation");
+continueCodgerTutorial(guidedTutorialState);
+assert(guidedTutorialState.intro.tutorial.step === "bloomMeterExplain", "auto attack explanation should advance to Bloom Meter");
+continueCodgerTutorial(guidedTutorialState);
+assert(guidedTutorialState.intro.tutorial.step === "motherLoadExplain", "Bloom Meter explanation should advance to Mother Load");
+continueCodgerTutorial(guidedTutorialState);
+assert(guidedTutorialState.intro.tutorial.completionReason === "completed", "guided tutorial should persist completed tutorial state");
+assert(canUseIntroStairs(guidedTutorialState), "completing the guided tutorial should unlock the stairs");
 
 assert(applySelectedClass(state, "mage"), "implemented mage class should apply");
 assert(state.player.maxHealth === 95, "mage health should be copied into player state");

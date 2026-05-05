@@ -27,6 +27,12 @@ export type AppShell = {
   continueButton: HTMLButtonElement;
   loadingScreen: HTMLElement;
   saveToast: HTMLElement;
+  codgerTutorial: HTMLElement;
+  codgerTutorialTitle: HTMLElement;
+  codgerTutorialCopy: HTMLElement;
+  codgerTutorialHint: HTMLElement;
+  codgerTutorialPrimaryButton: HTMLButtonElement;
+  codgerTutorialSecondaryButton: HTMLButtonElement;
   hud: HTMLDivElement;
   playerPanel: HTMLDivElement;
   targetPanel: HTMLDivElement;
@@ -124,6 +130,18 @@ export function createAppShell(): AppShell {
       </div>
     </section>
     <div class="save-toast is-hidden" role="status" aria-live="polite">Saving...</div>
+    <section class="codger-tutorial is-hidden" aria-live="polite" aria-label="Codger tutorial">
+      <div class="codger-tutorial-frame">
+        <p class="codger-tutorial-kicker">Codger</p>
+        <h2 id="codger-tutorial-title">Mother Tree Trial</h2>
+        <p id="codger-tutorial-copy"></p>
+        <p class="codger-tutorial-hint" id="codger-tutorial-hint"></p>
+        <div class="codger-tutorial-actions">
+          <button class="menu-button codger-tutorial-primary" type="button">Continue</button>
+          <button class="menu-button codger-tutorial-secondary" type="button">Skip Tutorial</button>
+        </div>
+      </div>
+    </section>
     <div class="hud is-hidden">
       <div class="hud-top">
         <section class="hud-panel vitals-panel" id="player-panel"></section>
@@ -311,6 +329,12 @@ export function createAppShell(): AppShell {
     continueButton: document.querySelector<HTMLButtonElement>(".continue-button")!,
     loadingScreen: document.querySelector<HTMLElement>(".loading-screen")!,
     saveToast: document.querySelector<HTMLElement>(".save-toast")!,
+    codgerTutorial: document.querySelector<HTMLElement>(".codger-tutorial")!,
+    codgerTutorialTitle: document.querySelector<HTMLElement>("#codger-tutorial-title")!,
+    codgerTutorialCopy: document.querySelector<HTMLElement>("#codger-tutorial-copy")!,
+    codgerTutorialHint: document.querySelector<HTMLElement>("#codger-tutorial-hint")!,
+    codgerTutorialPrimaryButton: document.querySelector<HTMLButtonElement>(".codger-tutorial-primary")!,
+    codgerTutorialSecondaryButton: document.querySelector<HTMLButtonElement>(".codger-tutorial-secondary")!,
     hud: document.querySelector<HTMLDivElement>(".hud")!,
     playerPanel: document.querySelector<HTMLDivElement>("#player-panel")!,
     targetPanel: document.querySelector<HTMLDivElement>("#target-panel")!,

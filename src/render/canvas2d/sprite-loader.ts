@@ -59,7 +59,7 @@ const spinningHeadFrameUrls = import.meta.glob("../../../assets/monsters/tree_go
 }) as Record<string, string>;
 
 const motherslashWaveFrameUrls = import.meta.glob(
-  "../../../assets/characters/green_warrior/special/special_effects/hollow_outer_pulse_padded_frames/circle_special_effect_hollow_outer_pulse_padded_[0-9][0-9].png",
+  "../../../assets/characters/green_warrior/special_effects/motherslash_pulse/frames/circle_special_effect_hollow_outer_pulse_padded_[0-9][0-9].png",
   {
     eager: true,
     import: "default",
@@ -68,7 +68,7 @@ const motherslashWaveFrameUrls = import.meta.glob(
 ) as Record<string, string>;
 
 const verdantExplosionFrameUrls = import.meta.glob(
-  "../../../assets/effects/motherload/verdant_explosion/frames/verdant_explosion_[0-9][0-9].png",
+  "../../../assets/characters/green_warrior/special_effects/verdant_explosion/frames/verdant_explosion_[0-9][0-9].png",
   {
     eager: true,
     import: "default",
@@ -77,7 +77,7 @@ const verdantExplosionFrameUrls = import.meta.glob(
 ) as Record<string, string>;
 
 const moonwellBeamFrameUrls = import.meta.glob(
-  "../../../assets/effects/motherload/moonwell/beam/frames/moonwell_beam_[0-9][0-9].png",
+  "../../../assets/characters/purple_mage/special_effects/moonwell/beam/frames/moonwell_beam_[0-9][0-9].png",
   {
     eager: true,
     import: "default",
@@ -86,7 +86,7 @@ const moonwellBeamFrameUrls = import.meta.glob(
 ) as Record<string, string>;
 
 const moonBurstFrameUrls = import.meta.glob(
-  "../../../assets/characters/purple_mage/spin_cast/special_effects/moon_burst/moon_burst-*.png",
+  "../../../assets/characters/purple_mage/special_effects/moon_burst/moon_burst-*.png",
   {
     eager: true,
     import: "default",

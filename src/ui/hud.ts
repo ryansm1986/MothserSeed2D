@@ -18,7 +18,7 @@ function escapeHtml(value: string) {
 
 function specialDetail(ability: SpecialAbility) {
   if (ability.id === "motherslash") {
-    return "Send a heavy Mother Slash wave through your target. During Mother Load, it releases a bonus wave and refunds meter.";
+    return "Send a heavy Mother Slash wave through your target. During Mother Load, it releases a bonus wave and refunds Bloom Meter.";
   }
 
   return `Use ${ability.name} against enemies within ${ability.range} range.`;
@@ -34,7 +34,7 @@ export function renderHud(state: GameState): HudViewModel {
     <div class="bar"><div class="fill health" style="--value:${healthValue}"></div></div>
     <div class="label-row"><span>Stamina</span><span>${Math.floor(state.player.stamina)}</span></div>
     <div class="bar"><div class="fill stamina" style="--value:${staminaValue}"></div></div>
-    <div class="label-row"><span>Meter</span><span>${Math.floor(state.player.meter)}</span></div>
+    <div class="label-row"><span>Bloom Meter</span><span>${Math.floor(state.player.meter)}</span></div>
     <div class="bar"><div class="fill meter" style="--value:${meterValue}"></div></div>
   `;
 
@@ -82,7 +82,7 @@ export function renderHud(state: GameState): HudViewModel {
       const isCoolingDown = cooldown > 0;
       const cooldownRatio = ability.cooldown > 0 ? Math.min(1, Math.max(0, cooldown / ability.cooldown)) : 0;
       const ready = cooldown <= 0 && state.player.meter >= ability.cost;
-      const status = cooldown > 0 ? `${cooldown.toFixed(1)}s` : `${ability.cost} meter`;
+      const status = cooldown > 0 ? `${cooldown.toFixed(1)}s` : `${ability.cost} Bloom Meter`;
       const iconUrl = specialIconUrl(ability.id);
       const cooldownStyle = isCoolingDown
         ? ` style="--cooldown-ratio:${cooldownRatio.toFixed(3)}; --cooldown-turn:${cooldownRatio.toFixed(3)}turn;"`

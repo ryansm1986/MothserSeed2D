@@ -6,8 +6,8 @@ from pathlib import Path
 from PIL import Image
 
 
-ROOT = Path(__file__).resolve().parents[5]
-ASSET_DIR = ROOT / "assets" / "effects" / "motherload" / "moonwell"
+ROOT = Path(__file__).resolve().parents[6]
+ASSET_DIR = ROOT / "assets" / "characters" / "purple_mage" / "special_effects" / "moonwell"
 FRAME_SIZE = 768
 FRAME_COUNT = 8
 ANIMATIONS = {

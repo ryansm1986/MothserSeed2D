@@ -40,7 +40,7 @@ const gearSlotAbilities: Record<GearSlot, Record<GearDrop["rarity"], string>> = 
   weapon: {
     Common: "Every third auto-attack deals +5 damage.",
     Uncommon: "Every third auto-attack applies Bleed.",
-    Rare: "Every third auto-attack applies Bleed and grants +8 meter.",
+    Rare: "Every third auto-attack applies Bleed and grants +8 Bloom Meter.",
   },
   helmet: {
     Common: "Adds a small targeting and focus roll.",

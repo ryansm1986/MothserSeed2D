@@ -162,7 +162,9 @@ function restoreSavedGame(saved: SavedGameData): GameState {
 
   if (state.combat.roomIndex > 0) {
     spawnRoomEnemy(state);
-  } else if (state.intro.codger.phase === "giftOffered") {
+  } else if (state.intro.tutorial.step === "equipAmulet" && state.combat.equippedItems.amulet?.frame.latticeAbilityOptions.some((option) => option.tags?.includes("Finisher"))) {
+    state.intro.tutorial.step = "amuletEquippedChoice";
+  } else if (state.intro.codger.phase === "giftOffered" && state.intro.tutorial.step === "equipAmulet") {
     state.combat.droppedGear = createStartingAmulet(state.selectedClassId);
     state.combat.droppedGearSourceLabel = "Codger's Gift";
   }
@@ -261,7 +263,24 @@ function parseIntroRoomState(value: unknown): IntroRoomState | null {
       animTimer,
       animFrame,
     },
+    tutorial: parseCodgerTutorialState(value.tutorial, codger.phase),
   };
+}
+
+function parseCodgerTutorialState(value: unknown, codgerPhase: IntroRoomState["codger"]["phase"]): IntroRoomState["tutorial"] {
+  if (!isRecord(value)) {
+    return codgerPhase === "readyForStairs"
+      ? { step: "readyForStairs", completionReason: "completed" }
+      : { step: codgerPhase === "giftOffered" ? "equipAmulet" : "waiting", completionReason: null };
+  }
+
+  const step = isCodgerTutorialStep(value.step) ? value.step : codgerPhase === "readyForStairs" ? "readyForStairs" : "waiting";
+  const completionReason = isCodgerTutorialCompletionReason(value.completionReason)
+    ? value.completionReason
+    : step === "readyForStairs"
+      ? "completed"
+      : null;
+  return { step, completionReason };
 }
 
 function parseInventoryItems(value: unknown, classId: ClassId): InventoryBagItem[] | null {
@@ -360,6 +379,26 @@ function isClassId(value: unknown): value is ClassId {
 
 function isCodgerPhase(value: unknown): value is IntroRoomState["codger"]["phase"] {
   return value === "waiting" || value === "giftOffered" || value === "readyForStairs";
+}
+
+function isCodgerTutorialStep(value: unknown): value is IntroRoomState["tutorial"]["step"] {
+  return (
+    value === "waiting" ||
+    value === "equipAmulet" ||
+    value === "amuletEquippedChoice" ||
+    value === "openLattice" ||
+    value === "latticeTourAbilities" ||
+    value === "latticeTourModifiers" ||
+    value === "latticeTourLoop" ||
+    value === "autoAttackExplain" ||
+    value === "bloomMeterExplain" ||
+    value === "motherLoadExplain" ||
+    value === "readyForStairs"
+  );
+}
+
+function isCodgerTutorialCompletionReason(value: unknown): value is IntroRoomState["tutorial"]["completionReason"] {
+  return value === "completed" || value === "skipped";
 }
 
 function isGearSlot(value: unknown): value is GearDrop["slot"] {

@@ -79,7 +79,7 @@ function renderGearPreview(gear: GearDrop, iconLabel: string) {
     ? gear.frame.weaponSpecials.map((special) => `
       <li>
         <strong>${escapeHtml(special.name)}</strong>
-        <span>${special.cost} meter, ${special.cooldown}s cooldown</span>
+        <span>${special.cost} Bloom Meter, ${special.cooldown}s cooldown</span>
       </li>
     `).join("")
     : `<li><strong>None</strong><span>No weapon special rolls on this item.</span></li>`;

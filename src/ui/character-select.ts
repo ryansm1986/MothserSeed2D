@@ -47,11 +47,11 @@ export function renderCharacterSelect(selectedClassId: ClassId): CharacterSelect
       <div><span>Weapon</span><strong>${currentClass.weapon}</strong></div>
       <div><span>Health</span><strong>${currentClass.stats.health}</strong></div>
       <div><span>Stamina</span><strong>${currentClass.stats.stamina}</strong></div>
-      <div><span>Meter</span><strong>${currentClass.stats.meter}</strong></div>
+      <div><span>Bloom Meter</span><strong>${currentClass.stats.meter}</strong></div>
     </div>
     <div class="detail-abilities">
       ${currentClass.abilities
-        .map((ability) => `<div><kbd>${ability.key}</kbd><span>${ability.name}</span><em>${ability.cost} meter</em></div>`)
+        .map((ability) => `<div><kbd>${ability.key}</kbd><span>${ability.name}</span><em>${ability.cost} Bloom Meter</em></div>`)
         .join("")}
     </div>
     <div class="detail-note">

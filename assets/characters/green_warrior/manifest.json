@@ -68,7 +68,7 @@
     }
   },
   "effects": {
-    "motherslashPulse": "special/special_effects/hollow_outer_pulse_padded_frames/circle_special_effect_hollow_outer_pulse_padded_[0-9][0-9].png"
+    "motherslashPulse": "special_effects/motherslash_pulse/frames/circle_special_effect_hollow_outer_pulse_padded_[0-9][0-9].png"
   },
   "supportingAssets": {
     "base": "base/base.png",
