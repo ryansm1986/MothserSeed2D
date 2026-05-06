@@ -33,6 +33,7 @@ import {
   branchLatticeFrame,
   branchLatticeAbilitySlotCount,
   branchLatticeModifierSlotCount,
+  createFrameGear,
   createInitialGameState,
   createStartingAmulet,
   type GameEvent,
@@ -59,12 +60,35 @@ assert(
 grantFullStarterGear(state);
 assert(state.combat.equippedItems.helmet, "debug starter gear should equip a helmet");
 assert(state.combat.equippedItems.ringOne && state.combat.equippedItems.ringTwo, "debug starter gear should equip both rings");
-assert(state.combat.equippedItems.amulet?.frame.latticeAbilityOptions.some((option) => option.tags?.includes("Finisher")), "debug starter gear should include starter amulet finisher");
+assert(state.combat.equippedItems.amulet?.frame.weaponSpecials.some((special) => special.id === "motherspin"), "debug starter gear amulet should grant Motherspin as a special");
+assert(activeWeaponSpecials(state).some((special) => special.id === "motherspin"), "active specials should include specials granted by non-weapon gear");
 const debugOptions = debugEncounterOptions();
 assert(debugOptions.length >= 5, "debug menu should expose authored encounters");
 teleportToDebugEncounter(state, debugOptions[2].encounterIndex);
 assert(state.combat.roomIndex === debugOptions[2].roomIndex, "debug teleport should set the target room");
 assert(state.enemy.visible && state.combat.targetLocked, "debug teleport should spawn and lock the encounter");
+debugOptions.forEach((option) => {
+  const debugDeathState = createInitialGameState("warrior");
+  grantFullStarterGear(debugDeathState);
+  teleportToDebugEncounter(debugDeathState, option.encounterIndex);
+  defeatPlayer(debugDeathState, []);
+  for (let tick = 0; tick < 260; tick += 1) {
+    updateSimulation(debugDeathState, createInputState(), 0.016);
+  }
+  assert(debugDeathState.player.lifeState === "alive", `debug teleport room ${option.roomIndex} should recover after player death`);
+  assert(debugDeathState.combat.roomIndex === option.roomIndex, `debug teleport room ${option.roomIndex} should not change rooms while dead`);
+});
+const legacyDebugState = createInitialGameState("warrior");
+const legacyCombat = legacyDebugState.combat as Partial<typeof legacyDebugState.combat>;
+delete legacyCombat.briarheartSkewers;
+delete legacyCombat.briarheartSeeds;
+delete legacyCombat.woundclockBolts;
+delete legacyCombat.woundclockRifts;
+teleportToDebugEncounter(legacyDebugState, debugOptions[debugOptions.length - 1].encounterIndex);
+defeatPlayer(legacyDebugState, []);
+updateSimulation(legacyDebugState, createInputState(), 0.016);
+assert(Array.isArray(legacyDebugState.combat.briarheartSkewers), "debug teleport should hydrate missing Briarheart arrays");
+assert(Array.isArray(legacyDebugState.combat.woundclockBolts), "debug teleport should hydrate missing Woundclock arrays");
 
 const tutorialState = createInitialGameState("warrior");
 tutorialState.player.x = tutorialState.intro.codger.x;
@@ -490,7 +514,8 @@ const thornwall = equippedBranchFrame.latticeAbilityOptions.find((option) => opt
 const haste = equippedBranchFrame.latticeAbilityOptions.find((option) => option.kind === "haste");
 const combo = equippedBranchFrame.latticeAbilityOptions.find((option) => option.kind === "combo_attack");
 const fire = equippedBranchFrame.modifierOptions.find((option) => option.id === "mod:fire");
-assert(basic && rootbreaker && thornwall && haste && combo && fire, "equipped armour should expose basic, Warrior auto branches, haste, combo, and fire options");
+assert(basic && rootbreaker && thornwall && haste && combo && fire, "equipped Warrior armour should expose basic, gear auto branches, haste, combo, and fire options");
+assert(rootbreaker.source === "gear" && thornwall.source === "gear", "Rootbreaker and Thornwall should be inherited from gear, not class defaults");
 assert(
   !latticeState.combat.branchLattice.abilitySlotIds.includes(rootbreaker.id)
     && !latticeState.combat.branchLattice.abilitySlotIds.includes(thornwall.id),
@@ -523,12 +548,32 @@ assert(activeLatticeSequence(latticeState).filter(Boolean).length === 3, "active
 
 const warriorBranchState = createInitialGameState("warrior");
 const warriorBranchFrame = branchLatticeFrame(warriorBranchState);
-const warriorRootbreaker = warriorBranchFrame.latticeAbilityOptions.find((option) => option.kind === "rootbreaker_cleave");
-const warriorThornwall = warriorBranchFrame.latticeAbilityOptions.find((option) => option.kind === "thornwall_counter");
-assert(warriorRootbreaker && warriorThornwall, "warrior should expose Rootbreaker and Thornwall as Branch Lattice auto abilities");
+assert(
+  !warriorBranchFrame.latticeAbilityOptions.some((option) => option.kind === "rootbreaker_cleave" || option.kind === "thornwall_counter"),
+  "Rootbreaker and Thornwall should not appear in the default Warrior lattice",
+);
 assert(
   activeWeaponSpecials(warriorBranchState).every((special) => special.id !== "rootbreaker-cleave" && special.id !== "thornwall-counter"),
   "Rootbreaker and Thornwall should not be Bloom specials",
+);
+const warriorBranchGearFrame = createFrameGear("warrior", "Common");
+warriorBranchGearFrame.weaponSpecials = [];
+warriorBranchGearFrame.modifierOptions = [];
+warriorBranchGearFrame.latticeAbilityOptions = warriorBranchGearFrame.latticeAbilityOptions.filter((option) => option.source !== "class");
+warriorBranchState.combat.equippedItems.bodyArmour = {
+  name: "Rootbreaker Test Harness",
+  slot: "bodyArmour",
+  rarity: "Common",
+  power: 1,
+  ability: "Grants Warrior gear auto branches.",
+  frame: warriorBranchGearFrame,
+};
+const warriorGearBranchFrame = branchLatticeFrame(warriorBranchState);
+const warriorRootbreaker = warriorGearBranchFrame.latticeAbilityOptions.find((option) => option.kind === "rootbreaker_cleave");
+const warriorThornwall = warriorGearBranchFrame.latticeAbilityOptions.find((option) => option.kind === "thornwall_counter");
+assert(
+  warriorRootbreaker?.source === "gear" && warriorThornwall?.source === "gear",
+  "Warrior gear should expose Rootbreaker and Thornwall as gear-granted auto abilities",
 );
 warriorBranchState.combat.branchLattice.abilitySlotIds = [warriorRootbreaker.id, warriorThornwall.id, null, null, null];
 warriorBranchState.player.lifeState = "alive";
@@ -543,6 +588,36 @@ updateAutoAttack(warriorBranchState, 0.016, warriorBranchEvents);
 assert(warriorBranchState.combat.rootbreakerShockwaves.length === 1, "Rootbreaker Cleave should execute from the auto loop");
 updateAutoAttack(warriorBranchState, 2, warriorBranchEvents);
 assert(warriorBranchState.combat.thornwallCounters.length === 1, "Thornwall Counter should execute from the auto loop");
+
+const legacySpecialState = createInitialGameState("warrior");
+legacySpecialState.combat.equippedGear.frame.weaponSpecials = [
+  { key: "1", id: "motherload-breaker", name: "Motherload Breaker", cost: 55, cooldown: 9.5, range: 190 },
+];
+assert(
+  activeWeaponSpecials(legacySpecialState)[0].tags?.includes("MotherLoad"),
+  "legacy weapon specials should hydrate MotherLoad metadata from class defaults",
+);
+
+const motherspinState = createInitialGameState("warrior");
+grantFullStarterGear(motherspinState);
+motherspinState.player.lifeState = "alive";
+motherspinState.player.meter = motherspinState.player.maxMeter;
+motherspinState.enemy.state = "idle";
+motherspinState.enemy.visible = true;
+motherspinState.combat.targetLocked = true;
+motherspinState.enemy.health = motherspinState.enemy.maxHealth;
+motherspinState.enemy.x = motherspinState.player.x + 80;
+motherspinState.enemy.y = motherspinState.player.y;
+const motherspinIndex = activeWeaponSpecials(motherspinState).findIndex((special) => special.id === "motherspin");
+assert(motherspinIndex >= 0, "debug starter amulet should add Motherspin to active specials");
+const motherspinEvents = castSpecial(motherspinState, motherspinIndex);
+assert(motherspinState.combat.motherslashWaves.length === 3, "Motherspin should spawn the original spin wave effect");
+assert(motherspinState.player.specialAnim === null, "Motherspin should use the default attack2 special animation from green_warrior special frames");
+assert(motherspinState.combat.motherLoadWindow.isActive, "Motherspin should prime Mother Load as a tagged damaging special");
+assert(
+  motherspinEvents.some((event) => event.kind === "log" && event.message === "Motherspin"),
+  "Motherspin should emit a readable log event",
+);
 
 const motherLoadState = createInitialGameState("warrior");
 motherLoadState.combat.equippedItems.amulet = createStartingAmulet("warrior");
@@ -562,19 +637,68 @@ motherLoadState.enemy.y = motherLoadState.player.y;
 const verdantGuillotineStart = { x: motherLoadState.player.x, y: motherLoadState.player.y };
 const motherLoadEvents: GameEvent[] = [];
 updateAutoAttack(motherLoadState, 0.016, motherLoadEvents);
-assert(motherLoadState.combat.motherLoadWindow.isActive, "Verdant Guillotine should open a Mother Load window");
+assert(!motherLoadState.combat.motherLoadWindow.isActive, "Verdant Guillotine should not open a Mother Load window");
 assert(
   motherLoadState.player.x === verdantGuillotineStart.x && motherLoadState.player.y === verdantGuillotineStart.y,
   "Verdant Guillotine should not teleport the player to the target",
 );
-assert(motherLoadEvents.some((event) => event.kind === "log" && event.message === "Verdant Guillotine Finisher"), "Finisher should log the Mother Load window");
+assert(!motherLoadEvents.some((event) => event.kind === "log" && event.message.includes("Mother Load")), "Finisher should not log a Mother Load window");
+const firstMotherLoadEvents = castSpecial(motherLoadState, 0);
+assert(motherLoadState.combat.motherLoadWindow.isActive, "first MotherLoad-tagged special should prime Mother Load");
+assert(motherLoadState.combat.motherloadBreakers[0]?.empowered === false, "first Motherload Breaker should not be empowered");
+assert(
+  firstMotherLoadEvents.some((event) => event.kind === "log" && event.message === "Motherload Breaker Mother Load"),
+  "first MotherLoad-tagged special should log the primed window",
+);
+motherLoadState.combat.cooldowns["motherload-breaker"] = 0;
+motherLoadState.player.meter = motherLoadState.player.maxMeter;
 const specialMotherLoadEvents = castSpecial(motherLoadState, 0);
-assert(!motherLoadState.combat.motherLoadWindow.isActive, "using a special should consume the Mother Load window");
-assert(motherLoadState.combat.motherloadBreakers[0]?.empowered, "Mother Load should empower Motherload Breaker");
-assert(motherLoadState.combat.motherloadBreakers[0]?.damage > 50, "Mother Load should add damage to Motherload Breaker");
+assert(motherLoadState.combat.motherLoadWindow.isActive, "empowered MotherLoad-tagged special should prime the next window");
+assert(motherLoadState.combat.motherLoadWindow.sourceAbilityName === "Motherload Breaker", "continued Mother Load chain should remember the source special");
+assert(motherLoadState.combat.motherloadBreakers.some((breaker) => breaker.empowered), "Mother Load should empower Motherload Breaker");
+assert(motherLoadState.combat.motherloadBreakers.some((breaker) => breaker.empowered && breaker.damage > 50), "Mother Load should add damage to Motherload Breaker");
 assert(
   specialMotherLoadEvents.some((event) => event.kind === "log" && event.message === "Mother Load triggered"),
   "Mother Load special consumption should emit a log event",
+);
+
+const clericMotherLoadState = createInitialGameState("cleric");
+clericMotherLoadState.player.lifeState = "alive";
+clericMotherLoadState.player.meter = clericMotherLoadState.player.maxMeter;
+clericMotherLoadState.enemy.state = "idle";
+clericMotherLoadState.enemy.visible = true;
+clericMotherLoadState.enemy.health = clericMotherLoadState.enemy.maxHealth;
+clericMotherLoadState.enemy.x = clericMotherLoadState.player.x + 80;
+clericMotherLoadState.enemy.y = clericMotherLoadState.player.y;
+const clericRadiantEvents = castSpecial(clericMotherLoadState, 0);
+assert(clericMotherLoadState.combat.motherLoadWindow.isActive, "Radiant Brand should prime Mother Load");
+assert(
+  clericRadiantEvents.some((event) => event.kind === "log" && event.message === "Radiant Brand Mother Load"),
+  "MotherLoad-tagged cleric special should log the primed window",
+);
+const clericWardEvents = castSpecial(clericMotherLoadState, 1);
+assert(!clericMotherLoadState.combat.motherLoadWindow.isActive, "Ward Pulse should clear Mother Load without triggering it");
+assert(
+  !clericWardEvents.some((event) => event.kind === "log" && event.message === "Mother Load triggered"),
+  "untagged Ward Pulse should not trigger Mother Load",
+);
+clericMotherLoadState.player.meter = clericMotherLoadState.player.maxMeter;
+const unprimedJudgmentEvents = castSpecial(clericMotherLoadState, 2);
+assert(clericMotherLoadState.combat.motherLoadWindow.isActive, "Judgment should prime Mother Load when no window is active");
+assert(
+  !unprimedJudgmentEvents.some((event) => event.kind === "log" && event.message === "Mother Load triggered"),
+  "Judgment should not trigger Mother Load without a previous tagged special",
+);
+clericMotherLoadState.combat.cooldowns["radiant-brand"] = 0;
+clericMotherLoadState.player.meter = clericMotherLoadState.player.maxMeter;
+castSpecial(clericMotherLoadState, 0);
+clericMotherLoadState.combat.cooldowns.judgment = 0;
+clericMotherLoadState.player.meter = clericMotherLoadState.player.maxMeter;
+const primedJudgmentEvents = castSpecial(clericMotherLoadState, 2);
+assert(clericMotherLoadState.combat.motherLoadWindow.isActive, "empowered Judgment should prime the next Mother Load window");
+assert(
+  primedJudgmentEvents.some((event) => event.kind === "log" && event.message === "Mother Load triggered"),
+  "Judgment should trigger Mother Load when preceded by a tagged special",
 );
 
 const ringState = createInitialGameState("warrior");

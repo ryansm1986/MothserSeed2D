@@ -12,7 +12,7 @@ import {
   inventoryRowCount,
   logEvent,
 } from "../state";
-import type { ClassId, GearDrop, GearEquipSlot, GearSlot } from "../types";
+import type { ClassId, GearDrop, GearEquipSlot, GearSlot, SpecialAbility } from "../types";
 
 const gearSlots: GearSlot[] = ["weapon", "helmet", "bodyArmour", "gloves", "ring", "amulet", "pants", "boots"];
 
@@ -143,7 +143,7 @@ export function generateGear(classId: ClassId = "warrior"): GearDrop {
 
 function createStarterDebugGear(classId: ClassId, slot: GearSlot, label = gearDisplaySlot(slot)): GearDrop {
   if (slot === "weapon") return createStartingWeapon(classId);
-  if (slot === "amulet") return createStartingAmulet(classId);
+  if (slot === "amulet") return createDebugStarterAmulet(classId);
 
   const frame = createFrameGear(classId, "Common");
   frame.weaponSpecials = [];
@@ -159,6 +159,33 @@ function createStarterDebugGear(classId: ClassId, slot: GearSlot, label = gearDi
   };
 }
 
+function createDebugStarterAmulet(classId: ClassId): GearDrop {
+  if (classId !== "warrior") return createStartingAmulet(classId);
+
+  const motherspin: SpecialAbility = {
+    key: "2",
+    id: "motherspin",
+    name: "Motherspin",
+    cost: 45,
+    cooldown: 7.5,
+    range: 220,
+    tags: ["MotherLoad"],
+  };
+
+  return {
+    name: "Warrior Debug Amulet",
+    slot: "amulet",
+    rarity: "Common",
+    power: 1,
+    ability: "Grants Motherspin, the original Bloom Special spin from the green warrior.",
+    frame: {
+      weaponSpecials: [motherspin],
+      latticeAbilityOptions: [],
+      modifierOptions: [],
+    },
+  };
+}
+
 export function grantFullStarterGear(state: GameState): GameEvent[] {
   if (state.player.lifeState !== "alive") return [];
 
@@ -170,7 +197,7 @@ export function grantFullStarterGear(state: GameState): GameEvent[] {
     gloves: createStarterDebugGear(state.selectedClassId, "gloves"),
     ringOne: createStarterDebugGear(state.selectedClassId, "ring", "Ring I"),
     ringTwo: createStarterDebugGear(state.selectedClassId, "ring", "Ring II"),
-    amulet: createStartingAmulet(state.selectedClassId),
+    amulet: createStarterDebugGear(state.selectedClassId, "amulet"),
     pants: createStarterDebugGear(state.selectedClassId, "pants"),
     boots: createStarterDebugGear(state.selectedClassId, "boots"),
   };

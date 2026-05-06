@@ -21,7 +21,7 @@ The player has nine equipped item positions:
 | Gloves | 1 | Attack cadence, on-hit effects, dexterity or strength rolls. |
 | Ring | 2 | Flexible stat fixing, unusual modifiers, narrow build hooks. |
 | Amulet | 1 | High-impact identity piece, rare modifiers, class scaling. |
-| Weapon | 1 | Source of weapon Specials. Weapons do not grant Branch Lattice Abilities. |
+| Weapon | 1 | Primary source of Specials. Weapons do not grant Branch Lattice Abilities. |
 | Pants | 1 | Mobility, stamina, vitality, dodge-adjacent modifiers. |
 | Boots | 1 | Movement, dodge recovery, haste, positional effects. |
 
@@ -147,15 +147,16 @@ Ability design rules:
 - It should be useful without the perfect Modifier.
 - It should create a visible combat beat: hit, bolt, pulse, dash, ward, trap, or burst.
 - It should be safe to run automatically once the target is valid.
-- Abilities tagged `Finisher` open a Mother Load window when they resolve. If the player casts a weapon Special before the next auto sequence begins, that Special consumes the window for a bonus effect.
-- Weapons do not grant Branch Lattice Abilities; weapons grant Specials.
+- Branch Lattice Abilities tagged `Finisher` provide starter identity attacks and auto-slotting hooks, but do not open Mother Load.
+- Gear-granted Specials tagged `MotherLoad` open a Mother Load window when cast. A back-to-back `MotherLoad` Special consumes the window for a bonus effect and opens the next one; support, heal, or buff Specials should stay untagged and clear an active window without triggering it.
+- Weapons do not grant Branch Lattice Abilities. Any equipped gear piece can grant Specials, with the first three equipped Specials filling the numbered bar.
 
 Starter Ability pool:
 
 | Ability | Suggested source slots | Effect |
 | --- | --- | --- |
 | Basic Attack 1 | Class baseline | Default auto strike using the equipped weapon profile. Feeds combo effects. |
-| Panache Slash | Warrior starter amulet | Finisher front flip slash. Opens a Mother Load window for the next weapon Special. |
+| Panache Slash | Warrior starter amulet | Finisher front flip slash for Branch Lattice identity and auto-slotting. |
 | Combo Attack | Gloves, Amulet | Extra weapon hit if the previous Ability was an attack. |
 | Haste | Boots, Pants, Amulet | Speeds the rest of the auto sequence for a short time. |
 | Thorn Jab | Gloves, Ring | Short melee hit that can apply physical modifiers. |
@@ -200,7 +201,7 @@ Rarity controls exactly how many affixes an item rolls. An affix can be a Stat a
 
 Ability affixes should be uncommon within the affix pool even when the rarity has enough affix budget. They are build-defining and should not stack on a single item.
 
-Weapon rarity spends its item budget on Specials instead of Branch cards. Weapons can roll stats and weapon Specials, but they do not add Branch Lattice Ability or Modifier cards.
+Weapon rarity spends its item budget on Specials instead of Branch cards. Weapons can roll stats and Specials, but they do not add Branch Lattice Ability or Modifier cards. Other gear can also grant Specials for authored identity pieces, such as debug or starter gear.
 
 ## Slot Identity
 
@@ -305,6 +306,7 @@ Branch Lattice screen:
 - Shows total Strength, Intelligence, Dexterity, and Vitality.
 - Shows available Ability cards from class baseline and equipped non-weapon items.
 - Shows available Modifier cards from equipped non-weapon items.
+- Shows active numbered Specials from equipped gear, falling back to class baseline Specials.
 - Shows the item source on each card, such as `from Thornlit Gloves`.
 - Shows dormant Modifier feedback when it has no adjacent compatible Ability.
 - Keeps the current drag-to-socket interaction.

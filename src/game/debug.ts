@@ -1,6 +1,7 @@
 import { enemyRoster, enemiesForRoom } from "./content/enemies";
 import {
   createAutoAttackLoopState,
+  ensureCombatRuntimeState,
   logEvent,
   type GameEvent,
   type GameState,
@@ -31,6 +32,7 @@ export function debugEncounterOptions(): DebugEncounterOption[] {
 }
 
 export function teleportToDebugEncounter(state: GameState, encounterIndex: number): GameEvent[] {
+  ensureCombatRuntimeState(state);
   const maxEncounterIndex = enemyRoster.length * 2 - 1;
   const safeEncounterIndex = Math.max(0, Math.min(maxEncounterIndex, Math.floor(encounterIndex)));
   const roomIndex = safeEncounterIndex + 1;

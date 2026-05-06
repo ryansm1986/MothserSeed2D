@@ -5,6 +5,7 @@ import motherloadBreakerUrl from "../../assets/ui/ability_icons/warrior_fresh_sk
 
 const specialIconUrls: Record<string, string> = {
   motherslash: motherSlashUrl,
+  motherspin: motherSlashUrl,
   "rootbreaker-cleave": rootbreakerCleaveUrl,
   "thornwall-counter": thornwallCounterUrl,
   "motherload-breaker": motherloadBreakerUrl,

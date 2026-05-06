@@ -122,7 +122,10 @@ export type SpecialAbility = {
   cost: number;
   cooldown: number;
   range: number;
+  tags?: SpecialAbilityTag[];
 };
+
+export type SpecialAbilityTag = "MotherLoad";
 
 export type LatticeAbilityKind =
   | "basic_attack_1"

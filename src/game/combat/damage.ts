@@ -4,6 +4,7 @@ import {
   allEnemies,
   createAutoAttackLoopState,
   createMotherLoadWindowState,
+  ensureCombatRuntimeState,
   livingEnemies,
   logEvent,
   promoteEnemy,
@@ -140,6 +141,7 @@ export function updateBleed(state: GameState, delta: number, events: GameEvent[]
 }
 
 export function defeatPlayer(state: GameState, events: GameEvent[]) {
+  ensureCombatRuntimeState(state);
   if (state.player.lifeState === "dead") return;
   state.player.lifeState = "dead";
   state.player.health = 0;
@@ -193,6 +195,7 @@ export function defeatPlayer(state: GameState, events: GameEvent[]) {
 }
 
 export function respawnPlayer(state: GameState, events: GameEvent[]) {
+  ensureCombatRuntimeState(state);
   state.player.lifeState = "alive";
   state.player.x = world.playerSpawn.x;
   state.player.y = world.playerSpawn.y;

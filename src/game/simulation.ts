@@ -1,7 +1,7 @@
 import type { InputState } from "./input-actions";
 import { type AnimationFrameLookup } from "../render/canvas2d/types";
 import { enemyAttackTimings } from "./content/enemies";
-import { allEnemies, livingEnemies, soundEvent, type EnemyState, type GameEvent, type GameState } from "./state";
+import { allEnemies, ensureCombatRuntimeState, livingEnemies, soundEvent, type EnemyState, type GameEvent, type GameState } from "./state";
 import { respawnPlayer, updateBleed, updateFloatingCombatTexts } from "./combat/damage";
 import { updateEnemy } from "./combat/enemy-ai";
 import { updateAutoAttack, updateCooldowns } from "./combat/abilities";
@@ -41,6 +41,7 @@ export function updateSimulation(
   delta: number,
   frameLookup?: AnimationFrameLookup,
 ): GameEvent[] {
+  ensureCombatRuntimeState(state);
   const events: GameEvent[] = [];
 
   updateCooldowns(state, delta);

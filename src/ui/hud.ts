@@ -17,8 +17,8 @@ function escapeHtml(value: string) {
 }
 
 function specialDetail(ability: SpecialAbility) {
-  if (ability.id === "motherslash") {
-    return "Send a heavy Mother Slash wave through your target. During Mother Load, it releases a bonus wave and refunds Bloom Meter.";
+  if (ability.id === "motherslash" || ability.id === "motherspin") {
+    return "Spin out a heavy cyclone wave from the original warrior special. During Mother Load, it releases a bonus wave and refunds Bloom Meter.";
   }
   if (ability.id === "motherload-breaker") {
     return "Rupture the ground with green-gold force. During Mother Load, it detonates for a larger payoff.";
@@ -55,7 +55,7 @@ export function renderHud(state: GameState): HudViewModel {
       : "No auto";
   const hasteStatus = autoLoop.hasteTimer > 0 ? `Haste ${autoLoop.hasteTimer.toFixed(1)}s` : "Normal";
   const motherLoadStatus = state.combat.motherLoadWindow.isActive
-    ? `${state.combat.motherLoadWindow.sourceAbilityName ?? "Finisher"} primed`
+    ? `${state.combat.motherLoadWindow.sourceAbilityName ?? "Special"} primed`
     : "Closed";
   const targetHtml = state.combat.targetLocked
     ? `
