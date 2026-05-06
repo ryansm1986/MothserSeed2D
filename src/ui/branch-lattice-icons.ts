@@ -5,12 +5,18 @@ import quickrootModifierUrl from "../../assets/ui/ability_icons/extracted/r3c4-g
 import starBloomModifierUrl from "../../assets/ui/ability_icons/extracted/r1c4-bloom.png?url";
 import sapFedModifierUrl from "../../assets/ui/ability_icons/extracted/r4c2-twin-leaves.png?url";
 import basicAttackUrl from "../../assets/ui/ability_icons/extracted/r4c3-sword.png?url";
+import rootbreakerCleaveUrl from "../../assets/ui/ability_icons/warrior_fresh_skills/rootbreaker_cleave.png?url";
+import thornwallCounterUrl from "../../assets/ui/ability_icons/warrior_fresh_skills/thornwall_counter.png?url";
 import motherseedEchoModifierUrl from "../../assets/ui/ability_icons/extracted/r4c4-staff.png?url";
 import amberVeinModifierUrl from "../../assets/ui/ability_icons/extracted/r3c1-water-drop.png?url";
+import verdantGuillotineUrl from "../../assets/ui/ability_icons/warrior_fresh_skills/verdant_guillotine.png?url";
 
 const branchOptionIcons: Record<string, string> = {
   "lattice:basic-attack-1": basicAttackUrl,
+  "lattice:warrior:rootbreaker-cleave": rootbreakerCleaveUrl,
+  "lattice:warrior:thornwall-counter": thornwallCounterUrl,
   "lattice:warrior:front-flip-slash": comboAttackUrl,
+  "lattice:warrior:verdant-guillotine": verdantGuillotineUrl,
   "lattice:ranger:greenwood-flourish": comboAttackUrl,
   "lattice:mage:moonveil-flourish": comboAttackUrl,
   "lattice:thief:shadowglass-flourish": comboAttackUrl,

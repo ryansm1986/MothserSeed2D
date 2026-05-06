@@ -66,6 +66,10 @@ export type AppShell = {
   quitToTitleButton: HTMLButtonElement;
   pauseTabs: HTMLButtonElement[];
   pausePanels: HTMLElement[];
+  debugEncounterSelect: HTMLSelectElement;
+  debugTeleportButton: HTMLButtonElement;
+  debugStarterGearButton: HTMLButtonElement;
+  debugStatus: HTMLElement;
   musicVolumeInput: HTMLInputElement;
   sfxVolumeInput: HTMLInputElement;
   musicVolumeValue: HTMLElement;
@@ -234,6 +238,7 @@ export function createAppShell(): AppShell {
           <nav class="pause-tabs" aria-label="Pause menu">
             <button class="pause-tab is-active" type="button" data-pause-tab="controls">Controls</button>
             <button class="pause-tab" type="button" data-pause-tab="sound">Sound</button>
+            <button class="pause-tab" type="button" data-pause-tab="debug">Debug</button>
           </nav>
           <div class="pause-content">
             <section class="pause-panel" data-pause-panel="controls" aria-label="Controls">
@@ -274,6 +279,19 @@ export function createAppShell(): AppShell {
                   <input id="sfx-volume" type="range" min="0" max="100" step="1" />
                   <strong id="sfx-volume-value">80%</strong>
                 </label>
+              </div>
+            </section>
+            <section class="pause-panel is-hidden" data-pause-panel="debug" aria-label="Debug">
+              <div class="debug-controls">
+                <label class="debug-control" for="debug-encounter-select">
+                  <span>Encounter</span>
+                  <select id="debug-encounter-select" class="debug-encounter-select"></select>
+                </label>
+                <div class="debug-action-row">
+                  <button class="menu-button debug-teleport-button" type="button">Teleport</button>
+                  <button class="menu-button debug-starter-gear-button" type="button">Full Starter Gear</button>
+                </div>
+                <p class="debug-status" aria-live="polite"></p>
               </div>
             </section>
           </div>
@@ -368,6 +386,10 @@ export function createAppShell(): AppShell {
     quitToTitleButton: document.querySelector<HTMLButtonElement>(".quit-to-title-button")!,
     pauseTabs: Array.from(document.querySelectorAll<HTMLButtonElement>(".pause-tab")),
     pausePanels: Array.from(document.querySelectorAll<HTMLElement>(".pause-panel")),
+    debugEncounterSelect: document.querySelector<HTMLSelectElement>(".debug-encounter-select")!,
+    debugTeleportButton: document.querySelector<HTMLButtonElement>(".debug-teleport-button")!,
+    debugStarterGearButton: document.querySelector<HTMLButtonElement>(".debug-starter-gear-button")!,
+    debugStatus: document.querySelector<HTMLElement>(".debug-status")!,
     musicVolumeInput: document.querySelector<HTMLInputElement>("#music-volume")!,
     sfxVolumeInput: document.querySelector<HTMLInputElement>("#sfx-volume")!,
     musicVolumeValue: document.querySelector<HTMLElement>("#music-volume-value")!,

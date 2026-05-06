@@ -51,6 +51,7 @@ export type PlayerState = Vec2 & {
   animFrame: number;
   attackFlash: number;
   specialFlash: number;
+  specialAnim: AnimationName | null;
   frontFlipSlashTime: number;
   autoTimer: number;
   autoCount: number;
@@ -68,9 +69,11 @@ export type EnemyState = Vec2 & {
   attackIndex: number;
   currentAttack: TelegraphKind;
   attackForward: Vec2;
+  attackTarget: Vec2;
   attackCooldowns: Record<TelegraphKind, number>;
   hasHitPlayer: boolean;
   rockSlamCrashPlayed: boolean;
+  phaseBloomed: boolean;
   chainTag: string;
   chainTimer: number;
   bleedTimer: number;
@@ -157,6 +160,196 @@ export type TreeGoblinHeadProjectile = Vec2 & {
   hitTimer: number;
 };
 
+export type NightbloomProjectile = Vec2 & {
+  vx: number;
+  vy: number;
+  rotation: number;
+  radius: number;
+  damage: number;
+  timer: number;
+  duration: number;
+};
+
+export type NightbloomRootBurst = Vec2 & {
+  radius: number;
+  timer: number;
+  delay: number;
+  duration: number;
+  damage: number;
+  hasHit: boolean;
+};
+
+export type NightbloomNovaWave = Vec2 & {
+  timer: number;
+  duration: number;
+  minRadius: number;
+  maxRadius: number;
+  damage: number;
+  hasHit: boolean;
+};
+
+export type NightbloomPetalImpact = Vec2 & {
+  timer: number;
+  duration: number;
+  rotation: number;
+};
+
+export type ObsidianProjectile = Vec2 & {
+  vx: number;
+  vy: number;
+  rotation: number;
+  radius: number;
+  damage: number;
+  timer: number;
+  duration: number;
+};
+
+export type ObsidianSmite = Vec2 & {
+  radius: number;
+  timer: number;
+  delay: number;
+  duration: number;
+  damage: number;
+  hasHit: boolean;
+};
+
+export type ObsidianWheel = Vec2 & {
+  timer: number;
+  duration: number;
+  minRadius: number;
+  maxRadius: number;
+  damage: number;
+  hasHit: boolean;
+};
+
+export type ObsidianImpact = Vec2 & {
+  timer: number;
+  duration: number;
+  rotation: number;
+};
+
+export type AbyssalProjectile = Vec2 & {
+  vx: number;
+  vy: number;
+  rotation: number;
+  radius: number;
+  damage: number;
+  timer: number;
+  duration: number;
+};
+
+export type AbyssalGroundBurst = Vec2 & {
+  radius: number;
+  timer: number;
+  delay: number;
+  duration: number;
+  damage: number;
+  hasHit: boolean;
+};
+
+export type AbyssalNovaWave = Vec2 & {
+  timer: number;
+  delay: number;
+  duration: number;
+  minRadius: number;
+  maxRadius: number;
+  damage: number;
+  hasHit: boolean;
+};
+
+export type AbyssalImpact = Vec2 & {
+  timer: number;
+  duration: number;
+  rotation: number;
+};
+
+export type BriarheartProjectile = Vec2 & {
+  vx: number;
+  vy: number;
+  rotation: number;
+  radius: number;
+  damage: number;
+  timer: number;
+  duration: number;
+};
+
+export type BriarheartVineEruption = Vec2 & {
+  radius: number;
+  timer: number;
+  delay: number;
+  duration: number;
+  damage: number;
+  hasHit: boolean;
+};
+
+export type BriarheartPollenNova = Vec2 & {
+  timer: number;
+  duration: number;
+  minRadius: number;
+  maxRadius: number;
+  damage: number;
+  hasHit: boolean;
+};
+
+export type BriarheartImpact = Vec2 & {
+  timer: number;
+  duration: number;
+  rotation: number;
+};
+
+export type WoundclockProjectile = Vec2 & {
+  vx: number;
+  vy: number;
+  rotation: number;
+  radius: number;
+  damage: number;
+  timer: number;
+  duration: number;
+};
+
+export type WoundclockGearOrb = Vec2 & {
+  centerX: number;
+  centerY: number;
+  angle: number;
+  angularSpeed: number;
+  orbitRadius: number;
+  vx: number;
+  vy: number;
+  rotation: number;
+  radius: number;
+  damage: number;
+  timer: number;
+  orbitDuration: number;
+  duration: number;
+  released: boolean;
+};
+
+export type WoundclockSweep = Vec2 & {
+  startAngle: number;
+  endAngle: number;
+  length: number;
+  width: number;
+  timer: number;
+  duration: number;
+  damage: number;
+  hasHit: boolean;
+};
+
+export type WoundclockRift = Vec2 & {
+  radius: number;
+  timer: number;
+  delay: number;
+  duration: number;
+  damage: number;
+  hasHit: boolean;
+};
+
+export type WoundclockImpact = Vec2 & {
+  timer: number;
+  duration: number;
+  rotation: number;
+};
+
 export type PendingMagicMissileCast = {
   damage: number;
   timer: number;
@@ -196,6 +389,44 @@ export type MoonBurstEffect = Vec2 & {
   hasHit: boolean;
 };
 
+export type WarriorDirectionalEffect = Vec2 & {
+  direction: CardinalDirectionName;
+  timer: number;
+  duration: number;
+};
+
+export type RootbreakerShockwave = WarriorDirectionalEffect & {
+  vx: number;
+  vy: number;
+  damage: number;
+  radius: number;
+  hitEnemyIds: string[];
+  impactSoundPlayed: boolean;
+};
+
+export type ThornwallCounterEffect = WarriorDirectionalEffect & {
+  damage: number;
+  radius: number;
+  hitEnemyIds: string[];
+  bloomSoundPlayed: boolean;
+  retaliateSoundPlayed: boolean;
+};
+
+export type MotherloadBreakerEffect = WarriorDirectionalEffect & {
+  damage: number;
+  radius: number;
+  empowered: boolean;
+  hasHit: boolean;
+  hitSoundPlayed: boolean;
+};
+
+export type VerdantGuillotineEffect = WarriorDirectionalEffect & {
+  damage: number;
+  radius: number;
+  hasHit: boolean;
+  dropSoundPlayed: boolean;
+};
+
 export type FloatingCombatText = Vec2 & {
   id: string;
   kind: "enemyDamage";
@@ -213,10 +444,39 @@ export type CombatRuntimeState = {
   verdantExplosions: VerdantExplosionEffect[];
   moonwellBeams: MoonwellBeamEffect[];
   moonBurstEffects: MoonBurstEffect[];
+  rootbreakerShockwaves: RootbreakerShockwave[];
+  thornwallCounters: ThornwallCounterEffect[];
+  motherloadBreakers: MotherloadBreakerEffect[];
+  verdantGuillotines: VerdantGuillotineEffect[];
   enemyRockThrows: EnemyRockThrowProjectile[];
   shroomSporeClouds: ShroomSporeCloud[];
   shroomlings: ShroomlingProjectile[];
   treeGoblinHeads: TreeGoblinHeadProjectile[];
+  nightbloomThorns: NightbloomProjectile[];
+  nightbloomPetals: NightbloomProjectile[];
+  nightbloomRootBursts: NightbloomRootBurst[];
+  nightbloomNovaWaves: NightbloomNovaWave[];
+  nightbloomPetalImpacts: NightbloomPetalImpact[];
+  obsidianLances: ObsidianProjectile[];
+  obsidianShards: ObsidianProjectile[];
+  obsidianSmites: ObsidianSmite[];
+  obsidianWheels: ObsidianWheel[];
+  obsidianImpacts: ObsidianImpact[];
+  abyssalBellShards: AbyssalProjectile[];
+  abyssalFanShards: AbyssalProjectile[];
+  abyssalGraveMarks: AbyssalGroundBurst[];
+  abyssalNovas: AbyssalNovaWave[];
+  abyssalImpacts: AbyssalImpact[];
+  briarheartSkewers: BriarheartProjectile[];
+  briarheartSeeds: BriarheartProjectile[];
+  briarheartVineEruptions: BriarheartVineEruption[];
+  briarheartPollenNovas: BriarheartPollenNova[];
+  briarheartImpacts: BriarheartImpact[];
+  woundclockBolts: WoundclockProjectile[];
+  woundclockGearOrbs: WoundclockGearOrb[];
+  woundclockSweeps: WoundclockSweep[];
+  woundclockRifts: WoundclockRift[];
+  woundclockImpacts: WoundclockImpact[];
   floatingCombatTexts: FloatingCombatText[];
   nextFloatingCombatTextId: number;
   pendingMagicMissileCast: PendingMagicMissileCast | null;
@@ -274,6 +534,17 @@ export type SoundEventId =
   | "warriorVerdantExplosionVoice"
   | "motherslashPulseWave"
   | "verdantExplosion"
+  | "rootbreakerCleaveSlam"
+  | "rootbreakerShockwaveTravel"
+  | "rootbreakerImpact"
+  | "thornwallGuard"
+  | "thornwallBloom"
+  | "thornwallRetaliate"
+  | "motherloadBreakerCharge"
+  | "motherloadBreakerHit"
+  | "motherloadBreakerDetonation"
+  | "verdantGuillotineLeap"
+  | "verdantGuillotineDrop"
   | "shroomBiteSnap"
   | "shroomPoisonSpray"
   | "shroomSporeCloud"
@@ -292,6 +563,16 @@ export type SoundEventId =
   | "mossGolemRockThrow"
   | "mossGolemRockImpact"
   | "mossGolemRockSpray"
+  | "nightbloomCast"
+  | "nightbloomThorn"
+  | "nightbloomRootBurst"
+  | "nightbloomNova"
+  | "nightbloomPhase"
+  | "nightbloomThornVoice"
+  | "nightbloomPetalFanVoice"
+  | "nightbloomRootSnareVoice"
+  | "nightbloomNovaVoice"
+  | "nightbloomPhaseVoice"
   | "codgerTutorialTrialBegin"
   | "codgerTutorialAmuletLattice"
   | "codgerTutorialPressO"
@@ -388,6 +669,7 @@ export function createInitialGameState(selectedClassId: ClassId = "warrior"): Ga
       animFrame: 0,
       attackFlash: 0,
       specialFlash: 0,
+      specialAnim: null,
       frontFlipSlashTime: 0,
       autoTimer: 0,
       autoCount: 0,
@@ -406,9 +688,11 @@ export function createInitialGameState(selectedClassId: ClassId = "warrior"): Ga
       attackIndex: 0,
       currentAttack: "rock_spray",
       attackForward: { x: 0, y: 1 },
+      attackTarget: { x: world.playerSpawn.x, y: world.playerSpawn.y },
       attackCooldowns: createEnemyAttackCooldowns(),
       hasHitPlayer: false,
       rockSlamCrashPlayed: false,
+      phaseBloomed: false,
       chainTag: "",
       chainTimer: 0,
       bleedTimer: 0,
@@ -430,10 +714,39 @@ export function createInitialGameState(selectedClassId: ClassId = "warrior"): Ga
       verdantExplosions: [],
       moonwellBeams: [],
       moonBurstEffects: [],
+      rootbreakerShockwaves: [],
+      thornwallCounters: [],
+      motherloadBreakers: [],
+      verdantGuillotines: [],
       enemyRockThrows: [],
       shroomSporeClouds: [],
       shroomlings: [],
       treeGoblinHeads: [],
+      nightbloomThorns: [],
+      nightbloomPetals: [],
+      nightbloomRootBursts: [],
+      nightbloomNovaWaves: [],
+      nightbloomPetalImpacts: [],
+      obsidianLances: [],
+      obsidianShards: [],
+      obsidianSmites: [],
+      obsidianWheels: [],
+      obsidianImpacts: [],
+      abyssalBellShards: [],
+      abyssalFanShards: [],
+      abyssalGraveMarks: [],
+      abyssalNovas: [],
+      abyssalImpacts: [],
+      briarheartSkewers: [],
+      briarheartSeeds: [],
+      briarheartVineEruptions: [],
+      briarheartPollenNovas: [],
+      briarheartImpacts: [],
+      woundclockBolts: [],
+      woundclockGearOrbs: [],
+      woundclockSweeps: [],
+      woundclockRifts: [],
+      woundclockImpacts: [],
       floatingCombatTexts: [],
       nextFloatingCombatTextId: 1,
       pendingMagicMissileCast: null,
@@ -477,7 +790,7 @@ export function activeWeaponSpecials(state: GameState) {
     ? state.combat.equippedGear.frame.weaponSpecials
     : selectedClass(state).abilities;
 
-  return specials.map((special, index) => ({ ...special, key: String(index + 1) }));
+  return filterBloomSpecials(state.selectedClassId, specials).map((special, index) => ({ ...special, key: String(index + 1) }));
 }
 
 export function activeLatticeSequence(state: GameState) {
@@ -514,7 +827,12 @@ export function branchLatticeFrame(state: GameState): FrameGear {
     });
   });
 
-  return { weaponSpecials, latticeAbilityOptions: abilityOptions, modifierOptions };
+  return { weaponSpecials: filterBloomSpecials(state.selectedClassId, weaponSpecials), latticeAbilityOptions: abilityOptions, modifierOptions };
+}
+
+function filterBloomSpecials(classId: ClassId, specials: FrameGear["weaponSpecials"]) {
+  if (classId !== "warrior") return specials;
+  return specials.filter((special) => special.id !== "rootbreaker-cleave" && special.id !== "thornwall-counter");
 }
 
 export function allEnemies(state: GameState): EnemyState[] {
@@ -554,6 +872,31 @@ export function createEnemyAttackCooldowns(): Record<TelegraphKind, number> {
     bite: 0,
     head_throw: 0,
     arm_attack: 0,
+    thorn_lance: 0,
+    petal_fan: 0,
+    root_snare: 0,
+    nightbloom_nova: 0,
+    phase_bloom: 0,
+    glass_lance: 0,
+    shard_spiral: 0,
+    reliquary_smite: 0,
+    penitent_wheel: 0,
+    phase_rupture: 0,
+    bell_shard: 0,
+    tolling_fan: 0,
+    grave_mark: 0,
+    dirge_nova: 0,
+    phase_toll: 0,
+    briar_skewer: 0,
+    seed_barrage: 0,
+    strangler_grove: 0,
+    pollen_nova: 0,
+    sovereign_bloom: 0,
+    chrono_lance: 0,
+    gear_orbit: 0,
+    clockhand_sweep: 0,
+    time_rift: 0,
+    hour_zero: 0,
   };
 }
 
@@ -587,6 +930,7 @@ export function applySelectedClass(state: GameState, classId: ClassId = state.se
   state.player.meter = 0;
   state.player.attackFlash = 0;
   state.player.specialFlash = 0;
+  state.player.specialAnim = null;
   state.player.frontFlipSlashTime = 0;
   state.combat.cooldowns = {};
   state.combat.equippedGear = startingWeapon;
@@ -656,7 +1000,7 @@ export function createMotherLoadWindowState(): MotherLoadWindowState {
   };
 }
 
-function createStartingWeapon(classId: ClassId): GearDrop {
+export function createStartingWeapon(classId: ClassId): GearDrop {
   const frame = createFrameGear(classId, "Common");
   frame.latticeAbilityOptions = [];
   frame.modifierOptions = [];
@@ -695,7 +1039,7 @@ export function assignStartingLatticeAbilities(branchLattice: BranchLatticeState
 
 function createStarterFinisherAbility(classId: ClassId): LatticeAbilityOption {
   const names: Record<ClassId, { id: string; name: string; glyph: string }> = {
-    warrior: { id: "lattice:warrior:front-flip-slash", name: "Panache Slash", glyph: "PS" },
+    warrior: { id: "lattice:warrior:verdant-guillotine", name: "Verdant Guillotine", glyph: "VG" },
     ranger: { id: "lattice:ranger:greenwood-flourish", name: "Greenwood Flourish", glyph: "GF" },
     mage: { id: "lattice:mage:moonveil-flourish", name: "Moonveil Flourish", glyph: "MF" },
     thief: { id: "lattice:thief:shadowglass-flourish", name: "Shadowglass Flourish", glyph: "SF" },
@@ -705,13 +1049,15 @@ function createStarterFinisherAbility(classId: ClassId): LatticeAbilityOption {
 
   return {
     id: finisher.id,
-    kind: classId === "mage" ? "moonveil_flourish" : "front_flip_slash",
+    kind: classId === "mage" ? "moonveil_flourish" : classId === "warrior" ? "verdant_guillotine" : "front_flip_slash",
     name: finisher.name,
     detail: classId === "mage"
       ? "Starter Finisher. Spins through Moonveil Flourish and erupts crescent moons under the target."
-      : "Starter Finisher. Opens a Mother Load window until the next auto sequence starts.",
+      : classId === "warrior"
+        ? "Starter Finisher. Leaps into an emerald execution drop and opens a Mother Load window."
+        : "Starter Finisher. Opens a Mother Load window until the next auto sequence starts.",
     glyph: finisher.glyph,
-    range: classId === "mage" ? 360 : classId === "cleric" ? 210 : 172,
+    range: classId === "mage" ? 360 : classId === "warrior" ? 300 : classId === "cleric" ? 210 : 172,
     baseCooldown: 0.92,
     source: "gear",
     tags: ["Finisher"],
@@ -733,6 +1079,30 @@ export function createFrameGear(classId: ClassId, rarity: GearDrop["rarity"]) {
       baseCooldown: 0.82,
       source: "class" as const,
     },
+    ...(classId === "warrior"
+      ? [
+          {
+            id: "lattice:warrior:rootbreaker-cleave",
+            kind: "rootbreaker_cleave" as const,
+            name: "Rootbreaker Cleave",
+            detail: "Auto branch. Slams a forward root shockwave that applies Rootbreak on hit.",
+            glyph: "RC",
+            range: 360,
+            baseCooldown: 1.08,
+            source: "class" as const,
+          },
+          {
+            id: "lattice:warrior:thornwall-counter",
+            kind: "thornwall_counter" as const,
+            name: "Thornwall Counter",
+            detail: "Auto branch. Plants the blade, guards briefly, then blooms a close thorn retaliation.",
+            glyph: "TC",
+            range: 190,
+            baseCooldown: 1.18,
+            source: "class" as const,
+          },
+        ]
+      : []),
     {
       id: "lattice:haste-1s",
       kind: "haste" as const,

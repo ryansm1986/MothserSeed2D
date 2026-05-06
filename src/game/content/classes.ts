@@ -8,7 +8,7 @@ export const characterClasses: Record<ClassId, CharacterClass> = {
     name: "Warrior",
     title: "Oathbound Vanguard",
     weapon: "Two-Handed Sword",
-    role: "Spin through close range and send cyclone waves across the grove.",
+    role: "Run root-and-thorn auto branches, then cash out Mother Load with heavy greatsword ruptures.",
     status: "Implemented",
     implemented: true,
     accent: "#f2d36b",
@@ -16,7 +16,7 @@ export const characterClasses: Record<ClassId, CharacterClass> = {
     glyph: "W",
     stats: { health: 140, stamina: 100, meter: 100 },
     abilities: [
-      { key: "1", id: "motherslash", name: "Motherslash", cost: 50, cooldown: 8.5, range: 520 },
+      { key: "1", id: "motherload-breaker", name: "Motherload Breaker", cost: 55, cooldown: 9.5, range: 190 },
     ],
   },
   ranger: {

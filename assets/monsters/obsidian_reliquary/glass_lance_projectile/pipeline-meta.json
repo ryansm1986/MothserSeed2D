@@ -1,0 +1,160 @@
+{
+  "target": "asset",
+  "mode": "projectile",
+  "prompt": "Fresh Obsidian Reliquary glass lance projectile",
+  "role": "",
+  "input": "D:\\projects\\MotherSeed2D\\assets\\monsters\\obsidian_reliquary\\glass_lance_projectile\\raw\\imagegen-raw.png",
+  "threshold": 100,
+  "edge_threshold": 150,
+  "duration": 100,
+  "rows": 1,
+  "cols": 4,
+  "cell_size": 96,
+  "fit_scale": 0.82,
+  "trim_border": 4,
+  "edge_clean_depth": 3,
+  "align": "center",
+  "shared_scale": true,
+  "component_mode": "largest",
+  "component_padding": 1,
+  "min_component_area": 1,
+  "edge_touch_margin": 0,
+  "frame_labels": [
+    "glass_lance-1",
+    "glass_lance-2",
+    "glass_lance-3",
+    "glass_lance-4"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        495,
+        793
+      ],
+      "component_mode": "largest",
+      "component_count": 0,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": null,
+      "edge_touch": false,
+      "output_size": [
+        48,
+        78
+      ],
+      "paste_position": [
+        24,
+        9
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        495,
+        0,
+        990,
+        793
+      ],
+      "component_mode": "largest",
+      "component_count": 9,
+      "selected_component_area": 19829,
+      "selected_component_bbox": [
+        125,
+        632,
+        487,
+        721
+      ],
+      "crop_bbox": [
+        124,
+        631,
+        487,
+        722
+      ],
+      "edge_touch": false,
+      "output_size": [
+        36,
+        9
+      ],
+      "paste_position": [
+        30,
+        43
+      ]
+    },
+    {
+      "grid": [
+        0,
+        2
+      ],
+      "source_box": [
+        990,
+        0,
+        1485,
+        793
+      ],
+      "component_mode": "largest",
+      "component_count": 143,
+      "selected_component_area": 20655,
+      "selected_component_bbox": [
+        0,
+        46,
+        302,
+        182
+      ],
+      "crop_bbox": [
+        0,
+        45,
+        303,
+        183
+      ],
+      "edge_touch": true,
+      "output_size": [
+        30,
+        13
+      ],
+      "paste_position": [
+        33,
+        41
+      ]
+    },
+    {
+      "grid": [
+        0,
+        3
+      ],
+      "source_box": [
+        1485,
+        0,
+        1980,
+        793
+      ],
+      "component_mode": "largest",
+      "component_count": 0,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": null,
+      "edge_touch": false,
+      "output_size": [
+        48,
+        78
+      ],
+      "paste_position": [
+        24,
+        9
+      ]
+    }
+  ],
+  "edge_touch_frames": [
+    [
+      0,
+      2
+    ]
+  ]
+}

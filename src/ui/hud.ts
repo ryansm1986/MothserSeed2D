@@ -20,6 +20,9 @@ function specialDetail(ability: SpecialAbility) {
   if (ability.id === "motherslash") {
     return "Send a heavy Mother Slash wave through your target. During Mother Load, it releases a bonus wave and refunds Bloom Meter.";
   }
+  if (ability.id === "motherload-breaker") {
+    return "Rupture the ground with green-gold force. During Mother Load, it detonates for a larger payoff.";
+  }
 
   return `Use ${ability.name} against enemies within ${ability.range} range.`;
 }

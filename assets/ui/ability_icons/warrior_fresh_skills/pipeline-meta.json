@@ -1,0 +1,155 @@
+{
+  "target": "asset",
+  "mode": "warrior_fresh_skill_icons",
+  "prompt": "",
+  "role": "",
+  "input": "D:\\projects\\MotherSeed2D\\assets\\ui\\ability_icons\\warrior_fresh_skills\\raw-sheet.png",
+  "threshold": 100,
+  "edge_threshold": 150,
+  "duration": 200,
+  "rows": 2,
+  "cols": 2,
+  "cell_size": 128,
+  "fit_scale": 0.92,
+  "trim_border": 4,
+  "edge_clean_depth": 1,
+  "align": "center",
+  "shared_scale": true,
+  "component_mode": "all",
+  "component_padding": 4,
+  "min_component_area": 1,
+  "edge_touch_margin": 0,
+  "frame_labels": [
+    "warrior_skill_icon-1",
+    "warrior_skill_icon-2",
+    "warrior_skill_icon-3",
+    "warrior_skill_icon-4"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        627,
+        627
+      ],
+      "component_mode": "all",
+      "component_count": 57,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        49,
+        71,
+        586,
+        576
+      ],
+      "edge_touch": false,
+      "output_size": [
+        114,
+        107
+      ],
+      "paste_position": [
+        7,
+        10
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        627,
+        0,
+        1254,
+        627
+      ],
+      "component_mode": "all",
+      "component_count": 25,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        17,
+        47,
+        568,
+        575
+      ],
+      "edge_touch": false,
+      "output_size": [
+        117,
+        112
+      ],
+      "paste_position": [
+        5,
+        8
+      ]
+    },
+    {
+      "grid": [
+        1,
+        0
+      ],
+      "source_box": [
+        0,
+        627,
+        627,
+        1254
+      ],
+      "component_mode": "all",
+      "component_count": 65,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        58,
+        52,
+        592,
+        555
+      ],
+      "edge_touch": false,
+      "output_size": [
+        114,
+        107
+      ],
+      "paste_position": [
+        7,
+        10
+      ]
+    },
+    {
+      "grid": [
+        1,
+        1
+      ],
+      "source_box": [
+        627,
+        627,
+        1254,
+        1254
+      ],
+      "component_mode": "all",
+      "component_count": 59,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        29,
+        31,
+        547,
+        553
+      ],
+      "edge_touch": false,
+      "output_size": [
+        110,
+        111
+      ],
+      "paste_position": [
+        9,
+        8
+      ]
+    }
+  ],
+  "edge_touch_frames": []
+}

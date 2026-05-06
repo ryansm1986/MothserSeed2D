@@ -1,0 +1,180 @@
+{
+  "target": "creature",
+  "mode": "impact",
+  "prompt": "Briarheart vine eruption ground effect sheet generated fresh for MotherSeed 2D.",
+  "role": "",
+  "input": "assets\\monsters\\briarheart_sovereign\\vine_eruption_effect\\raw\\imagegen-raw.png",
+  "threshold": 100,
+  "edge_threshold": 150,
+  "duration": 200,
+  "rows": 1,
+  "cols": 4,
+  "cell_size": 128,
+  "fit_scale": 0.9,
+  "trim_border": 4,
+  "edge_clean_depth": 3,
+  "align": "feet",
+  "shared_scale": true,
+  "component_mode": "largest",
+  "component_padding": 2,
+  "min_component_area": 1,
+  "edge_touch_margin": 0,
+  "frame_labels": [
+    "vine_eruption-1",
+    "vine_eruption-2",
+    "vine_eruption-3",
+    "vine_eruption-4"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        495,
+        793
+      ],
+      "component_mode": "largest",
+      "component_count": 91,
+      "selected_component_area": 57264,
+      "selected_component_bbox": [
+        33,
+        343,
+        440,
+        635
+      ],
+      "crop_bbox": [
+        31,
+        341,
+        442,
+        637
+      ],
+      "edge_touch": false,
+      "output_size": [
+        88,
+        63
+      ],
+      "paste_position": [
+        20,
+        59
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        495,
+        0,
+        990,
+        793
+      ],
+      "component_mode": "largest",
+      "component_count": 137,
+      "selected_component_area": 64694,
+      "selected_component_bbox": [
+        5,
+        227,
+        431,
+        636
+      ],
+      "crop_bbox": [
+        3,
+        225,
+        433,
+        638
+      ],
+      "edge_touch": false,
+      "output_size": [
+        92,
+        89
+      ],
+      "paste_position": [
+        18,
+        33
+      ]
+    },
+    {
+      "grid": [
+        0,
+        2
+      ],
+      "source_box": [
+        990,
+        0,
+        1485,
+        793
+      ],
+      "component_mode": "largest",
+      "component_count": 167,
+      "selected_component_area": 125032,
+      "selected_component_bbox": [
+        0,
+        129,
+        481,
+        658
+      ],
+      "crop_bbox": [
+        0,
+        127,
+        483,
+        660
+      ],
+      "edge_touch": true,
+      "output_size": [
+        104,
+        115
+      ],
+      "paste_position": [
+        12,
+        7
+      ]
+    },
+    {
+      "grid": [
+        0,
+        3
+      ],
+      "source_box": [
+        1485,
+        0,
+        1980,
+        793
+      ],
+      "component_mode": "largest",
+      "component_count": 168,
+      "selected_component_area": 43262,
+      "selected_component_bbox": [
+        58,
+        365,
+        459,
+        616
+      ],
+      "crop_bbox": [
+        56,
+        363,
+        461,
+        618
+      ],
+      "edge_touch": false,
+      "output_size": [
+        87,
+        55
+      ],
+      "paste_position": [
+        20,
+        67
+      ]
+    }
+  ],
+  "edge_touch_frames": [
+    [
+      0,
+      2
+    ]
+  ]
+}

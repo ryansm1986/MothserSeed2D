@@ -136,6 +136,7 @@ function restoreSavedGame(saved: SavedGameData): GameState {
   state.player.animFrame = 0;
   state.player.attackFlash = 0;
   state.player.specialFlash = 0;
+  state.player.specialAnim = null;
   state.player.frontFlipSlashTime = 0;
   state.player.autoTimer = 0;
   state.player.autoCount = 0;

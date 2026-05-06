@@ -12,6 +12,7 @@ export function updatePlayer(state: GameState, inputState: InputState, delta: nu
     player.invulnerableTime = 0;
     player.attackFlash = 0;
     player.specialFlash = 0;
+    player.specialAnim = null;
     player.frontFlipSlashTime = 0;
     setPlayerAnimation(state, "damage");
     return;
@@ -22,6 +23,7 @@ export function updatePlayer(state: GameState, inputState: InputState, delta: nu
   player.invulnerableTime = Math.max(0, player.invulnerableTime - delta);
   player.attackFlash = Math.max(0, player.attackFlash - delta);
   player.specialFlash = Math.max(0, player.specialFlash - delta);
+  if (player.specialFlash <= 0) player.specialAnim = null;
   player.frontFlipSlashTime = Math.max(0, player.frontFlipSlashTime - delta);
   player.autoTimer = Math.max(0, player.autoTimer - delta);
 
@@ -78,7 +80,7 @@ export function updatePlayer(state: GameState, inputState: InputState, delta: nu
     player.frontFlipSlashTime > 0
       ? "front_flip_slash"
       : player.specialFlash > 0
-      ? "attack2"
+      ? player.specialAnim ?? "attack2"
       : player.attackFlash > 0
         ? getAttackAnimation(state)
         : player.dodgeAnimTime > 0

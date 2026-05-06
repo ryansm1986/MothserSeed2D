@@ -21,6 +21,18 @@ import {
   updateShroomSporeClouds,
   updateTreeGoblinHeads,
   updateVerdantExplosions,
+  updateNightbloomProjectiles,
+  clearNightbloomBossEffects,
+  updateObsidianProjectiles,
+  clearObsidianBossEffects,
+  updateAbyssalProjectiles,
+  clearAbyssalBossEffects,
+  updateBriarheartProjectiles,
+  clearBriarheartBossEffects,
+  updateWoundclockProjectiles,
+  clearWoundclockBossEffects,
+  clearWarriorSkillEffects,
+  updateWarriorSkillEffects,
 } from "./combat/projectiles";
 
 export function updateSimulation(
@@ -50,10 +62,16 @@ function updateCombat(state: GameState, delta: number, events: GameEvent[], fram
     state.combat.verdantExplosions.length = 0;
     state.combat.moonwellBeams.length = 0;
     state.combat.moonBurstEffects.length = 0;
+    clearWarriorSkillEffects(state);
     state.combat.enemyRockThrows.length = 0;
     state.combat.shroomSporeClouds.length = 0;
     state.combat.shroomlings.length = 0;
     state.combat.treeGoblinHeads.length = 0;
+    clearNightbloomBossEffects(state);
+    clearObsidianBossEffects(state);
+    clearAbyssalBossEffects(state);
+    clearBriarheartBossEffects(state);
+    clearWoundclockBossEffects(state);
     state.combat.playerRespawnTimer -= delta;
     if (state.combat.playerRespawnTimer <= 0) respawnPlayer(state, events);
     return;
@@ -63,6 +81,7 @@ function updateCombat(state: GameState, delta: number, events: GameEvent[], fram
   updateMoonwellBeams(state, delta, events);
   updateMotherslashWaves(state, delta, events);
   updateMoonBurstEffects(state, delta, events);
+  updateWarriorSkillEffects(state, delta, events);
   updateMoonfallStrikes(state, delta, events, frameLookup?.moonfallFrameCount() ?? 1);
 
   if (livingEnemies(state).length === 0) {
@@ -78,6 +97,11 @@ function updateCombat(state: GameState, delta: number, events: GameEvent[], fram
   updateShroomSporeClouds(state, delta, events);
   updateShroomlings(state, delta, events);
   updateTreeGoblinHeads(state, delta, events);
+  updateNightbloomProjectiles(state, delta, events);
+  updateObsidianProjectiles(state, delta, events);
+  updateAbyssalProjectiles(state, delta, events);
+  updateBriarheartProjectiles(state, delta, events);
+  updateWoundclockProjectiles(state, delta, events);
   updatePendingMoonfallCast(state, delta);
 
   allEnemies(state).forEach((enemy) => {
@@ -94,10 +118,16 @@ function updateCombat(state: GameState, delta: number, events: GameEvent[], fram
 function updateAnimations(state: GameState, delta: number, frameLookup: AnimationFrameLookup | undefined, events: GameEvent[]) {
   state.player.animTimer += delta;
   const isWarrior = state.selectedClassId === "warrior";
+  const isWarriorSkillAnim = state.player.anim === "rootbreaker_cleave"
+    || state.player.anim === "thornwall_counter"
+    || state.player.anim === "motherload_breaker"
+    || state.player.anim === "verdant_guillotine";
   const playerRate =
     state.player.anim === "idle"
       ? 0.22
-      : state.player.anim === "attack1" || state.player.anim === "attack1_side_slash" || state.player.anim === "front_flip_slash"
+      : isWarriorSkillAnim
+        ? 0.115
+        : state.player.anim === "attack1" || state.player.anim === "attack1_side_slash" || state.player.anim === "front_flip_slash"
         ? isWarrior ? 0.16 : 0.24
         : state.player.anim === "attack2"
           ? isWarrior ? 0.2 : 0.26
@@ -112,6 +142,7 @@ function updateAnimations(state: GameState, delta: number, frameLookup: Animatio
     const oneShot = state.player.anim === "attack1"
       || state.player.anim === "attack1_side_slash"
       || state.player.anim === "front_flip_slash"
+      || isWarriorSkillAnim
       || state.player.anim === "attack2"
       || state.player.anim === "dodge_roll";
     const nextFrame = state.player.animFrame + 1;
@@ -125,7 +156,18 @@ function updateEnemyAnimation(enemy: EnemyState, delta: number, frameLookup: Ani
   if (!enemy.visible) return;
   enemy.animTimer += delta;
   const enemyFrameCount = frameLookup?.monsterFrameCount(enemy.monsterId, enemy.direction, enemy.anim) ?? 1;
-  const isAttackAnimation = enemy.anim === "rock_slam" || enemy.anim === "rock_spray" || enemy.anim === "rock_throw" || enemy.anim === "bite";
+  const isAttackAnimation = enemy.anim === "rock_slam"
+    || enemy.anim === "rock_spray"
+    || enemy.anim === "rock_throw"
+    || enemy.anim === "bite"
+    || enemy.anim === "cast"
+    || enemy.anim === "thorn_lance"
+    || enemy.anim === "petal_fan"
+    || enemy.anim === "root_snare"
+    || enemy.anim === "nova"
+    || enemy.anim === "phase_bloom"
+    || enemy.anim === "phase_rupture"
+    || enemy.anim === "phase_toll";
   const isOneShotAnimation = isAttackAnimation || enemy.anim === "death";
   if (syncTreeGoblinHeadThrowAnimation(enemy, enemyFrameCount)) return;
   if (syncGolemStrikeAnimation(enemy, enemyFrameCount)) {

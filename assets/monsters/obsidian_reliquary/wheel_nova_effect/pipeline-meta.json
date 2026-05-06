@@ -1,0 +1,155 @@
+{
+  "target": "asset",
+  "mode": "explode",
+  "prompt": "Fresh Obsidian Reliquary wheel nova effect",
+  "role": "",
+  "input": "D:\\projects\\MotherSeed2D\\assets\\monsters\\obsidian_reliquary\\wheel_nova_effect\\raw\\imagegen-raw.png",
+  "threshold": 100,
+  "edge_threshold": 150,
+  "duration": 100,
+  "rows": 2,
+  "cols": 2,
+  "cell_size": 160,
+  "fit_scale": 0.8,
+  "trim_border": 4,
+  "edge_clean_depth": 3,
+  "align": "center",
+  "shared_scale": true,
+  "component_mode": "all",
+  "component_padding": 1,
+  "min_component_area": 1,
+  "edge_touch_margin": 0,
+  "frame_labels": [
+    "wheel_nova-1",
+    "wheel_nova-2",
+    "wheel_nova-3",
+    "wheel_nova-4"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        627,
+        627
+      ],
+      "component_mode": "all",
+      "component_count": 86,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        199,
+        161,
+        431,
+        410
+      ],
+      "edge_touch": false,
+      "output_size": [
+        53,
+        57
+      ],
+      "paste_position": [
+        53,
+        51
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        627,
+        0,
+        1254,
+        627
+      ],
+      "component_mode": "all",
+      "component_count": 154,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        102,
+        99,
+        482,
+        491
+      ],
+      "edge_touch": false,
+      "output_size": [
+        87,
+        89
+      ],
+      "paste_position": [
+        36,
+        35
+      ]
+    },
+    {
+      "grid": [
+        1,
+        0
+      ],
+      "source_box": [
+        0,
+        627,
+        627,
+        1254
+      ],
+      "component_mode": "all",
+      "component_count": 229,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        67,
+        68,
+        544,
+        525
+      ],
+      "edge_touch": false,
+      "output_size": [
+        109,
+        104
+      ],
+      "paste_position": [
+        25,
+        28
+      ]
+    },
+    {
+      "grid": [
+        1,
+        1
+      ],
+      "source_box": [
+        627,
+        627,
+        1254,
+        1254
+      ],
+      "component_mode": "all",
+      "component_count": 328,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        29,
+        14,
+        587,
+        572
+      ],
+      "edge_touch": false,
+      "output_size": [
+        128,
+        128
+      ],
+      "paste_position": [
+        16,
+        16
+      ]
+    }
+  ],
+  "edge_touch_frames": []
+}

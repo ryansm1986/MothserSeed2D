@@ -22,6 +22,7 @@ export function updateRoomTransition(state: GameState, delta: number, events: Ga
   state.player.direction = "up";
   state.player.attackFlash = 0;
   state.player.specialFlash = 0;
+  state.player.specialAnim = null;
   state.player.frontFlipSlashTime = 0;
   spawnRoomEnemy(state);
   const encounterNames = [state.enemy, ...state.extraEnemies].map((enemy) => enemy.name).join(" and ");
@@ -56,9 +57,11 @@ function createRoomEnemy(enemy: EnemyDefinition, roomIndex: number, enemyIndex: 
     attackIndex: 0,
     currentAttack: "rock_spray",
     attackForward: { x: 0, y: 1 },
+    attackTarget: { x: world.playerSpawn.x, y: world.playerSpawn.y },
     attackCooldowns: createEnemyAttackCooldowns(),
     hasHitPlayer: false,
     rockSlamCrashPlayed: false,
+    phaseBloomed: false,
     chainTag: "",
     chainTimer: 0,
     bleedTimer: 0,
@@ -84,9 +87,11 @@ function resetEnemyState(enemyState: EnemyState, enemy: EnemyDefinition, roomInd
   enemyState.attackIndex = 0;
   enemyState.currentAttack = "rock_spray";
   enemyState.attackForward = { x: 0, y: 1 };
+  enemyState.attackTarget = { x: world.playerSpawn.x, y: world.playerSpawn.y };
   enemyState.attackCooldowns = createEnemyAttackCooldowns();
   enemyState.hasHitPlayer = false;
   enemyState.rockSlamCrashPlayed = false;
+  enemyState.phaseBloomed = false;
   enemyState.chainTag = "";
   enemyState.chainTimer = 0;
   enemyState.bleedTimer = 0;
@@ -111,9 +116,38 @@ export function clearRoomProjectiles(state: GameState) {
   state.combat.verdantExplosions.length = 0;
   state.combat.moonwellBeams.length = 0;
   state.combat.moonBurstEffects.length = 0;
+  state.combat.rootbreakerShockwaves.length = 0;
+  state.combat.thornwallCounters.length = 0;
+  state.combat.motherloadBreakers.length = 0;
+  state.combat.verdantGuillotines.length = 0;
   state.combat.enemyRockThrows.length = 0;
   state.combat.shroomSporeClouds.length = 0;
   state.combat.shroomlings.length = 0;
   state.combat.treeGoblinHeads.length = 0;
+  state.combat.nightbloomThorns.length = 0;
+  state.combat.nightbloomPetals.length = 0;
+  state.combat.nightbloomRootBursts.length = 0;
+  state.combat.nightbloomNovaWaves.length = 0;
+  state.combat.nightbloomPetalImpacts.length = 0;
+  state.combat.obsidianLances.length = 0;
+  state.combat.obsidianShards.length = 0;
+  state.combat.obsidianSmites.length = 0;
+  state.combat.obsidianWheels.length = 0;
+  state.combat.obsidianImpacts.length = 0;
+  state.combat.abyssalBellShards.length = 0;
+  state.combat.abyssalFanShards.length = 0;
+  state.combat.abyssalGraveMarks.length = 0;
+  state.combat.abyssalNovas.length = 0;
+  state.combat.abyssalImpacts.length = 0;
+  state.combat.briarheartSkewers.length = 0;
+  state.combat.briarheartSeeds.length = 0;
+  state.combat.briarheartVineEruptions.length = 0;
+  state.combat.briarheartPollenNovas.length = 0;
+  state.combat.briarheartImpacts.length = 0;
+  state.combat.woundclockBolts.length = 0;
+  state.combat.woundclockGearOrbs.length = 0;
+  state.combat.woundclockSweeps.length = 0;
+  state.combat.woundclockRifts.length = 0;
+  state.combat.woundclockImpacts.length = 0;
   state.combat.motherLoadWindow = createMotherLoadWindowState();
 }

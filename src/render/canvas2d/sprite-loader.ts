@@ -58,6 +58,132 @@ const spinningHeadFrameUrls = import.meta.glob("../../../assets/monsters/tree_go
   query: "?url",
 }) as Record<string, string>;
 
+const nightbloomThornFrameUrls = import.meta.glob("../../../assets/monsters/nightbloom_matriarch/thorn_lance_projectile/frames/thorn_lance_[0-9][0-9].png", {
+  eager: true,
+  import: "default",
+  query: "?url",
+}) as Record<string, string>;
+
+const nightbloomPetalFrameUrls = import.meta.glob("../../../assets/monsters/nightbloom_matriarch/petal_shard_projectile/frames/petal_shard_[0-9][0-9].png", {
+  eager: true,
+  import: "default",
+  query: "?url",
+}) as Record<string, string>;
+
+const nightbloomRootBurstFrameUrls = import.meta.glob("../../../assets/monsters/nightbloom_matriarch/root_burst_effect/frames/root_burst_[0-9][0-9].png", {
+  eager: true,
+  import: "default",
+  query: "?url",
+}) as Record<string, string>;
+
+const nightbloomNovaFrameUrls = import.meta.glob("../../../assets/monsters/nightbloom_matriarch/nightbloom_nova_effect/frames/nightbloom_nova_[0-9][0-9].png", {
+  eager: true,
+  import: "default",
+  query: "?url",
+}) as Record<string, string>;
+
+const nightbloomPetalImpactFrameUrls = import.meta.glob("../../../assets/monsters/nightbloom_matriarch/petal_impact_effect/frames/petal_impact_[0-9][0-9].png", {
+  eager: true,
+  import: "default",
+  query: "?url",
+}) as Record<string, string>;
+
+const obsidianLanceFrameUrls = import.meta.glob("../../../assets/monsters/obsidian_reliquary/glass_lance_projectile/frames/glass_lance_[0-9][0-9].png", {
+  eager: true,
+  import: "default",
+  query: "?url",
+}) as Record<string, string>;
+
+const obsidianShardFrameUrls = import.meta.glob("../../../assets/monsters/obsidian_reliquary/spiral_shard_projectile/frames/spiral_shard_[0-9][0-9].png", {
+  eager: true,
+  import: "default",
+  query: "?url",
+}) as Record<string, string>;
+
+const obsidianSmiteFrameUrls = import.meta.glob("../../../assets/monsters/obsidian_reliquary/smite_impact_effect/frames/smite_impact_[0-9][0-9].png", {
+  eager: true,
+  import: "default",
+  query: "?url",
+}) as Record<string, string>;
+
+const obsidianWheelFrameUrls = import.meta.glob("../../../assets/monsters/obsidian_reliquary/wheel_nova_effect/frames/wheel_nova_[0-9][0-9].png", {
+  eager: true,
+  import: "default",
+  query: "?url",
+}) as Record<string, string>;
+
+const abyssalBellShardFrameUrls = import.meta.glob("../../../assets/monsters/abyssal_bellwraith/bell_shard_projectile/frames/bell_shard_[0-9][0-9].png", {
+  eager: true,
+  import: "default",
+  query: "?url",
+}) as Record<string, string>;
+
+const abyssalTollImpactFrameUrls = import.meta.glob("../../../assets/monsters/abyssal_bellwraith/bell_toll_impact/frames/bell_toll_impact_[0-9][0-9].png", {
+  eager: true,
+  import: "default",
+  query: "?url",
+}) as Record<string, string>;
+
+const abyssalNovaFrameUrls = import.meta.glob("../../../assets/monsters/abyssal_bellwraith/bell_toll_nova/frames/bell_toll_nova_[0-9][0-9].png", {
+  eager: true,
+  import: "default",
+  query: "?url",
+}) as Record<string, string>;
+
+const briarheartSkewerFrameUrls = import.meta.glob("../../../assets/monsters/briarheart_sovereign/briar_skewer_projectile/frames/briar_skewer_[0-9][0-9].png", {
+  eager: true,
+  import: "default",
+  query: "?url",
+}) as Record<string, string>;
+
+const briarheartSeedFrameUrls = import.meta.glob("../../../assets/monsters/briarheart_sovereign/cursed_seed_projectile/frames/cursed_seed_[0-9][0-9].png", {
+  eager: true,
+  import: "default",
+  query: "?url",
+}) as Record<string, string>;
+
+const briarheartVineFrameUrls = import.meta.glob("../../../assets/monsters/briarheart_sovereign/vine_eruption_effect/frames/vine_eruption_[0-9][0-9].png", {
+  eager: true,
+  import: "default",
+  query: "?url",
+}) as Record<string, string>;
+
+const briarheartNovaFrameUrls = import.meta.glob("../../../assets/monsters/briarheart_sovereign/pollen_nova_effect/frames/pollen_nova_[0-9][0-9].png", {
+  eager: true,
+  import: "default",
+  query: "?url",
+}) as Record<string, string>;
+
+const briarheartImpactFrameUrls = import.meta.glob("../../../assets/monsters/briarheart_sovereign/seed_impact_effect/frames/seed_impact_[0-9][0-9].png", {
+  eager: true,
+  import: "default",
+  query: "?url",
+}) as Record<string, string>;
+
+const woundclockBoltFrameUrls = import.meta.glob("../../../assets/monsters/woundclock_arbiter/chrono_bolt_projectile/frames/chrono_bolt_[0-9][0-9].png", {
+  eager: true,
+  import: "default",
+  query: "?url",
+}) as Record<string, string>;
+
+const woundclockGearOrbFrameUrls = import.meta.glob("../../../assets/monsters/woundclock_arbiter/gear_orb_projectile/frames/gear_orb_[0-9][0-9].png", {
+  eager: true,
+  import: "default",
+  query: "?url",
+}) as Record<string, string>;
+
+const woundclockImpactFrameUrls = import.meta.glob("../../../assets/monsters/woundclock_arbiter/clock_impact_effect/frames/clock_impact_[0-9][0-9].png", {
+  eager: true,
+  import: "default",
+  query: "?url",
+}) as Record<string, string>;
+
+const woundclockRiftFrameUrls = import.meta.glob("../../../assets/monsters/woundclock_arbiter/time_rift_effect/frames/time_rift_[0-9][0-9].png", {
+  eager: true,
+  import: "default",
+  query: "?url",
+}) as Record<string, string>;
+
 const motherslashWaveFrameUrls = import.meta.glob(
   "../../../assets/characters/green_warrior/special_effects/motherslash_pulse/frames/circle_special_effect_hollow_outer_pulse_padded_[0-9][0-9].png",
   {
@@ -87,6 +213,42 @@ const moonwellBeamFrameUrls = import.meta.glob(
 
 const moonBurstFrameUrls = import.meta.glob(
   "../../../assets/characters/purple_mage/special_effects/moon_burst/moon_burst-*.png",
+  {
+    eager: true,
+    import: "default",
+    query: "?url",
+  },
+) as Record<string, string>;
+
+const rootbreakerShockwaveFrameUrls = import.meta.glob(
+  "../../../assets/characters/green_warrior/abilities/rootbreaker_cleave/shockwave/frames/{down,left,right,up}/rootbreaker_shockwave_*_[0-9][0-9].png",
+  {
+    eager: true,
+    import: "default",
+    query: "?url",
+  },
+) as Record<string, string>;
+
+const thornwallCounterFrameUrls = import.meta.glob(
+  "../../../assets/characters/green_warrior/abilities/thornwall_counter/thornwall/frames/{down,left,right,up}/thornwall_counter_fx_*_[0-9][0-9].png",
+  {
+    eager: true,
+    import: "default",
+    query: "?url",
+  },
+) as Record<string, string>;
+
+const motherloadBreakerFrameUrls = import.meta.glob(
+  "../../../assets/characters/green_warrior/abilities/motherload_breaker/rupture/frames/{down,left,right,up}/motherload_breaker_fx_*_[0-9][0-9].png",
+  {
+    eager: true,
+    import: "default",
+    query: "?url",
+  },
+) as Record<string, string>;
+
+const verdantGuillotineFrameUrls = import.meta.glob(
+  "../../../assets/characters/green_warrior/abilities/verdant_guillotine/impact/frames/{down,left,right,up}/verdant_guillotine_fx_*_[0-9][0-9].png",
   {
     eager: true,
     import: "default",
@@ -169,6 +331,48 @@ async function loadWorldAndEffectAssets(): Promise<Omit<RenderAssets, "playerSpr
     .sort(([left], [right]) => left.localeCompare(right));
   const spinningHeadEntries = Object.entries(spinningHeadFrameUrls)
     .sort(([left], [right]) => left.localeCompare(right));
+  const nightbloomThornEntries = Object.entries(nightbloomThornFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
+  const nightbloomPetalEntries = Object.entries(nightbloomPetalFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
+  const nightbloomRootBurstEntries = Object.entries(nightbloomRootBurstFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
+  const nightbloomNovaEntries = Object.entries(nightbloomNovaFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
+  const nightbloomPetalImpactEntries = Object.entries(nightbloomPetalImpactFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
+  const obsidianLanceEntries = Object.entries(obsidianLanceFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
+  const obsidianShardEntries = Object.entries(obsidianShardFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
+  const obsidianSmiteEntries = Object.entries(obsidianSmiteFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
+  const obsidianWheelEntries = Object.entries(obsidianWheelFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
+  const abyssalBellShardEntries = Object.entries(abyssalBellShardFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
+  const abyssalTollImpactEntries = Object.entries(abyssalTollImpactFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
+  const abyssalNovaEntries = Object.entries(abyssalNovaFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
+  const briarheartSkewerEntries = Object.entries(briarheartSkewerFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
+  const briarheartSeedEntries = Object.entries(briarheartSeedFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
+  const briarheartVineEntries = Object.entries(briarheartVineFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
+  const briarheartNovaEntries = Object.entries(briarheartNovaFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
+  const briarheartImpactEntries = Object.entries(briarheartImpactFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
+  const woundclockBoltEntries = Object.entries(woundclockBoltFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
+  const woundclockGearOrbEntries = Object.entries(woundclockGearOrbFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
+  const woundclockImpactEntries = Object.entries(woundclockImpactFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
+  const woundclockRiftEntries = Object.entries(woundclockRiftFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
   const motherslashWaveEntries = Object.entries(motherslashWaveFrameUrls)
     .sort(([left], [right]) => left.localeCompare(right));
   const verdantExplosionEntries = Object.entries(verdantExplosionFrameUrls)
@@ -177,10 +381,18 @@ async function loadWorldAndEffectAssets(): Promise<Omit<RenderAssets, "playerSpr
     .sort(([left], [right]) => left.localeCompare(right));
   const moonBurstEntries = Object.entries(moonBurstFrameUrls)
     .sort(([left], [right]) => frameNumberFromPath(left) - frameNumberFromPath(right));
+  const rootbreakerShockwaveEntries = Object.entries(rootbreakerShockwaveFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
+  const thornwallCounterEntries = Object.entries(thornwallCounterFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
+  const motherloadBreakerEntries = Object.entries(motherloadBreakerFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
+  const verdantGuillotineEntries = Object.entries(verdantGuillotineFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
   const codgerIdleEntries = Object.entries(codgerIdleFrameUrls)
     .sort(([left], [right]) => frameNumberFromPath(left) - frameNumberFromPath(right));
 
-  const [magicMissileFrames, moonfallFrames, enemyRockThrowFrames, poisonCloudFrames, shroomlingFrames, spinningHeadFrames, motherslashWaveFrames, verdantExplosionFrames, moonwellBeamFrames, moonBurstFrames, codgerIdleFrames] = await Promise.all([
+  const [magicMissileFrames, moonfallFrames, enemyRockThrowFrames, poisonCloudFrames, shroomlingFrames, spinningHeadFrames, nightbloomThornFrames, nightbloomPetalFrames, nightbloomRootBurstFrames, nightbloomNovaFrames, nightbloomPetalImpactFrames, obsidianLanceFrames, obsidianShardFrames, obsidianSmiteFrames, obsidianWheelFrames, abyssalBellShardFrames, abyssalTollImpactFrames, abyssalNovaFrames, briarheartSkewerFrames, briarheartSeedFrames, briarheartVineFrames, briarheartNovaFrames, briarheartImpactFrames, woundclockBoltFrames, woundclockGearOrbFrames, woundclockImpactFrames, woundclockRiftFrames, motherslashWaveFrames, verdantExplosionFrames, moonwellBeamFrames, moonBurstFrames, rootbreakerShockwaveFrames, thornwallCounterFrames, motherloadBreakerFrames, verdantGuillotineFrames, codgerIdleFrames] = await Promise.all([
     magicMissileEntries.length > 0
       ? Promise.all(magicMissileEntries.map(([, url]) => loadImage(url).then(makeImageFrame)))
       : loadImage(magicMissileUrl).then(makeGreenScreenFrame).then((frame) => [frame]),
@@ -191,10 +403,35 @@ async function loadWorldAndEffectAssets(): Promise<Omit<RenderAssets, "playerSpr
     Promise.all(poisonCloudEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
     loadDirectionalFrameMap(shroomlingEntries),
     Promise.all(spinningHeadEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(nightbloomThornEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(nightbloomPetalEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(nightbloomRootBurstEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(nightbloomNovaEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(nightbloomPetalImpactEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(obsidianLanceEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(obsidianShardEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(obsidianSmiteEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(obsidianWheelEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(abyssalBellShardEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(abyssalTollImpactEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(abyssalNovaEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(briarheartSkewerEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(briarheartSeedEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(briarheartVineEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(briarheartNovaEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(briarheartImpactEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(woundclockBoltEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(woundclockGearOrbEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(woundclockImpactEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(woundclockRiftEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
     Promise.all(motherslashWaveEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
     Promise.all(verdantExplosionEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
     Promise.all(moonwellBeamEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
     Promise.all(moonBurstEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    loadCardinalFrameMap(rootbreakerShockwaveEntries),
+    loadCardinalFrameMap(thornwallCounterEntries),
+    loadCardinalFrameMap(motherloadBreakerEntries),
+    loadCardinalFrameMap(verdantGuillotineEntries),
     codgerIdleEntries.length > 0
       ? Promise.all(codgerIdleEntries.map(([, url]) => loadImage(url).then(makeImageFrame)))
       : loadImage(codgerIdleSheetUrl).then((image) => splitHorizontalFrames(image, 10)),
@@ -211,13 +448,57 @@ async function loadWorldAndEffectAssets(): Promise<Omit<RenderAssets, "playerSpr
     poisonCloudFrames,
     shroomlingFrames,
     spinningHeadFrames,
+    nightbloomThornFrames,
+    nightbloomPetalFrames,
+    nightbloomRootBurstFrames,
+    nightbloomNovaFrames,
+    nightbloomPetalImpactFrames,
+    obsidianLanceFrames,
+    obsidianShardFrames,
+    obsidianSmiteFrames,
+    obsidianWheelFrames,
+    abyssalBellShardFrames,
+    abyssalTollImpactFrames,
+    abyssalNovaFrames,
+    briarheartSkewerFrames,
+    briarheartSeedFrames,
+    briarheartVineFrames,
+    briarheartNovaFrames,
+    briarheartImpactFrames,
+    woundclockBoltFrames,
+    woundclockGearOrbFrames,
+    woundclockImpactFrames,
+    woundclockRiftFrames,
     moonfallFrames,
     motherslashWaveFrames,
     verdantExplosionFrames,
+    rootbreakerShockwaveFrames,
+    thornwallCounterFrames,
+    motherloadBreakerFrames,
+    verdantGuillotineFrames,
     moonwellBeamFrames,
     moonBurstFrames,
     codgerIdleFrames,
   };
+}
+
+async function loadCardinalFrameMap(entries: [string, string][]): Promise<Partial<Record<CardinalDirectionName, SpriteFrame[]>>> {
+  const groupedEntries: Partial<Record<CardinalDirectionName, [string, string][]>> = {};
+
+  entries.forEach(([path, url]) => {
+    const direction = path.match(/\/frames\/(down|left|right|up)\//)?.[1] as CardinalDirectionName | undefined;
+    if (!direction) return;
+    groupedEntries[direction] ??= [];
+    groupedEntries[direction]!.push([path, url]);
+  });
+
+  const frames: Partial<Record<CardinalDirectionName, SpriteFrame[]>> = {};
+  await Promise.all((Object.keys(groupedEntries) as CardinalDirectionName[]).map(async (direction) => {
+    const directionEntries = groupedEntries[direction]!.sort(([left], [right]) => frameNumberFromPath(left) - frameNumberFromPath(right));
+    frames[direction] = await Promise.all(directionEntries.map(([, url]) => loadImage(url).then(makeImageFrame)));
+  }));
+
+  return frames;
 }
 
 function frameNumberFromPath(path: string) {

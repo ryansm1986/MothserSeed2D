@@ -1,0 +1,175 @@
+{
+  "target": "creature",
+  "mode": "cast",
+  "prompt": "",
+  "role": "",
+  "input": "assets\\monsters\\woundclock_arbiter\\phase_zero\\raw\\woundclock_phase_zero_raw.png",
+  "threshold": 100,
+  "edge_threshold": 150,
+  "duration": 200,
+  "rows": 2,
+  "cols": 2,
+  "cell_size": 256,
+  "fit_scale": 0.82,
+  "trim_border": 4,
+  "edge_clean_depth": 3,
+  "align": "feet",
+  "shared_scale": true,
+  "component_mode": "largest",
+  "component_padding": 12,
+  "min_component_area": 1,
+  "edge_touch_margin": 0,
+  "frame_labels": [
+    "phase_zero_down-1",
+    "phase_zero_down-2",
+    "phase_zero_down-3",
+    "phase_zero_down-4"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        627,
+        627
+      ],
+      "component_mode": "largest",
+      "component_count": 2,
+      "selected_component_area": 109515,
+      "selected_component_bbox": [
+        108,
+        74,
+        532,
+        561
+      ],
+      "crop_bbox": [
+        96,
+        62,
+        544,
+        573
+      ],
+      "edge_touch": false,
+      "output_size": [
+        176,
+        201
+      ],
+      "paste_position": [
+        40,
+        32
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        627,
+        0,
+        1254,
+        627
+      ],
+      "component_mode": "largest",
+      "component_count": 153,
+      "selected_component_area": 102869,
+      "selected_component_bbox": [
+        40,
+        91,
+        534,
+        585
+      ],
+      "crop_bbox": [
+        28,
+        79,
+        546,
+        597
+      ],
+      "edge_touch": false,
+      "output_size": [
+        204,
+        204
+      ],
+      "paste_position": [
+        26,
+        29
+      ]
+    },
+    {
+      "grid": [
+        1,
+        0
+      ],
+      "source_box": [
+        0,
+        627,
+        627,
+        1254
+      ],
+      "component_mode": "largest",
+      "component_count": 243,
+      "selected_component_area": 84275,
+      "selected_component_bbox": [
+        95,
+        140,
+        523,
+        538
+      ],
+      "crop_bbox": [
+        83,
+        128,
+        535,
+        550
+      ],
+      "edge_touch": false,
+      "output_size": [
+        178,
+        166
+      ],
+      "paste_position": [
+        39,
+        67
+      ]
+    },
+    {
+      "grid": [
+        1,
+        1
+      ],
+      "source_box": [
+        627,
+        627,
+        1254,
+        1254
+      ],
+      "component_mode": "largest",
+      "component_count": 38,
+      "selected_component_area": 122073,
+      "selected_component_bbox": [
+        51,
+        38,
+        519,
+        547
+      ],
+      "crop_bbox": [
+        39,
+        26,
+        531,
+        559
+      ],
+      "edge_touch": false,
+      "output_size": [
+        193,
+        209
+      ],
+      "paste_position": [
+        31,
+        24
+      ]
+    }
+  ],
+  "edge_touch_frames": []
+}

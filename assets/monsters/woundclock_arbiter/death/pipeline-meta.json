@@ -1,0 +1,184 @@
+{
+  "target": "creature",
+  "mode": "death",
+  "prompt": "",
+  "role": "",
+  "input": "assets\\monsters\\woundclock_arbiter\\death\\raw\\woundclock_death_raw.png",
+  "threshold": 100,
+  "edge_threshold": 150,
+  "duration": 200,
+  "rows": 2,
+  "cols": 2,
+  "cell_size": 256,
+  "fit_scale": 0.82,
+  "trim_border": 4,
+  "edge_clean_depth": 3,
+  "align": "feet",
+  "shared_scale": true,
+  "component_mode": "largest",
+  "component_padding": 12,
+  "min_component_area": 1,
+  "edge_touch_margin": 0,
+  "frame_labels": [
+    "death_down-1",
+    "death_down-2",
+    "death_down-3",
+    "death_down-4"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        627,
+        627
+      ],
+      "component_mode": "largest",
+      "component_count": 13,
+      "selected_component_area": 122410,
+      "selected_component_bbox": [
+        27,
+        42,
+        590,
+        566
+      ],
+      "crop_bbox": [
+        15,
+        30,
+        602,
+        578
+      ],
+      "edge_touch": false,
+      "output_size": [
+        208,
+        194
+      ],
+      "paste_position": [
+        24,
+        39
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        627,
+        0,
+        1254,
+        627
+      ],
+      "component_mode": "largest",
+      "component_count": 40,
+      "selected_component_area": 129283,
+      "selected_component_bbox": [
+        0,
+        68,
+        580,
+        571
+      ],
+      "crop_bbox": [
+        0,
+        56,
+        592,
+        583
+      ],
+      "edge_touch": true,
+      "output_size": [
+        209,
+        186
+      ],
+      "paste_position": [
+        23,
+        47
+      ]
+    },
+    {
+      "grid": [
+        1,
+        0
+      ],
+      "source_box": [
+        0,
+        627,
+        627,
+        1254
+      ],
+      "component_mode": "largest",
+      "component_count": 81,
+      "selected_component_area": 111677,
+      "selected_component_bbox": [
+        32,
+        56,
+        581,
+        540
+      ],
+      "crop_bbox": [
+        20,
+        44,
+        593,
+        552
+      ],
+      "edge_touch": false,
+      "output_size": [
+        203,
+        180
+      ],
+      "paste_position": [
+        26,
+        53
+      ]
+    },
+    {
+      "grid": [
+        1,
+        1
+      ],
+      "source_box": [
+        627,
+        627,
+        1254,
+        1254
+      ],
+      "component_mode": "largest",
+      "component_count": 52,
+      "selected_component_area": 105481,
+      "selected_component_bbox": [
+        1,
+        128,
+        560,
+        543
+      ],
+      "crop_bbox": [
+        0,
+        116,
+        572,
+        555
+      ],
+      "edge_touch": true,
+      "output_size": [
+        202,
+        155
+      ],
+      "paste_position": [
+        27,
+        78
+      ]
+    }
+  ],
+  "edge_touch_frames": [
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      1
+    ]
+  ]
+}

@@ -1,0 +1,155 @@
+{
+  "target": "asset",
+  "mode": "projectile",
+  "prompt": "Wraith bell shard projectile loop, 1x4, bronze shard with pale blue spectral flame, solid magenta background.",
+  "role": "",
+  "input": "D:\\projects\\MotherSeed2D\\assets\\monsters\\abyssal_bellwraith\\bell_shard_projectile\\raw\\imagegen-raw.png",
+  "threshold": 100,
+  "edge_threshold": 150,
+  "duration": 110,
+  "rows": 1,
+  "cols": 4,
+  "cell_size": 128,
+  "fit_scale": 0.76,
+  "trim_border": 4,
+  "edge_clean_depth": 3,
+  "align": "center",
+  "shared_scale": true,
+  "component_mode": "all",
+  "component_padding": 10,
+  "min_component_area": 40,
+  "edge_touch_margin": 0,
+  "frame_labels": [
+    "bell_shard-1",
+    "bell_shard-2",
+    "bell_shard-3",
+    "bell_shard-4"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        543,
+        724
+      ],
+      "component_mode": "all",
+      "component_count": 4,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        74,
+        210,
+        471,
+        481
+      ],
+      "edge_touch": false,
+      "output_size": [
+        96,
+        65
+      ],
+      "paste_position": [
+        16,
+        31
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        543,
+        0,
+        1086,
+        724
+      ],
+      "component_mode": "all",
+      "component_count": 4,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        59,
+        211,
+        460,
+        481
+      ],
+      "edge_touch": false,
+      "output_size": [
+        97,
+        65
+      ],
+      "paste_position": [
+        15,
+        31
+      ]
+    },
+    {
+      "grid": [
+        0,
+        2
+      ],
+      "source_box": [
+        1086,
+        0,
+        1629,
+        724
+      ],
+      "component_mode": "all",
+      "component_count": 5,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        49,
+        206,
+        437,
+        480
+      ],
+      "edge_touch": false,
+      "output_size": [
+        94,
+        66
+      ],
+      "paste_position": [
+        17,
+        31
+      ]
+    },
+    {
+      "grid": [
+        0,
+        3
+      ],
+      "source_box": [
+        1629,
+        0,
+        2172,
+        724
+      ],
+      "component_mode": "all",
+      "component_count": 4,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        22,
+        226,
+        422,
+        481
+      ],
+      "edge_touch": false,
+      "output_size": [
+        97,
+        61
+      ],
+      "paste_position": [
+        15,
+        33
+      ]
+    }
+  ],
+  "edge_touch_frames": []
+}

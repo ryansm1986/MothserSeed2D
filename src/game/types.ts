@@ -12,11 +12,39 @@ export type AnimationName =
   | "attack1"
   | "attack1_side_slash"
   | "front_flip_slash"
+  | "rootbreaker_cleave"
+  | "thornwall_counter"
+  | "motherload_breaker"
+  | "verdant_guillotine"
   | "attack2"
   | "damage"
   | "victory";
-export type MonsterAnimationName = "idle" | "walk" | "run" | "rock_slam" | "rock_spray" | "rock_throw" | "bite" | "death";
-export type MonsterId = "moss_golem" | "tree_goblin" | "shroom_boy";
+export type MonsterAnimationName =
+  | "idle"
+  | "walk"
+  | "run"
+  | "rock_slam"
+  | "rock_spray"
+  | "rock_throw"
+  | "bite"
+  | "cast"
+  | "thorn_lance"
+  | "petal_fan"
+  | "root_snare"
+  | "nova"
+  | "phase_bloom"
+  | "phase_rupture"
+  | "phase_toll"
+  | "death";
+export type MonsterId =
+  | "moss_golem"
+  | "tree_goblin"
+  | "shroom_boy"
+  | "nightbloom_matriarch"
+  | "obsidian_reliquary"
+  | "abyssal_bellwraith"
+  | "briarheart_sovereign"
+  | "woundclock_arbiter";
 export type TelegraphKind =
   | "rock_slam"
   | "rock_spray"
@@ -25,7 +53,32 @@ export type TelegraphKind =
   | "shroom_toss"
   | "bite"
   | "head_throw"
-  | "arm_attack";
+  | "arm_attack"
+  | "thorn_lance"
+  | "petal_fan"
+  | "root_snare"
+  | "nightbloom_nova"
+  | "phase_bloom"
+  | "glass_lance"
+  | "shard_spiral"
+  | "reliquary_smite"
+  | "penitent_wheel"
+  | "phase_rupture"
+  | "bell_shard"
+  | "tolling_fan"
+  | "grave_mark"
+  | "dirge_nova"
+  | "phase_toll"
+  | "briar_skewer"
+  | "seed_barrage"
+  | "strangler_grove"
+  | "pollen_nova"
+  | "sovereign_bloom"
+  | "chrono_lance"
+  | "gear_orbit"
+  | "clockhand_sweep"
+  | "time_rift"
+  | "hour_zero";
 export type CombatState = "idle" | "windup" | "active" | "recovery" | "dead";
 export type PlayerLifeState = "alive" | "dead";
 
@@ -71,7 +124,15 @@ export type SpecialAbility = {
   range: number;
 };
 
-export type LatticeAbilityKind = "basic_attack_1" | "combo_attack" | "haste" | "front_flip_slash" | "moonveil_flourish";
+export type LatticeAbilityKind =
+  | "basic_attack_1"
+  | "combo_attack"
+  | "haste"
+  | "front_flip_slash"
+  | "moonveil_flourish"
+  | "rootbreaker_cleave"
+  | "thornwall_counter"
+  | "verdant_guillotine";
 export type LatticeAbilitySource = "class" | "gear";
 export type LatticeAbilityTag = "Finisher";
 

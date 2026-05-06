@@ -1,0 +1,175 @@
+{
+  "target": "creature",
+  "mode": "impact",
+  "prompt": "Briarheart seed impact burst sheet generated fresh for MotherSeed 2D.",
+  "role": "",
+  "input": "assets\\monsters\\briarheart_sovereign\\seed_impact_effect\\raw\\imagegen-raw.png",
+  "threshold": 100,
+  "edge_threshold": 150,
+  "duration": 200,
+  "rows": 1,
+  "cols": 4,
+  "cell_size": 128,
+  "fit_scale": 0.9,
+  "trim_border": 4,
+  "edge_clean_depth": 3,
+  "align": "feet",
+  "shared_scale": true,
+  "component_mode": "largest",
+  "component_padding": 2,
+  "min_component_area": 1,
+  "edge_touch_margin": 0,
+  "frame_labels": [
+    "seed_impact-1",
+    "seed_impact-2",
+    "seed_impact-3",
+    "seed_impact-4"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        543,
+        724
+      ],
+      "component_mode": "largest",
+      "component_count": 39,
+      "selected_component_area": 10209,
+      "selected_component_bbox": [
+        171,
+        272,
+        348,
+        441
+      ],
+      "crop_bbox": [
+        169,
+        270,
+        350,
+        443
+      ],
+      "edge_touch": false,
+      "output_size": [
+        56,
+        54
+      ],
+      "paste_position": [
+        36,
+        68
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        543,
+        0,
+        1086,
+        724
+      ],
+      "component_mode": "largest",
+      "component_count": 83,
+      "selected_component_area": 40418,
+      "selected_component_bbox": [
+        64,
+        162,
+        427,
+        504
+      ],
+      "crop_bbox": [
+        62,
+        160,
+        429,
+        506
+      ],
+      "edge_touch": false,
+      "output_size": [
+        115,
+        108
+      ],
+      "paste_position": [
+        6,
+        14
+      ]
+    },
+    {
+      "grid": [
+        0,
+        2
+      ],
+      "source_box": [
+        1086,
+        0,
+        1629,
+        724
+      ],
+      "component_mode": "largest",
+      "component_count": 223,
+      "selected_component_area": 4395,
+      "selected_component_bbox": [
+        317,
+        395,
+        448,
+        482
+      ],
+      "crop_bbox": [
+        315,
+        393,
+        450,
+        484
+      ],
+      "edge_touch": false,
+      "output_size": [
+        42,
+        28
+      ],
+      "paste_position": [
+        43,
+        94
+      ]
+    },
+    {
+      "grid": [
+        0,
+        3
+      ],
+      "source_box": [
+        1629,
+        0,
+        2172,
+        724
+      ],
+      "component_mode": "largest",
+      "component_count": 97,
+      "selected_component_area": 561,
+      "selected_component_bbox": [
+        113,
+        228,
+        154,
+        273
+      ],
+      "crop_bbox": [
+        111,
+        226,
+        156,
+        275
+      ],
+      "edge_touch": false,
+      "output_size": [
+        14,
+        15
+      ],
+      "paste_position": [
+        57,
+        107
+      ]
+    }
+  ],
+  "edge_touch_frames": []
+}

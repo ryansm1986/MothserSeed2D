@@ -1,0 +1,249 @@
+{
+  "target": "asset",
+  "mode": "cast",
+  "prompt": "Abyssal Bellwraith high resolution casting loop, 2x3, cracked bronze bell torso, black robes, blue-black toll sigil, solid magenta background.",
+  "role": "",
+  "input": "D:\\projects\\MotherSeed2D\\assets\\monsters\\abyssal_bellwraith\\cast\\raw\\imagegen-raw.png",
+  "threshold": 100,
+  "edge_threshold": 150,
+  "duration": 110,
+  "rows": 2,
+  "cols": 3,
+  "cell_size": 256,
+  "fit_scale": 0.88,
+  "trim_border": 4,
+  "edge_clean_depth": 3,
+  "align": "center",
+  "shared_scale": true,
+  "component_mode": "largest",
+  "component_padding": 12,
+  "min_component_area": 40,
+  "edge_touch_margin": 0,
+  "frame_labels": [
+    "cast-1",
+    "cast-2",
+    "cast-3",
+    "cast-4",
+    "cast-5",
+    "cast-6"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        482,
+        543
+      ],
+      "component_mode": "largest",
+      "component_count": 5,
+      "selected_component_area": 69690,
+      "selected_component_bbox": [
+        92,
+        84,
+        413,
+        497
+      ],
+      "crop_bbox": [
+        80,
+        72,
+        425,
+        509
+      ],
+      "edge_touch": false,
+      "output_size": [
+        175,
+        222
+      ],
+      "paste_position": [
+        40,
+        17
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        482,
+        0,
+        964,
+        543
+      ],
+      "component_mode": "largest",
+      "component_count": 5,
+      "selected_component_area": 64612,
+      "selected_component_bbox": [
+        92,
+        84,
+        385,
+        497
+      ],
+      "crop_bbox": [
+        80,
+        72,
+        397,
+        509
+      ],
+      "edge_touch": false,
+      "output_size": [
+        161,
+        222
+      ],
+      "paste_position": [
+        47,
+        17
+      ]
+    },
+    {
+      "grid": [
+        0,
+        2
+      ],
+      "source_box": [
+        964,
+        0,
+        1446,
+        543
+      ],
+      "component_mode": "largest",
+      "component_count": 3,
+      "selected_component_area": 66679,
+      "selected_component_bbox": [
+        56,
+        84,
+        390,
+        497
+      ],
+      "crop_bbox": [
+        44,
+        72,
+        402,
+        509
+      ],
+      "edge_touch": false,
+      "output_size": [
+        182,
+        222
+      ],
+      "paste_position": [
+        37,
+        17
+      ]
+    },
+    {
+      "grid": [
+        1,
+        0
+      ],
+      "source_box": [
+        0,
+        543,
+        482,
+        1086
+      ],
+      "component_mode": "largest",
+      "component_count": 5,
+      "selected_component_area": 69721,
+      "selected_component_bbox": [
+        94,
+        20,
+        407,
+        436
+      ],
+      "crop_bbox": [
+        82,
+        8,
+        419,
+        448
+      ],
+      "edge_touch": false,
+      "output_size": [
+        171,
+        223
+      ],
+      "paste_position": [
+        42,
+        16
+      ]
+    },
+    {
+      "grid": [
+        1,
+        1
+      ],
+      "source_box": [
+        482,
+        543,
+        964,
+        1086
+      ],
+      "component_mode": "largest",
+      "component_count": 15,
+      "selected_component_area": 74874,
+      "selected_component_bbox": [
+        55,
+        23,
+        424,
+        442
+      ],
+      "crop_bbox": [
+        43,
+        11,
+        436,
+        454
+      ],
+      "edge_touch": false,
+      "output_size": [
+        199,
+        225
+      ],
+      "paste_position": [
+        28,
+        15
+      ]
+    },
+    {
+      "grid": [
+        1,
+        2
+      ],
+      "source_box": [
+        964,
+        543,
+        1446,
+        1086
+      ],
+      "component_mode": "largest",
+      "component_count": 4,
+      "selected_component_area": 69354,
+      "selected_component_bbox": [
+        64,
+        24,
+        384,
+        439
+      ],
+      "crop_bbox": [
+        52,
+        12,
+        396,
+        451
+      ],
+      "edge_touch": false,
+      "output_size": [
+        174,
+        223
+      ],
+      "paste_position": [
+        41,
+        16
+      ]
+    }
+  ],
+  "edge_touch_frames": []
+}

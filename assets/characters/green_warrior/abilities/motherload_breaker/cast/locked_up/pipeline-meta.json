@@ -1,0 +1,273 @@
+{
+  "target": "player",
+  "mode": "motherload_breaker_up",
+  "prompt": "",
+  "role": "",
+  "input": "D:\\projects\\MotherSeed2D\\assets\\characters\\green_warrior\\abilities\\motherload_breaker\\cast\\locked_up\\raw-strip.png",
+  "threshold": 100,
+  "edge_threshold": 150,
+  "duration": 200,
+  "rows": 1,
+  "cols": 6,
+  "cell_size": 128,
+  "fit_scale": 0.74,
+  "trim_border": 4,
+  "edge_clean_depth": 2,
+  "align": "feet",
+  "shared_scale": true,
+  "component_mode": "largest",
+  "component_padding": 8,
+  "min_component_area": 1,
+  "edge_touch_margin": 0,
+  "frame_labels": [
+    "motherload_breaker_up-1",
+    "motherload_breaker_up-2",
+    "motherload_breaker_up-3",
+    "motherload_breaker_up-4",
+    "motherload_breaker_up-5",
+    "motherload_breaker_up-6"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        362,
+        724
+      ],
+      "component_mode": "largest",
+      "component_count": 2,
+      "selected_component_area": 33331,
+      "selected_component_bbox": [
+        99,
+        275,
+        316,
+        573
+      ],
+      "crop_bbox": [
+        91,
+        267,
+        324,
+        581
+      ],
+      "edge_touch": false,
+      "output_size": [
+        35,
+        47
+      ],
+      "paste_position": [
+        46,
+        65
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        362,
+        0,
+        724,
+        724
+      ],
+      "component_mode": "largest",
+      "component_count": 20,
+      "selected_component_area": 36206,
+      "selected_component_bbox": [
+        58,
+        115,
+        231,
+        573
+      ],
+      "crop_bbox": [
+        50,
+        107,
+        239,
+        581
+      ],
+      "edge_touch": false,
+      "output_size": [
+        28,
+        72
+      ],
+      "paste_position": [
+        50,
+        40
+      ]
+    },
+    {
+      "grid": [
+        0,
+        2
+      ],
+      "source_box": [
+        724,
+        0,
+        1086,
+        724
+      ],
+      "component_mode": "largest",
+      "component_count": 25,
+      "selected_component_area": 41778,
+      "selected_component_bbox": [
+        26,
+        172,
+        243,
+        593
+      ],
+      "crop_bbox": [
+        18,
+        164,
+        251,
+        601
+      ],
+      "edge_touch": false,
+      "output_size": [
+        35,
+        66
+      ],
+      "paste_position": [
+        46,
+        46
+      ]
+    },
+    {
+      "grid": [
+        0,
+        3
+      ],
+      "source_box": [
+        1086,
+        0,
+        1448,
+        724
+      ],
+      "component_mode": "largest",
+      "component_count": 64,
+      "selected_component_area": 50070,
+      "selected_component_bbox": [
+        0,
+        112,
+        246,
+        597
+      ],
+      "crop_bbox": [
+        0,
+        104,
+        254,
+        605
+      ],
+      "edge_touch": true,
+      "output_size": [
+        38,
+        76
+      ],
+      "paste_position": [
+        45,
+        36
+      ]
+    },
+    {
+      "grid": [
+        0,
+        4
+      ],
+      "source_box": [
+        1448,
+        0,
+        1810,
+        724
+      ],
+      "component_mode": "largest",
+      "component_count": 70,
+      "selected_component_area": 59577,
+      "selected_component_bbox": [
+        0,
+        62,
+        261,
+        605
+      ],
+      "crop_bbox": [
+        0,
+        54,
+        269,
+        613
+      ],
+      "edge_touch": true,
+      "output_size": [
+        41,
+        85
+      ],
+      "paste_position": [
+        43,
+        27
+      ]
+    },
+    {
+      "grid": [
+        0,
+        5
+      ],
+      "source_box": [
+        1810,
+        0,
+        2172,
+        724
+      ],
+      "component_mode": "largest",
+      "component_count": 90,
+      "selected_component_area": 83994,
+      "selected_component_bbox": [
+        0,
+        12,
+        293,
+        617
+      ],
+      "crop_bbox": [
+        0,
+        4,
+        301,
+        625
+      ],
+      "edge_touch": true,
+      "output_size": [
+        45,
+        94
+      ],
+      "paste_position": [
+        41,
+        18
+      ]
+    }
+  ],
+  "edge_touch_frames": [
+    [
+      0,
+      3
+    ],
+    [
+      0,
+      4
+    ],
+    [
+      0,
+      5
+    ]
+  ],
+  "normalizedFrameSize": {
+    "width": 192,
+    "height": 192
+  },
+  "normalizedAnchor": "bottom-center",
+  "normalizedTo": "green_warrior core animation frame canvas",
+  "apparentScalePass": {
+    "targetVisibleHeightPx": 152,
+    "maxVisibleDimensionPx": 188,
+    "note": "Upscaled character content to match shipped green_warrior animation footprint."
+  }
+}

@@ -16,6 +16,7 @@
 
 - `src/game/state.ts` defines player, enemy, combat runtime, weapon Specials, Branch Lattice auto-loop state, Mother Load window state, UI flow, and events.
 - `src/game/save.ts` owns versioned local save/load data, preserving class, vitals, room, intro progress, equipment, inventory, and Branch Lattice while restoring live combat to a safe clean state.
+- `src/game/debug.ts` owns debug-only helpers for encounter teleporting and pause-menu test actions.
 - `src/game/simulation.ts` coordinates the frame update and returns `GameEvent[]`.
 - `src/game/combat/player.ts` owns movement, stamina, dodge, target lock, and facing.
 - `src/game/combat/enemy-ai.ts` owns Rootbound Elite movement, windup/active/recovery states, and hit checks.
@@ -51,6 +52,7 @@
 - `src/ui/branch-lattice.ts` creates and applies the Branch Lattice overlay view model.
 - `src/ui/mobile-controls.ts` maps phone-only virtual controls onto the existing `InputState`.
 - `src/ui/pause-menu.ts` owns pause tabs and copy.
+- `src/ui/debug-menu.ts` owns the pause-menu debug encounter controls.
 - `src/ui/event-log.ts` applies log events.
 - `src/style.css` owns DOM overlay styling, including the shared `Cinzel` UI font family.
 

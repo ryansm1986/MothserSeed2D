@@ -34,4 +34,7 @@ export function setPauseMenuCopy(targets: PauseMenuTargets, source: "gameplay" |
   targets.resumeButton.textContent = isTitleMenu ? "Back" : "Resume";
   targets.saveGameButton.classList.toggle("is-hidden", isTitleMenu);
   targets.quitToTitleButton.classList.toggle("is-hidden", isTitleMenu);
+  targets.pauseTabs
+    .find((tab) => tab.dataset.pauseTab === "debug")
+    ?.classList.toggle("is-hidden", isTitleMenu);
 }

@@ -7,14 +7,17 @@ import {
   equipInventoryItem,
   gearInventorySize,
   generateGear,
+  grantFullStarterGear,
   unequipGearSlot,
 } from "../src/game/combat/gear";
-import { dealEnemyDamage } from "../src/game/combat/damage";
+import { debugEncounterOptions, teleportToDebugEncounter } from "../src/game/debug";
+import { dealEnemyDamage, defeatPlayer } from "../src/game/combat/damage";
 import { clampToArena } from "../src/game/world/collision";
 import { world } from "../src/game/world/arena";
 import { distance } from "../src/game/math";
 import { createInputState } from "../src/game/input-actions";
 import { updateSimulation } from "../src/game/simulation";
+import { clearRoomProjectiles, spawnRoomEnemy } from "../src/game/world/rooms";
 import {
   advanceCodgerLatticeTutorial,
   canUseIntroStairs,
@@ -50,9 +53,18 @@ assert(state.combat.equippedGear.frame.latticeAbilityOptions.length === 0, "init
 assert(!state.combat.equippedItems.amulet, "warrior should start before receiving the codger amulet");
 state.combat.equippedItems.amulet = createStartingAmulet("warrior");
 assert(
-  branchLatticeFrame(state).latticeAbilityOptions.some((option) => option.kind === "front_flip_slash" && option.tags?.includes("Finisher")),
-  "warrior codger amulet should grant Panache Slash as a Finisher",
+  branchLatticeFrame(state).latticeAbilityOptions.some((option) => option.kind === "verdant_guillotine" && option.tags?.includes("Finisher")),
+  "warrior codger amulet should grant Verdant Guillotine as a Finisher",
 );
+grantFullStarterGear(state);
+assert(state.combat.equippedItems.helmet, "debug starter gear should equip a helmet");
+assert(state.combat.equippedItems.ringOne && state.combat.equippedItems.ringTwo, "debug starter gear should equip both rings");
+assert(state.combat.equippedItems.amulet?.frame.latticeAbilityOptions.some((option) => option.tags?.includes("Finisher")), "debug starter gear should include starter amulet finisher");
+const debugOptions = debugEncounterOptions();
+assert(debugOptions.length >= 5, "debug menu should expose authored encounters");
+teleportToDebugEncounter(state, debugOptions[2].encounterIndex);
+assert(state.combat.roomIndex === debugOptions[2].roomIndex, "debug teleport should set the target room");
+assert(state.enemy.visible && state.combat.targetLocked, "debug teleport should spawn and lock the encounter");
 
 const tutorialState = createInitialGameState("warrior");
 tutorialState.player.x = tutorialState.intro.codger.x;
@@ -115,6 +127,226 @@ noTargetFacingState.enemy.y = noTargetFacingState.player.y + 80;
 noTargetFacingState.combat.targetLocked = false;
 updateSimulation(noTargetFacingState, createInputState(), 0.016);
 assert(noTargetFacingState.player.direction === "up", "cleared target should leave idle facing controlled by movement");
+
+const nightbloomState = createInitialGameState("warrior");
+nightbloomState.combat.roomIndex = 4;
+spawnRoomEnemy(nightbloomState);
+assert(nightbloomState.enemy.monsterId === "nightbloom_matriarch", "room 4 should spawn Nightbloom Matriarch");
+assert(nightbloomState.extraEnemies.length === 0, "Nightbloom Matriarch room should be a solo boss encounter");
+assert(JSON.stringify(nightbloomState).includes("nightbloomThorns"), "nightbloom state should remain JSON serializable");
+
+nightbloomState.player.x = nightbloomState.enemy.x + 260;
+nightbloomState.player.y = nightbloomState.enemy.y;
+nightbloomState.enemy.health = Math.floor(nightbloomState.enemy.maxHealth * 0.5) - 1;
+const phaseEvents = updateSimulation(nightbloomState, createInputState(), 0.016);
+assert(nightbloomState.enemy.phaseBloomed, "Nightbloom should phase bloom once below half health");
+assert(nightbloomState.enemy.currentAttack === "phase_bloom", "Nightbloom phase change should use the phase_bloom attack");
+assert(phaseEvents.some((event) => event.kind === "sound" && event.id === "nightbloomPhase"), "Nightbloom phase change should emit a phase sound hook");
+
+function primeNightbloomAttack(attack: typeof nightbloomState.enemy.currentAttack) {
+  nightbloomState.enemy.phaseBloomed = true;
+  nightbloomState.enemy.state = "windup";
+  nightbloomState.enemy.currentAttack = attack;
+  nightbloomState.enemy.stateTimer = 0.001;
+  nightbloomState.enemy.attackForward = { x: 1, y: 0 };
+  nightbloomState.enemy.attackTarget = { x: nightbloomState.player.x, y: nightbloomState.player.y };
+  nightbloomState.enemy.visible = true;
+  nightbloomState.enemy.health = nightbloomState.enemy.maxHealth;
+  nightbloomState.player.lifeState = "alive";
+  nightbloomState.player.health = nightbloomState.player.maxHealth;
+  nightbloomState.player.invulnerableTime = 0;
+  clearRoomProjectiles(nightbloomState);
+}
+
+primeNightbloomAttack("thorn_lance");
+updateSimulation(nightbloomState, createInputState(), 0.016);
+assert(nightbloomState.combat.nightbloomThorns.length === 1, "thorn_lance should spawn a thorn projectile");
+
+primeNightbloomAttack("petal_fan");
+updateSimulation(nightbloomState, createInputState(), 0.016);
+assert(nightbloomState.combat.nightbloomPetals.length === 7, "phase two petal_fan should spawn seven petals");
+
+primeNightbloomAttack("root_snare");
+updateSimulation(nightbloomState, createInputState(), 0.016);
+assert(nightbloomState.combat.nightbloomRootBursts.length === 5, "phase two root_snare should spawn five root bursts");
+const rootHealthBeforeHit = nightbloomState.player.health;
+updateSimulation(nightbloomState, createInputState(), 0.5);
+assert(nightbloomState.player.health < rootHealthBeforeHit, "root bursts should damage only after their delayed active window");
+
+primeNightbloomAttack("nightbloom_nova");
+updateSimulation(nightbloomState, createInputState(), 0.016);
+assert(nightbloomState.combat.nightbloomNovaWaves.length === 1, "nightbloom_nova should spawn one expanding nova wave");
+
+nightbloomState.combat.nightbloomThorns.push({ x: 0, y: 0, vx: 0, vy: 0, rotation: 0, radius: 1, damage: 1, timer: 0, duration: 1 });
+nightbloomState.combat.nightbloomPetals.push({ x: 0, y: 0, vx: 0, vy: 0, rotation: 0, radius: 1, damage: 1, timer: 0, duration: 1 });
+defeatPlayer(nightbloomState, []);
+assert(nightbloomState.combat.nightbloomThorns.length === 0, "player death should clear Nightbloom thorns");
+assert(nightbloomState.combat.nightbloomPetals.length === 0, "player death should clear Nightbloom petals");
+
+const obsidianState = createInitialGameState("warrior");
+obsidianState.combat.roomIndex = 5;
+spawnRoomEnemy(obsidianState);
+assert(obsidianState.enemy.monsterId === "obsidian_reliquary", "room 5 should spawn Obsidian Reliquary");
+assert(obsidianState.extraEnemies.length === 0, "Obsidian Reliquary room should be a solo boss encounter");
+assert(JSON.stringify(obsidianState).includes("obsidianLances"), "obsidian state should remain JSON serializable");
+
+obsidianState.player.x = obsidianState.enemy.x + 250;
+obsidianState.player.y = obsidianState.enemy.y;
+obsidianState.enemy.health = Math.floor(obsidianState.enemy.maxHealth * 0.45) - 1;
+const obsidianPhaseEvents = updateSimulation(obsidianState, createInputState(), 0.016);
+assert(obsidianState.enemy.phaseBloomed, "Obsidian Reliquary should phase rupture once below its health gate");
+assert(obsidianState.enemy.currentAttack === "phase_rupture", "Obsidian phase change should use the phase_rupture attack");
+assert(obsidianPhaseEvents.some((event) => event.kind === "log" && event.message === "Reliquary rupture"), "Obsidian phase change should emit a readable log");
+
+function primeObsidianAttack(attack: typeof obsidianState.enemy.currentAttack) {
+  obsidianState.enemy.phaseBloomed = true;
+  obsidianState.enemy.state = "windup";
+  obsidianState.enemy.currentAttack = attack;
+  obsidianState.enemy.stateTimer = 0.001;
+  obsidianState.enemy.attackForward = { x: 1, y: 0 };
+  obsidianState.enemy.attackTarget = { x: obsidianState.player.x, y: obsidianState.player.y };
+  obsidianState.enemy.visible = true;
+  obsidianState.enemy.health = obsidianState.enemy.maxHealth;
+  obsidianState.player.lifeState = "alive";
+  obsidianState.player.health = obsidianState.player.maxHealth;
+  obsidianState.player.invulnerableTime = 0;
+  clearRoomProjectiles(obsidianState);
+}
+
+primeObsidianAttack("glass_lance");
+updateSimulation(obsidianState, createInputState(), 0.016);
+assert(obsidianState.combat.obsidianLances.length === 1, "glass_lance should spawn one lance projectile");
+
+primeObsidianAttack("shard_spiral");
+updateSimulation(obsidianState, createInputState(), 0.016);
+assert(obsidianState.combat.obsidianShards.length === 12, "phase two shard_spiral should spawn twelve shards");
+
+primeObsidianAttack("reliquary_smite");
+updateSimulation(obsidianState, createInputState(), 0.016);
+assert(obsidianState.combat.obsidianSmites.length === 5, "phase two reliquary_smite should spawn five smite hazards");
+const obsidianSmiteHealthBeforeHit = obsidianState.player.health;
+updateSimulation(obsidianState, createInputState(), 0.5);
+assert(obsidianState.player.health < obsidianSmiteHealthBeforeHit, "smite hazards should damage after their delayed active window");
+
+primeObsidianAttack("penitent_wheel");
+updateSimulation(obsidianState, createInputState(), 0.016);
+assert(obsidianState.combat.obsidianWheels.length === 1, "penitent_wheel should spawn one expanding wheel");
+
+obsidianState.combat.obsidianLances.push({ x: 0, y: 0, vx: 0, vy: 0, rotation: 0, radius: 1, damage: 1, timer: 0, duration: 1 });
+obsidianState.combat.obsidianShards.push({ x: 0, y: 0, vx: 0, vy: 0, rotation: 0, radius: 1, damage: 1, timer: 0, duration: 1 });
+defeatPlayer(obsidianState, []);
+assert(obsidianState.combat.obsidianLances.length === 0, "player death should clear Obsidian lances");
+assert(obsidianState.combat.obsidianShards.length === 0, "player death should clear Obsidian shards");
+
+const abyssalState = createInitialGameState("warrior");
+abyssalState.combat.roomIndex = 6;
+spawnRoomEnemy(abyssalState);
+assert(abyssalState.enemy.monsterId === "abyssal_bellwraith", "room 6 should spawn Abyssal Bellwraith");
+assert(abyssalState.extraEnemies.length === 0, "Abyssal Bellwraith room should be a solo boss encounter");
+assert(JSON.stringify(abyssalState).includes("abyssalBellShards"), "abyssal state should remain JSON serializable");
+
+abyssalState.player.x = abyssalState.enemy.x + 250;
+abyssalState.player.y = abyssalState.enemy.y;
+abyssalState.enemy.health = Math.floor(abyssalState.enemy.maxHealth * 0.5) - 1;
+const abyssalPhaseEvents = updateSimulation(abyssalState, createInputState(), 0.016);
+assert(abyssalState.enemy.phaseBloomed, "Abyssal Bellwraith should phase toll once below its health gate");
+assert(abyssalState.enemy.currentAttack === "phase_toll", "Abyssal phase change should use the phase_toll attack");
+assert(abyssalPhaseEvents.some((event) => event.kind === "log" && event.message === "Abyssal toll"), "Abyssal phase change should emit a readable log");
+
+function primeAbyssalAttack(attack: typeof abyssalState.enemy.currentAttack) {
+  abyssalState.enemy.phaseBloomed = true;
+  abyssalState.enemy.state = "windup";
+  abyssalState.enemy.currentAttack = attack;
+  abyssalState.enemy.stateTimer = 0.001;
+  abyssalState.enemy.attackForward = { x: 1, y: 0 };
+  abyssalState.enemy.attackTarget = { x: abyssalState.player.x, y: abyssalState.player.y };
+  abyssalState.enemy.visible = true;
+  abyssalState.enemy.health = abyssalState.enemy.maxHealth;
+  abyssalState.player.lifeState = "alive";
+  abyssalState.player.health = abyssalState.player.maxHealth;
+  abyssalState.player.invulnerableTime = 0;
+  clearRoomProjectiles(abyssalState);
+}
+
+primeAbyssalAttack("bell_shard");
+updateSimulation(abyssalState, createInputState(), 0.016);
+assert(abyssalState.combat.abyssalBellShards.length === 1, "bell_shard should spawn one shard projectile");
+
+primeAbyssalAttack("tolling_fan");
+updateSimulation(abyssalState, createInputState(), 0.016);
+assert(abyssalState.combat.abyssalFanShards.length === 11, "phase two tolling_fan should spawn eleven shards");
+
+primeAbyssalAttack("grave_mark");
+updateSimulation(abyssalState, createInputState(), 0.016);
+assert(abyssalState.combat.abyssalGraveMarks.length === 5, "phase two grave_mark should spawn five toll hazards");
+const abyssalMarkHealthBeforeHit = abyssalState.player.health;
+updateSimulation(abyssalState, createInputState(), 0.52);
+assert(abyssalState.player.health < abyssalMarkHealthBeforeHit, "grave marks should damage after their delayed active window");
+
+primeAbyssalAttack("dirge_nova");
+updateSimulation(abyssalState, createInputState(), 0.016);
+assert(abyssalState.combat.abyssalNovas.length === 2, "phase two dirge_nova should spawn two expanding rings");
+
+abyssalState.combat.abyssalBellShards.push({ x: 0, y: 0, vx: 0, vy: 0, rotation: 0, radius: 1, damage: 1, timer: 0, duration: 1 });
+abyssalState.combat.abyssalFanShards.push({ x: 0, y: 0, vx: 0, vy: 0, rotation: 0, radius: 1, damage: 1, timer: 0, duration: 1 });
+defeatPlayer(abyssalState, []);
+assert(abyssalState.combat.abyssalBellShards.length === 0, "player death should clear Abyssal bell shards");
+assert(abyssalState.combat.abyssalFanShards.length === 0, "player death should clear Abyssal fan shards");
+
+const briarheartState = createInitialGameState("warrior");
+briarheartState.combat.roomIndex = 7;
+spawnRoomEnemy(briarheartState);
+assert(briarheartState.enemy.monsterId === "briarheart_sovereign", "room 7 should spawn Briarheart Sovereign");
+assert(briarheartState.extraEnemies.length === 0, "Briarheart Sovereign room should be a solo boss encounter");
+assert(JSON.stringify(briarheartState).includes("briarheartSkewers"), "briarheart state should remain JSON serializable");
+
+briarheartState.player.x = briarheartState.enemy.x + 250;
+briarheartState.player.y = briarheartState.enemy.y;
+briarheartState.enemy.health = Math.floor(briarheartState.enemy.maxHealth * 0.45) - 1;
+const briarheartPhaseEvents = updateSimulation(briarheartState, createInputState(), 0.016);
+assert(briarheartState.enemy.phaseBloomed, "Briarheart Sovereign should bloom once below its health gate");
+assert(briarheartState.enemy.currentAttack === "sovereign_bloom", "Briarheart phase change should use the sovereign_bloom attack");
+assert(briarheartPhaseEvents.some((event) => event.kind === "log" && event.message === "Sovereign bloom"), "Briarheart phase change should emit a readable log");
+
+function primeBriarheartAttack(attack: typeof briarheartState.enemy.currentAttack) {
+  briarheartState.enemy.phaseBloomed = true;
+  briarheartState.enemy.state = "windup";
+  briarheartState.enemy.currentAttack = attack;
+  briarheartState.enemy.stateTimer = 0.001;
+  briarheartState.enemy.attackForward = { x: 1, y: 0 };
+  briarheartState.enemy.attackTarget = { x: briarheartState.player.x, y: briarheartState.player.y };
+  briarheartState.enemy.visible = true;
+  briarheartState.enemy.health = briarheartState.enemy.maxHealth;
+  briarheartState.player.lifeState = "alive";
+  briarheartState.player.health = briarheartState.player.maxHealth;
+  briarheartState.player.invulnerableTime = 0;
+  clearRoomProjectiles(briarheartState);
+}
+
+primeBriarheartAttack("briar_skewer");
+updateSimulation(briarheartState, createInputState(), 0.016);
+assert(briarheartState.combat.briarheartSkewers.length === 1, "briar_skewer should spawn one skewer projectile");
+
+primeBriarheartAttack("seed_barrage");
+updateSimulation(briarheartState, createInputState(), 0.016);
+assert(briarheartState.combat.briarheartSeeds.length === 11, "phase two seed_barrage should spawn eleven seeds");
+
+primeBriarheartAttack("strangler_grove");
+updateSimulation(briarheartState, createInputState(), 0.016);
+assert(briarheartState.combat.briarheartVineEruptions.length === 6, "phase two strangler_grove should spawn six vine hazards");
+const briarheartVineHealthBeforeHit = briarheartState.player.health;
+updateSimulation(briarheartState, createInputState(), 0.54);
+assert(briarheartState.player.health < briarheartVineHealthBeforeHit, "vine eruptions should damage after their delayed active window");
+
+primeBriarheartAttack("pollen_nova");
+updateSimulation(briarheartState, createInputState(), 0.016);
+assert(briarheartState.combat.briarheartPollenNovas.length === 1, "pollen_nova should spawn one expanding ring");
+
+briarheartState.combat.briarheartSkewers.push({ x: 0, y: 0, vx: 0, vy: 0, rotation: 0, radius: 1, damage: 1, timer: 0, duration: 1 });
+briarheartState.combat.briarheartSeeds.push({ x: 0, y: 0, vx: 0, vy: 0, rotation: 0, radius: 1, damage: 1, timer: 0, duration: 1 });
+defeatPlayer(briarheartState, []);
+assert(briarheartState.combat.briarheartSkewers.length === 0, "player death should clear Briarheart skewers");
+assert(briarheartState.combat.briarheartSeeds.length === 0, "player death should clear Briarheart seeds");
 
 state.selectedClassId = "mage";
 state.player.lifeState = "alive";
@@ -253,10 +485,17 @@ assert(
 );
 const equippedBranchFrame = branchLatticeFrame(latticeState);
 const basic = equippedBranchFrame.latticeAbilityOptions.find((option) => option.kind === "basic_attack_1");
+const rootbreaker = equippedBranchFrame.latticeAbilityOptions.find((option) => option.kind === "rootbreaker_cleave");
+const thornwall = equippedBranchFrame.latticeAbilityOptions.find((option) => option.kind === "thornwall_counter");
 const haste = equippedBranchFrame.latticeAbilityOptions.find((option) => option.kind === "haste");
 const combo = equippedBranchFrame.latticeAbilityOptions.find((option) => option.kind === "combo_attack");
 const fire = equippedBranchFrame.modifierOptions.find((option) => option.id === "mod:fire");
-assert(basic && haste && combo && fire, "equipped armour should expose basic, haste, combo, and fire options");
+assert(basic && rootbreaker && thornwall && haste && combo && fire, "equipped armour should expose basic, Warrior auto branches, haste, combo, and fire options");
+assert(
+  !latticeState.combat.branchLattice.abilitySlotIds.includes(rootbreaker.id)
+    && !latticeState.combat.branchLattice.abilitySlotIds.includes(thornwall.id),
+  "Warrior auto branches should be available in the Branch Lattice ability panel until slotted",
+);
 latticeState.combat.branchLattice.abilitySlotIds = [haste.id, basic.id, combo.id, null, ...Array(branchLatticeAbilitySlotCount).fill(null)]
   .slice(0, branchLatticeAbilitySlotCount);
 latticeState.combat.branchLattice.modifierSlotIds = [null, fire.id, fire.id, null, ...Array(branchLatticeModifierSlotCount).fill(null)]
@@ -282,12 +521,36 @@ assert(latticeState.combat.autoLoop.restartTimer > 0, "auto loop should wait bef
 assert(loopEvents.some((event) => event.kind === "log" && event.message.includes("Combo Attack")), "Combo Attack should execute after Basic Attack");
 assert(activeLatticeSequence(latticeState).filter(Boolean).length === 3, "active lattice sequence should expose slotted auto abilities");
 
+const warriorBranchState = createInitialGameState("warrior");
+const warriorBranchFrame = branchLatticeFrame(warriorBranchState);
+const warriorRootbreaker = warriorBranchFrame.latticeAbilityOptions.find((option) => option.kind === "rootbreaker_cleave");
+const warriorThornwall = warriorBranchFrame.latticeAbilityOptions.find((option) => option.kind === "thornwall_counter");
+assert(warriorRootbreaker && warriorThornwall, "warrior should expose Rootbreaker and Thornwall as Branch Lattice auto abilities");
+assert(
+  activeWeaponSpecials(warriorBranchState).every((special) => special.id !== "rootbreaker-cleave" && special.id !== "thornwall-counter"),
+  "Rootbreaker and Thornwall should not be Bloom specials",
+);
+warriorBranchState.combat.branchLattice.abilitySlotIds = [warriorRootbreaker.id, warriorThornwall.id, null, null, null];
+warriorBranchState.player.lifeState = "alive";
+warriorBranchState.enemy.state = "idle";
+warriorBranchState.enemy.visible = true;
+warriorBranchState.combat.targetLocked = true;
+warriorBranchState.enemy.health = warriorBranchState.enemy.maxHealth;
+warriorBranchState.enemy.x = warriorBranchState.player.x + 80;
+warriorBranchState.enemy.y = warriorBranchState.player.y;
+const warriorBranchEvents: GameEvent[] = [];
+updateAutoAttack(warriorBranchState, 0.016, warriorBranchEvents);
+assert(warriorBranchState.combat.rootbreakerShockwaves.length === 1, "Rootbreaker Cleave should execute from the auto loop");
+updateAutoAttack(warriorBranchState, 2, warriorBranchEvents);
+assert(warriorBranchState.combat.thornwallCounters.length === 1, "Thornwall Counter should execute from the auto loop");
+
 const motherLoadState = createInitialGameState("warrior");
 motherLoadState.combat.equippedItems.amulet = createStartingAmulet("warrior");
 const motherLoadFrame = branchLatticeFrame(motherLoadState);
-const panacheSlash = motherLoadFrame.latticeAbilityOptions.find((option) => option.kind === "front_flip_slash");
-assert(panacheSlash, "warrior should expose Panache Slash");
-motherLoadState.combat.branchLattice.abilitySlotIds = [panacheSlash.id, null, null, null, null];
+const verdantGuillotine = motherLoadFrame.latticeAbilityOptions.find((option) => option.kind === "verdant_guillotine");
+assert(verdantGuillotine, "warrior should expose Verdant Guillotine");
+assert(activeWeaponSpecials(motherLoadState).length === 1 && activeWeaponSpecials(motherLoadState)[0].id === "motherload-breaker", "warrior Bloom specials should only include Motherload Breaker");
+motherLoadState.combat.branchLattice.abilitySlotIds = [verdantGuillotine.id, null, null, null, null];
 motherLoadState.player.lifeState = "alive";
 motherLoadState.player.meter = motherLoadState.player.maxMeter;
 motherLoadState.enemy.state = "idle";
@@ -296,14 +559,19 @@ motherLoadState.combat.targetLocked = true;
 motherLoadState.enemy.health = motherLoadState.enemy.maxHealth;
 motherLoadState.enemy.x = motherLoadState.player.x + 80;
 motherLoadState.enemy.y = motherLoadState.player.y;
+const verdantGuillotineStart = { x: motherLoadState.player.x, y: motherLoadState.player.y };
 const motherLoadEvents: GameEvent[] = [];
 updateAutoAttack(motherLoadState, 0.016, motherLoadEvents);
-assert(motherLoadState.combat.motherLoadWindow.isActive, "Panache Slash should open a Mother Load window");
-assert(motherLoadEvents.some((event) => event.kind === "log" && event.message === "Panache Slash Finisher"), "Finisher should log the Mother Load window");
+assert(motherLoadState.combat.motherLoadWindow.isActive, "Verdant Guillotine should open a Mother Load window");
+assert(
+  motherLoadState.player.x === verdantGuillotineStart.x && motherLoadState.player.y === verdantGuillotineStart.y,
+  "Verdant Guillotine should not teleport the player to the target",
+);
+assert(motherLoadEvents.some((event) => event.kind === "log" && event.message === "Verdant Guillotine Finisher"), "Finisher should log the Mother Load window");
 const specialMotherLoadEvents = castSpecial(motherLoadState, 0);
 assert(!motherLoadState.combat.motherLoadWindow.isActive, "using a special should consume the Mother Load window");
-assert(motherLoadState.combat.motherslashWaves[0]?.damage > Math.round(50 * 0.42), "Mother Load should add damage to Motherslash waves");
-assert(motherLoadState.combat.motherslashWaves[0]?.chainTag === "Mother Load", "Mother Load should change Motherslash wave chain tag");
+assert(motherLoadState.combat.motherloadBreakers[0]?.empowered, "Mother Load should empower Motherload Breaker");
+assert(motherLoadState.combat.motherloadBreakers[0]?.damage > 50, "Mother Load should add damage to Motherload Breaker");
 assert(
   specialMotherLoadEvents.some((event) => event.kind === "log" && event.message === "Mother Load triggered"),
   "Mother Load special consumption should emit a log event",

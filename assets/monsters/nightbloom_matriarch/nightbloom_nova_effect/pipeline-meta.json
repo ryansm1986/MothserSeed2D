@@ -1,0 +1,219 @@
+{
+  "target": "asset",
+  "mode": "nightbloom_nova_effect",
+  "prompt": "Fresh Nightbloom Matriarch nightbloom_nova_effect generated for MotherSeed 2D",
+  "role": "",
+  "input": "D:\\projects\\MotherSeed2D\\assets\\monsters\\nightbloom_matriarch\\nightbloom_nova_effect\\raw\\imagegen-raw.png",
+  "threshold": 100,
+  "edge_threshold": 150,
+  "duration": 130,
+  "rows": 2,
+  "cols": 3,
+  "cell_size": 128,
+  "fit_scale": 0.82,
+  "trim_border": 4,
+  "edge_clean_depth": 3,
+  "align": "center",
+  "shared_scale": true,
+  "component_mode": "all",
+  "component_padding": 1,
+  "min_component_area": 1,
+  "edge_touch_margin": 0,
+  "frame_labels": [
+    "nightbloom_nova-1",
+    "nightbloom_nova-2",
+    "nightbloom_nova-3",
+    "nightbloom_nova-4",
+    "nightbloom_nova-5",
+    "nightbloom_nova-6"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "component_mode": "all",
+      "component_count": 31,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        178,
+        179,
+        342,
+        325
+      ],
+      "edge_touch": false,
+      "output_size": [
+        40,
+        36
+      ],
+      "paste_position": [
+        44,
+        46
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        512,
+        0,
+        1024,
+        512
+      ],
+      "component_mode": "all",
+      "component_count": 101,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        97,
+        115,
+        412,
+        384
+      ],
+      "edge_touch": false,
+      "output_size": [
+        78,
+        67
+      ],
+      "paste_position": [
+        25,
+        30
+      ]
+    },
+    {
+      "grid": [
+        0,
+        2
+      ],
+      "source_box": [
+        1024,
+        0,
+        1536,
+        512
+      ],
+      "component_mode": "all",
+      "component_count": 118,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        38,
+        83,
+        422,
+        423
+      ],
+      "edge_touch": false,
+      "output_size": [
+        95,
+        84
+      ],
+      "paste_position": [
+        16,
+        22
+      ]
+    },
+    {
+      "grid": [
+        1,
+        0
+      ],
+      "source_box": [
+        0,
+        512,
+        512,
+        1024
+      ],
+      "component_mode": "all",
+      "component_count": 183,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        46,
+        33,
+        466,
+        405
+      ],
+      "edge_touch": false,
+      "output_size": [
+        104,
+        92
+      ],
+      "paste_position": [
+        12,
+        18
+      ]
+    },
+    {
+      "grid": [
+        1,
+        1
+      ],
+      "source_box": [
+        512,
+        512,
+        1024,
+        1024
+      ],
+      "component_mode": "all",
+      "component_count": 324,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        65,
+        68,
+        445,
+        376
+      ],
+      "edge_touch": false,
+      "output_size": [
+        94,
+        76
+      ],
+      "paste_position": [
+        17,
+        26
+      ]
+    },
+    {
+      "grid": [
+        1,
+        2
+      ],
+      "source_box": [
+        1024,
+        512,
+        1536,
+        1024
+      ],
+      "component_mode": "all",
+      "component_count": 195,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        53,
+        79,
+        410,
+        371
+      ],
+      "edge_touch": false,
+      "output_size": [
+        89,
+        72
+      ],
+      "paste_position": [
+        19,
+        28
+      ]
+    }
+  ],
+  "edge_touch_frames": []
+}

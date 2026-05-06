@@ -1,0 +1,323 @@
+{
+  "target": "creature",
+  "mode": "phase_bloom",
+  "prompt": "High quality Briarheart Sovereign phase bloom transition sheet regenerated at 256px frames for MotherSeed 2D.",
+  "role": "",
+  "input": "assets\\monsters\\briarheart_sovereign\\phase_bloom\\raw\\imagegen-raw.png",
+  "threshold": 100,
+  "edge_threshold": 150,
+  "duration": 160,
+  "rows": 2,
+  "cols": 4,
+  "cell_size": 256,
+  "fit_scale": 0.92,
+  "trim_border": 4,
+  "edge_clean_depth": 3,
+  "align": "feet",
+  "shared_scale": true,
+  "component_mode": "largest",
+  "component_padding": 4,
+  "min_component_area": 1,
+  "edge_touch_margin": 0,
+  "frame_labels": [
+    "phase_bloom-1",
+    "phase_bloom-2",
+    "phase_bloom-3",
+    "phase_bloom-4",
+    "phase_bloom-5",
+    "phase_bloom-6",
+    "phase_bloom-7",
+    "phase_bloom-8"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        362,
+        543
+      ],
+      "component_mode": "largest",
+      "component_count": 4,
+      "selected_component_area": 65116,
+      "selected_component_bbox": [
+        40,
+        65,
+        334,
+        462
+      ],
+      "crop_bbox": [
+        36,
+        61,
+        338,
+        466
+      ],
+      "edge_touch": false,
+      "output_size": [
+        157,
+        211
+      ],
+      "paste_position": [
+        49,
+        35
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        362,
+        0,
+        724,
+        543
+      ],
+      "component_mode": "largest",
+      "component_count": 15,
+      "selected_component_area": 65154,
+      "selected_component_bbox": [
+        43,
+        65,
+        325,
+        462
+      ],
+      "crop_bbox": [
+        39,
+        61,
+        329,
+        466
+      ],
+      "edge_touch": false,
+      "output_size": [
+        151,
+        211
+      ],
+      "paste_position": [
+        52,
+        35
+      ]
+    },
+    {
+      "grid": [
+        0,
+        2
+      ],
+      "source_box": [
+        724,
+        0,
+        1086,
+        543
+      ],
+      "component_mode": "largest",
+      "component_count": 11,
+      "selected_component_area": 70347,
+      "selected_component_bbox": [
+        28,
+        55,
+        322,
+        463
+      ],
+      "crop_bbox": [
+        24,
+        51,
+        326,
+        467
+      ],
+      "edge_touch": false,
+      "output_size": [
+        157,
+        216
+      ],
+      "paste_position": [
+        49,
+        30
+      ]
+    },
+    {
+      "grid": [
+        0,
+        3
+      ],
+      "source_box": [
+        1086,
+        0,
+        1448,
+        543
+      ],
+      "component_mode": "largest",
+      "component_count": 10,
+      "selected_component_area": 72063,
+      "selected_component_bbox": [
+        20,
+        54,
+        323,
+        463
+      ],
+      "crop_bbox": [
+        16,
+        50,
+        327,
+        467
+      ],
+      "edge_touch": false,
+      "output_size": [
+        162,
+        217
+      ],
+      "paste_position": [
+        47,
+        29
+      ]
+    },
+    {
+      "grid": [
+        1,
+        0
+      ],
+      "source_box": [
+        0,
+        543,
+        362,
+        1086
+      ],
+      "component_mode": "largest",
+      "component_count": 9,
+      "selected_component_area": 78783,
+      "selected_component_bbox": [
+        21,
+        29,
+        341,
+        457
+      ],
+      "crop_bbox": [
+        17,
+        25,
+        345,
+        461
+      ],
+      "edge_touch": false,
+      "output_size": [
+        170,
+        227
+      ],
+      "paste_position": [
+        43,
+        19
+      ]
+    },
+    {
+      "grid": [
+        1,
+        1
+      ],
+      "source_box": [
+        362,
+        543,
+        724,
+        1086
+      ],
+      "component_mode": "largest",
+      "component_count": 14,
+      "selected_component_area": 80133,
+      "selected_component_bbox": [
+        19,
+        28,
+        340,
+        457
+      ],
+      "crop_bbox": [
+        15,
+        24,
+        344,
+        461
+      ],
+      "edge_touch": false,
+      "output_size": [
+        171,
+        227
+      ],
+      "paste_position": [
+        42,
+        19
+      ]
+    },
+    {
+      "grid": [
+        1,
+        2
+      ],
+      "source_box": [
+        724,
+        543,
+        1086,
+        1086
+      ],
+      "component_mode": "largest",
+      "component_count": 12,
+      "selected_component_area": 81746,
+      "selected_component_bbox": [
+        10,
+        14,
+        336,
+        458
+      ],
+      "crop_bbox": [
+        6,
+        10,
+        340,
+        462
+      ],
+      "edge_touch": false,
+      "output_size": [
+        174,
+        235
+      ],
+      "paste_position": [
+        41,
+        11
+      ]
+    },
+    {
+      "grid": [
+        1,
+        3
+      ],
+      "source_box": [
+        1086,
+        543,
+        1448,
+        1086
+      ],
+      "component_mode": "largest",
+      "component_count": 9,
+      "selected_component_area": 77402,
+      "selected_component_bbox": [
+        15,
+        21,
+        321,
+        458
+      ],
+      "crop_bbox": [
+        11,
+        17,
+        325,
+        462
+      ],
+      "edge_touch": false,
+      "output_size": [
+        163,
+        231
+      ],
+      "paste_position": [
+        46,
+        15
+      ]
+    }
+  ],
+  "edge_touch_frames": []
+}

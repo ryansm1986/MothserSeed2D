@@ -20,6 +20,10 @@ import {
   spawnMoonBurstEffect,
   spawnMoonwellBeam,
   spawnMotherslashWaves,
+  spawnMotherloadBreaker,
+  spawnRootbreakerCleave,
+  spawnThornwallCounter,
+  spawnVerdantGuillotine,
   spawnVerdantExplosion,
 } from "./projectiles";
 
@@ -88,6 +92,23 @@ export function castSpecial(state: GameState, index: number): GameEvent[] {
     );
   }
 
+  if (ability.id === "motherload-breaker") {
+    const toEnemy = { x: enemy.x - player.x, y: enemy.y - player.y };
+    if (lengthSq(toEnemy) > 0.001) player.direction = directionFromVector(toEnemy);
+    player.specialAnim = "motherload_breaker";
+    player.specialFlash = 0.94;
+    const empowered = !!motherLoad;
+    spawnMotherloadBreaker(
+      state,
+      38 + Math.ceil(combat.equippedGear.power * 1.05) + (motherLoad?.damageBonus ?? 0) + (empowered ? 16 : 0),
+      empowered,
+    );
+    events.push(
+      soundEvent("motherloadBreakerCharge"),
+      logEvent("Motherload Breaker", empowered ? "Mother Load detonates through the blade" : "Green-gold force gathers in the blade"),
+    );
+  }
+
   if (ability.id === "radiant-brand") {
     events.push(soundEvent("radiantBrand"));
     dealEnemyDamage(state, 17 + combat.equippedGear.power, "Radiant Brand", events);
@@ -116,7 +137,7 @@ export function castSpecial(state: GameState, index: number): GameEvent[] {
     dealEnemyDamage(state, damage, "Judgment", events);
   }
 
-  if (motherLoad && ability.id !== "motherslash") {
+  if (motherLoad && ability.id !== "motherslash" && ability.id !== "motherload-breaker") {
     applyMotherLoadFallback(state, motherLoad, events);
   }
 
@@ -205,6 +226,37 @@ function executeLatticeAbility(state: GameState, slotIndex: number, events: Game
     return true;
   }
 
+  if (ability.kind === "rootbreaker_cleave") {
+    const { player, enemy, combat } = state;
+    const toEnemy = { x: enemy.x - player.x, y: enemy.y - player.y };
+    if (lengthSq(toEnemy) > 0.001) player.direction = directionFromVector(toEnemy);
+    player.attackFlash = 0;
+    player.specialAnim = "rootbreaker_cleave";
+    player.specialFlash = 0.84;
+    spawnRootbreakerCleave(state, 22 + Math.ceil(combat.equippedGear.power * 0.75));
+    events.push(
+      soundEvent("rootbreakerCleaveSlam"),
+      soundEvent("rootbreakerShockwaveTravel"),
+      logEvent("Rootbreaker Cleave", "The lattice slams a root shockwave forward"),
+    );
+    state.combat.autoLoop.lastResolvedKind = ability.kind;
+    return true;
+  }
+
+  if (ability.kind === "thornwall_counter") {
+    const { player, enemy, combat } = state;
+    const toEnemy = { x: enemy.x - player.x, y: enemy.y - player.y };
+    if (lengthSq(toEnemy) > 0.001) player.direction = directionFromVector(toEnemy);
+    player.attackFlash = 0;
+    player.specialAnim = "thornwall_counter";
+    player.specialFlash = 0.84;
+    player.invulnerableTime = Math.max(player.invulnerableTime, 0.36);
+    spawnThornwallCounter(state, 18 + Math.ceil(combat.equippedGear.power * 0.65));
+    events.push(soundEvent("thornwallGuard"), logEvent("Thornwall Counter", "The lattice plants a thorn guard"));
+    state.combat.autoLoop.lastResolvedKind = ability.kind;
+    return true;
+  }
+
   if (ability.kind === "moonveil_flourish") {
     const { player, enemy } = state;
     const toEnemy = { x: enemy.x - player.x, y: enemy.y - player.y };
@@ -214,6 +266,25 @@ function executeLatticeAbility(state: GameState, slotIndex: number, events: Game
     player.invulnerableTime = Math.max(player.invulnerableTime, 0.18);
     spawnMoonBurstEffect(state, enemy, damage);
     events.push(logEvent("Moonveil Flourish", "Crescent moons burst under the target"));
+    if (isFinisher(ability)) {
+      openMotherLoadWindow(state, ability, events);
+    }
+    state.combat.autoLoop.lastResolvedKind = ability.kind;
+    return true;
+  }
+
+  if (ability.kind === "verdant_guillotine") {
+    const { player, enemy } = state;
+    const toEnemy = { x: enemy.x - player.x, y: enemy.y - player.y };
+    if (lengthSq(toEnemy) > 0.001) {
+      player.direction = directionFromVector(toEnemy);
+    }
+    const damage = Math.max(1, Math.round(basicWeaponDamage(state) * 1.65) + 8);
+    player.specialAnim = "verdant_guillotine";
+    player.specialFlash = 0.94;
+    player.invulnerableTime = Math.max(player.invulnerableTime, 0.22);
+    spawnVerdantGuillotine(state, enemy, damage);
+    events.push(soundEvent("verdantGuillotineLeap"), logEvent("Verdant Guillotine", "The Warrior rises into an emerald execution drop"));
     if (isFinisher(ability)) {
       openMotherLoadWindow(state, ability, events);
     }

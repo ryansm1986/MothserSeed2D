@@ -1,0 +1,65 @@
+{
+  "ability": "rootbreaker_cleave",
+  "workflow": "direction_locked_strips_reassembled",
+  "rows": 4,
+  "cols": 6,
+  "directions": [
+    "down",
+    "left",
+    "right",
+    "up"
+  ],
+  "framesPerDirection": 6,
+  "sourceReference": "assets/characters/green_warrior/base/base.png",
+  "canonicalFrames": {
+    "down": [
+      "green_warrior\\abilities\\rootbreaker_cleave\\cast\\frames\\down\\rootbreaker_cleave_down_01.png",
+      "green_warrior\\abilities\\rootbreaker_cleave\\cast\\frames\\down\\rootbreaker_cleave_down_02.png",
+      "green_warrior\\abilities\\rootbreaker_cleave\\cast\\frames\\down\\rootbreaker_cleave_down_03.png",
+      "green_warrior\\abilities\\rootbreaker_cleave\\cast\\frames\\down\\rootbreaker_cleave_down_04.png",
+      "green_warrior\\abilities\\rootbreaker_cleave\\cast\\frames\\down\\rootbreaker_cleave_down_05.png",
+      "green_warrior\\abilities\\rootbreaker_cleave\\cast\\frames\\down\\rootbreaker_cleave_down_06.png"
+    ],
+    "left": [
+      "green_warrior\\abilities\\rootbreaker_cleave\\cast\\frames\\left\\rootbreaker_cleave_left_01.png",
+      "green_warrior\\abilities\\rootbreaker_cleave\\cast\\frames\\left\\rootbreaker_cleave_left_02.png",
+      "green_warrior\\abilities\\rootbreaker_cleave\\cast\\frames\\left\\rootbreaker_cleave_left_03.png",
+      "green_warrior\\abilities\\rootbreaker_cleave\\cast\\frames\\left\\rootbreaker_cleave_left_04.png",
+      "green_warrior\\abilities\\rootbreaker_cleave\\cast\\frames\\left\\rootbreaker_cleave_left_05.png",
+      "green_warrior\\abilities\\rootbreaker_cleave\\cast\\frames\\left\\rootbreaker_cleave_left_06.png"
+    ],
+    "right": [
+      "green_warrior\\abilities\\rootbreaker_cleave\\cast\\frames\\right\\rootbreaker_cleave_right_01.png",
+      "green_warrior\\abilities\\rootbreaker_cleave\\cast\\frames\\right\\rootbreaker_cleave_right_02.png",
+      "green_warrior\\abilities\\rootbreaker_cleave\\cast\\frames\\right\\rootbreaker_cleave_right_03.png",
+      "green_warrior\\abilities\\rootbreaker_cleave\\cast\\frames\\right\\rootbreaker_cleave_right_04.png",
+      "green_warrior\\abilities\\rootbreaker_cleave\\cast\\frames\\right\\rootbreaker_cleave_right_05.png",
+      "green_warrior\\abilities\\rootbreaker_cleave\\cast\\frames\\right\\rootbreaker_cleave_right_06.png"
+    ],
+    "up": [
+      "green_warrior\\abilities\\rootbreaker_cleave\\cast\\frames\\up\\rootbreaker_cleave_up_01.png",
+      "green_warrior\\abilities\\rootbreaker_cleave\\cast\\frames\\up\\rootbreaker_cleave_up_02.png",
+      "green_warrior\\abilities\\rootbreaker_cleave\\cast\\frames\\up\\rootbreaker_cleave_up_03.png",
+      "green_warrior\\abilities\\rootbreaker_cleave\\cast\\frames\\up\\rootbreaker_cleave_up_04.png",
+      "green_warrior\\abilities\\rootbreaker_cleave\\cast\\frames\\up\\rootbreaker_cleave_up_05.png",
+      "green_warrior\\abilities\\rootbreaker_cleave\\cast\\frames\\up\\rootbreaker_cleave_up_06.png"
+    ]
+  },
+  "lockedStripDirs": {
+    "down": "green_warrior\\abilities\\rootbreaker_cleave\\cast\\locked_down",
+    "left": "green_warrior\\abilities\\rootbreaker_cleave\\cast\\locked_left",
+    "right": "green_warrior\\abilities\\rootbreaker_cleave\\cast\\locked_right",
+    "up": "green_warrior\\abilities\\rootbreaker_cleave\\cast\\locked_up"
+  },
+  "normalizedFrameSize": {
+    "width": 192,
+    "height": 192
+  },
+  "normalizedAnchor": "bottom-center",
+  "normalizedTo": "green_warrior core animation frame canvas",
+  "apparentScalePass": {
+    "targetVisibleHeightPx": 152,
+    "maxVisibleDimensionPx": 188,
+    "note": "Upscaled character content to match shipped green_warrior animation footprint."
+  }
+}

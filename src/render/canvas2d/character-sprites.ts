@@ -11,6 +11,7 @@ const warriorFrameUrls = import.meta.glob([
   "../../../assets/characters/green_warrior/attack/side_slash/{down,left,right,up}/attack_*_[0-9][0-9].png",
   "../../../assets/characters/green_warrior/attack/front_flip_slash/{left,Right}/front_flip_slash-[1-9].png",
   "../../../assets/characters/green_warrior/special/frames/special_*_[0-9][0-9].png",
+  "../../../assets/characters/green_warrior/abilities/{rootbreaker_cleave,thornwall_counter,motherload_breaker,verdant_guillotine}/cast/frames/{down,left,right,up}/*_[0-9][0-9].png",
 ], {
   eager: true,
   import: "default",
@@ -93,6 +94,10 @@ const warriorAnimationPaths = {
   attack1: "attack",
   attack1_side_slash: "side_slash",
   front_flip_slash: "front_flip_slash",
+  rootbreaker_cleave: "ability:rootbreaker_cleave",
+  thornwall_counter: "ability:thornwall_counter",
+  motherload_breaker: "ability:motherload_breaker",
+  verdant_guillotine: "ability:verdant_guillotine",
   attack2: "special",
 } as const satisfies Record<Exclude<AnimationName, "damage" | "victory">, string>;
 
@@ -125,7 +130,7 @@ export async function loadPlayerSprites(): Promise<Partial<Record<ClassId, Playe
 
 async function loadWarriorSprites(): Promise<PlayerSpriteSet> {
   const output = {} as PlayerSpriteSet;
-  const animations = ["idle", "walk", "sprint", "dodge_roll", "attack1", "attack1_side_slash", "front_flip_slash", "attack2"] as const satisfies readonly AnimationName[];
+  const animations = ["idle", "walk", "sprint", "dodge_roll", "attack1", "attack1_side_slash", "front_flip_slash", "rootbreaker_cleave", "thornwall_counter", "motherload_breaker", "verdant_guillotine", "attack2"] as const satisfies readonly AnimationName[];
 
   await Promise.all(warriorDirections.map(async (direction) => {
     output[direction] = {} as Record<AnimationName, SpriteFrame[]>;
@@ -243,6 +248,12 @@ function getWarriorFrameUrls(direction: DirectionName, animation: AnimationName)
     }
   }
 
+  if (animation === "rootbreaker_cleave" || animation === "thornwall_counter" || animation === "motherload_breaker" || animation === "verdant_guillotine") {
+    const abilityDirection = warriorCardinalDirectionFallbacks[direction] ?? direction;
+    const abilityUrls = findWarriorFrameUrls(assetAnimation, abilityDirection);
+    if (abilityUrls.length > 0) return abilityUrls;
+  }
+
   if (animation === "attack2") {
     const specialDirection = warriorSpecialDirectionFallbacks[direction];
     const specialFallbackUrls = specialDirection ? findWarriorFrameUrls("special", specialDirection) : [];
@@ -276,6 +287,10 @@ function findWarriorFrameUrls(assetAnimation: string, direction: DirectionName):
 }
 
 function warriorFramePathMatches(assetAnimation: string, direction: DirectionName, path: string) {
+  if (assetAnimation.startsWith("ability:")) {
+    const ability = assetAnimation.slice("ability:".length);
+    return new RegExp(`${ability}_${direction}_\\d{2}\\.png$`).test(path);
+  }
   if (assetAnimation === "front_flip_slash") return /front_flip_slash-\d+\.png$/.test(path);
   const frameName = assetAnimation === "side_slash" ? "attack" : assetAnimation;
   return new RegExp(`${frameName}_${direction}_\\d{2}\\.png$`).test(path);
@@ -287,6 +302,11 @@ function warriorFrameSortValue(path: string) {
 }
 
 function warriorFramePrefix(assetAnimation: string, direction: DirectionName) {
+  if (assetAnimation.startsWith("ability:")) {
+    const ability = assetAnimation.slice("ability:".length);
+    return `/assets/characters/green_warrior/abilities/${ability}/cast/frames/${direction}/${ability}_${direction}_`;
+  }
+
   if (assetAnimation === "attack") {
     return `/assets/characters/green_warrior/attack/down_slash/frames/attack_${direction}_`;
   }

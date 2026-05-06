@@ -25,8 +25,28 @@ import {
   shroomlingAnimationRate,
   treeGoblinHeadAnimationRate,
   verdantExplosionAnimationRate,
+  nightbloomProjectileAnimationRate,
+  nightbloomRootBurstAnimationRate,
+  nightbloomNovaAnimationRate,
+  nightbloomPetalImpactAnimationRate,
+  obsidianProjectileAnimationRate,
+  obsidianSmiteAnimationRate,
+  obsidianWheelAnimationRate,
+  obsidianImpactAnimationRate,
+  abyssalProjectileAnimationRate,
+  abyssalImpactAnimationRate,
+  abyssalNovaAnimationRate,
+  briarheartProjectileAnimationRate,
+  briarheartVineAnimationRate,
+  briarheartNovaAnimationRate,
+  briarheartImpactAnimationRate,
+  woundclockProjectileAnimationRate,
+  woundclockTrapAnimationRate,
+  woundclockImpactAnimationRate,
+  warriorSkillAnimationRate,
 } from "../../game/combat/projectiles";
 import type { CanvasRenderer, DrawProfile, RenderAssets, SpriteFrame } from "./types";
+import type { CardinalDirectionName } from "../../game/types";
 import { createCamera, resizeCanvas, updateCamera } from "./camera";
 
 const warriorSpriteDraw = {
@@ -115,6 +135,7 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement, assets: RenderAs
     drawVerdantExplosions(ctx, state, assets);
     allEnemies(state).forEach((enemy) => drawTelegraph(ctx, enemy));
     drawMoonBurstEffects(ctx, state, assets);
+    drawWarriorSkillEffects(ctx, state, assets);
     drawMagicMissiles(ctx, state, assets);
 
     const drawables = [
@@ -133,9 +154,19 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement, assets: RenderAs
 
     drawables.forEach((item) => item.draw());
     drawEnemyRockThrows(ctx, state, assets);
+    drawNightbloomProjectiles(ctx, state, assets);
+    drawObsidianProjectiles(ctx, state, assets);
+    drawAbyssalProjectiles(ctx, state, assets);
+    drawBriarheartProjectiles(ctx, state, assets);
+    drawWoundclockProjectiles(ctx, state, assets);
     drawShroomSporeClouds(ctx, state, assets);
     drawShroomlings(ctx, state, assets);
     drawTreeGoblinHeads(ctx, state, assets);
+    drawNightbloomGroundEffects(ctx, state, assets);
+    drawObsidianGroundEffects(ctx, state, assets);
+    drawAbyssalGroundEffects(ctx, state, assets);
+    drawBriarheartGroundEffects(ctx, state, assets);
+    drawWoundclockGroundEffects(ctx, state, assets);
     drawMotherslashWaves(ctx, state, assets);
     drawMoonfallStrikes(ctx, state, assets);
     drawMoonwellBeams(ctx, state, assets);
@@ -381,6 +412,246 @@ function drawTelegraph(ctx: CanvasRenderingContext2D, enemy: EnemyState) {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+  } else if (enemy.currentAttack === "petal_fan") {
+    const angle = Math.atan2(enemy.attackForward.y, enemy.attackForward.x);
+    const spread = enemy.phaseBloomed ? Math.PI * 0.68 : Math.PI * 0.46;
+    ctx.fillStyle = active ? "rgba(207, 75, 172, 0.46)" : "rgba(242, 211, 107, 0.25)";
+    ctx.strokeStyle = active ? "#ffc3ef" : "#fff0a8";
+    ctx.beginPath();
+    ctx.moveTo(enemy.x, enemy.y);
+    ctx.arc(enemy.x, enemy.y, 430, angle - spread / 2, angle + spread / 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (enemy.currentAttack === "root_snare") {
+    const offsets = enemy.phaseBloomed
+      ? [{ x: 0, y: 0 }, { x: 112, y: -36 }, { x: -102, y: 64 }, { x: 42, y: 116 }, { x: -58, y: -118 }]
+      : [{ x: 0, y: 0 }, { x: 96, y: -28 }, { x: -88, y: 54 }];
+    ctx.fillStyle = active ? "rgba(93, 221, 113, 0.4)" : "rgba(242, 211, 107, 0.24)";
+    ctx.strokeStyle = active ? "#caff9a" : "#fff0a8";
+    offsets.forEach((offset, index) => {
+      ctx.globalAlpha = active ? 0.54 : Math.max(0.18, 0.34 - index * 0.035);
+      ctx.beginPath();
+      ctx.ellipse(enemy.attackTarget.x + offset.x, enemy.attackTarget.y + offset.y, 72, 42, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+  } else if (enemy.currentAttack === "nightbloom_nova") {
+    ctx.fillStyle = active ? "rgba(207, 75, 172, 0.36)" : "rgba(242, 211, 107, 0.22)";
+    ctx.strokeStyle = active ? "#ffc3ef" : "#fff0a8";
+    ctx.beginPath();
+    ctx.ellipse(enemy.x, enemy.y + 8, enemy.phaseBloomed ? 320 : 282, enemy.phaseBloomed ? 154 : 136, 0, 0, Math.PI * 2);
+    ctx.ellipse(enemy.x, enemy.y + 8, 76, 38, 0, 0, Math.PI * 2);
+    ctx.fill("evenodd");
+    ctx.stroke();
+  } else if (enemy.currentAttack === "phase_bloom") {
+    ctx.fillStyle = "rgba(191, 102, 255, 0.32)";
+    ctx.strokeStyle = "#f5d2ff";
+    ctx.beginPath();
+    ctx.ellipse(enemy.x, enemy.y + 8, 210, 104, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (enemy.currentAttack === "glass_lance") {
+    const angle = Math.atan2(enemy.attackForward.y, enemy.attackForward.x);
+    ctx.fillStyle = active ? "rgba(255, 78, 55, 0.44)" : "rgba(242, 211, 107, 0.24)";
+    ctx.strokeStyle = active ? "#ffd0c8" : "#fff0a8";
+    ctx.translate(enemy.x + enemy.attackForward.x * 250, enemy.y + enemy.attackForward.y * 250);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.roundRect(-250, -18, 500, 36, 18);
+    ctx.fill();
+    ctx.stroke();
+  } else if (enemy.currentAttack === "shard_spiral") {
+    const angle = Math.atan2(enemy.attackForward.y, enemy.attackForward.x);
+    const spread = enemy.phaseBloomed ? Math.PI * 1.72 : Math.PI * 1.35;
+    ctx.fillStyle = active ? "rgba(255, 104, 74, 0.34)" : "rgba(242, 211, 107, 0.2)";
+    ctx.strokeStyle = active ? "#ffb39f" : "#fff0a8";
+    ctx.beginPath();
+    ctx.moveTo(enemy.x, enemy.y);
+    ctx.arc(enemy.x, enemy.y, 390, angle - spread / 2, angle + spread / 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (enemy.currentAttack === "reliquary_smite") {
+    const offsets = enemy.phaseBloomed
+      ? [{ x: 0, y: 0 }, { x: 124, y: 46 }, { x: -108, y: -58 }, { x: 72, y: -126 }, { x: -74, y: 128 }]
+      : [{ x: 0, y: 0 }, { x: 118, y: 42 }, { x: -96, y: -52 }];
+    ctx.fillStyle = active ? "rgba(255, 78, 55, 0.38)" : "rgba(242, 211, 107, 0.22)";
+    ctx.strokeStyle = active ? "#ffceb5" : "#fff0a8";
+    offsets.forEach((offset, index) => {
+      ctx.globalAlpha = active ? 0.52 : Math.max(0.18, 0.34 - index * 0.035);
+      ctx.beginPath();
+      ctx.ellipse(enemy.attackTarget.x + offset.x, enemy.attackTarget.y + offset.y, 78, 46, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+  } else if (enemy.currentAttack === "penitent_wheel") {
+    ctx.fillStyle = active ? "rgba(255, 78, 55, 0.32)" : "rgba(242, 211, 107, 0.2)";
+    ctx.strokeStyle = active ? "#ffceb5" : "#fff0a8";
+    ctx.beginPath();
+    ctx.ellipse(enemy.x, enemy.y + 8, enemy.phaseBloomed ? 356 : 308, enemy.phaseBloomed ? 168 : 148, 0, 0, Math.PI * 2);
+    ctx.ellipse(enemy.x, enemy.y + 8, 82, 40, 0, 0, Math.PI * 2);
+    ctx.fill("evenodd");
+    ctx.stroke();
+  } else if (enemy.currentAttack === "phase_rupture") {
+    ctx.fillStyle = "rgba(255, 86, 58, 0.28)";
+    ctx.strokeStyle = "#ffd7c4";
+    ctx.beginPath();
+    ctx.ellipse(enemy.x, enemy.y + 8, 230, 112, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (enemy.currentAttack === "bell_shard") {
+    const angle = Math.atan2(enemy.attackForward.y, enemy.attackForward.x);
+    ctx.fillStyle = active ? "rgba(108, 196, 255, 0.42)" : "rgba(242, 211, 107, 0.22)";
+    ctx.strokeStyle = active ? "#c8efff" : "#fff0a8";
+    ctx.translate(enemy.x + enemy.attackForward.x * 260, enemy.y + enemy.attackForward.y * 260);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.roundRect(-260, -17, 520, 34, 17);
+    ctx.fill();
+    ctx.stroke();
+  } else if (enemy.currentAttack === "tolling_fan") {
+    const angle = Math.atan2(enemy.attackForward.y, enemy.attackForward.x);
+    const spread = enemy.phaseBloomed ? Math.PI * 1.68 : Math.PI * 1.12;
+    ctx.fillStyle = active ? "rgba(108, 196, 255, 0.32)" : "rgba(242, 211, 107, 0.2)";
+    ctx.strokeStyle = active ? "#b9ebff" : "#fff0a8";
+    ctx.beginPath();
+    ctx.moveTo(enemy.x, enemy.y);
+    ctx.arc(enemy.x, enemy.y, 410, angle - spread / 2, angle + spread / 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (enemy.currentAttack === "grave_mark") {
+    const offsets = enemy.phaseBloomed
+      ? [{ x: 0, y: 0 }, { x: 132, y: -44 }, { x: -118, y: 62 }, { x: 72, y: 132 }, { x: -82, y: -126 }]
+      : [{ x: 0, y: 0 }, { x: 126, y: -38 }, { x: -112, y: 54 }];
+    ctx.fillStyle = active ? "rgba(108, 196, 255, 0.36)" : "rgba(242, 211, 107, 0.22)";
+    ctx.strokeStyle = active ? "#c8efff" : "#fff0a8";
+    offsets.forEach((offset, index) => {
+      ctx.globalAlpha = active ? 0.5 : Math.max(0.18, 0.34 - index * 0.035);
+      ctx.beginPath();
+      ctx.ellipse(enemy.attackTarget.x + offset.x, enemy.attackTarget.y + offset.y, 82, 46, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+  } else if (enemy.currentAttack === "dirge_nova") {
+    ctx.fillStyle = active ? "rgba(108, 196, 255, 0.3)" : "rgba(242, 211, 107, 0.2)";
+    ctx.strokeStyle = active ? "#c8efff" : "#fff0a8";
+    ctx.beginPath();
+    ctx.ellipse(enemy.x, enemy.y + 8, enemy.phaseBloomed ? 372 : 324, enemy.phaseBloomed ? 176 : 154, 0, 0, Math.PI * 2);
+    ctx.ellipse(enemy.x, enemy.y + 8, 86, 42, 0, 0, Math.PI * 2);
+    ctx.fill("evenodd");
+    ctx.stroke();
+  } else if (enemy.currentAttack === "phase_toll") {
+    ctx.fillStyle = "rgba(108, 196, 255, 0.28)";
+    ctx.strokeStyle = "#d9f4ff";
+    ctx.beginPath();
+    ctx.ellipse(enemy.x, enemy.y + 8, 248, 118, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (enemy.currentAttack === "briar_skewer") {
+    const angle = Math.atan2(enemy.attackForward.y, enemy.attackForward.x);
+    ctx.fillStyle = active ? "rgba(199, 255, 104, 0.42)" : "rgba(242, 211, 107, 0.22)";
+    ctx.strokeStyle = active ? "#eaff9e" : "#fff0a8";
+    ctx.translate(enemy.x + enemy.attackForward.x * 270, enemy.y + enemy.attackForward.y * 270);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.roundRect(-270, -18, 540, 36, 18);
+    ctx.fill();
+    ctx.stroke();
+  } else if (enemy.currentAttack === "seed_barrage") {
+    const angle = Math.atan2(enemy.attackForward.y, enemy.attackForward.x);
+    const spread = enemy.phaseBloomed ? Math.PI * 1.62 : Math.PI * 1.1;
+    ctx.fillStyle = active ? "rgba(221, 181, 63, 0.34)" : "rgba(242, 211, 107, 0.2)";
+    ctx.strokeStyle = active ? "#ffe176" : "#fff0a8";
+    ctx.beginPath();
+    ctx.moveTo(enemy.x, enemy.y);
+    ctx.arc(enemy.x, enemy.y, 420, angle - spread / 2, angle + spread / 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (enemy.currentAttack === "strangler_grove") {
+    const offsets = enemy.phaseBloomed
+      ? [{ x: 0, y: 0 }, { x: 126, y: -48 }, { x: -116, y: 66 }, { x: 70, y: 132 }, { x: -78, y: -130 }, { x: 0, y: -180 }]
+      : [{ x: 0, y: 0 }, { x: 116, y: -44 }, { x: -104, y: 60 }];
+    ctx.fillStyle = active ? "rgba(110, 224, 86, 0.38)" : "rgba(242, 211, 107, 0.22)";
+    ctx.strokeStyle = active ? "#d8ff8d" : "#fff0a8";
+    offsets.forEach((offset, index) => {
+      ctx.globalAlpha = active ? 0.52 : Math.max(0.18, 0.34 - index * 0.032);
+      ctx.beginPath();
+      ctx.ellipse(enemy.attackTarget.x + offset.x, enemy.attackTarget.y + offset.y, 82, 48, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+  } else if (enemy.currentAttack === "pollen_nova") {
+    ctx.fillStyle = active ? "rgba(221, 181, 63, 0.32)" : "rgba(242, 211, 107, 0.2)";
+    ctx.strokeStyle = active ? "#ffe176" : "#fff0a8";
+    ctx.beginPath();
+    ctx.ellipse(enemy.x, enemy.y + 8, enemy.phaseBloomed ? 378 : 326, enemy.phaseBloomed ? 180 : 156, 0, 0, Math.PI * 2);
+    ctx.ellipse(enemy.x, enemy.y + 8, 88, 42, 0, 0, Math.PI * 2);
+    ctx.fill("evenodd");
+    ctx.stroke();
+  } else if (enemy.currentAttack === "sovereign_bloom") {
+    ctx.fillStyle = "rgba(199, 255, 104, 0.28)";
+    ctx.strokeStyle = "#eaff9e";
+    ctx.beginPath();
+    ctx.ellipse(enemy.x, enemy.y + 8, 254, 120, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (enemy.currentAttack === "chrono_lance") {
+    const angle = Math.atan2(enemy.attackForward.y, enemy.attackForward.x);
+    ctx.fillStyle = active ? "rgba(93, 210, 255, 0.42)" : "rgba(242, 211, 107, 0.22)";
+    ctx.strokeStyle = active ? "#c7f5ff" : "#fff0a8";
+    ctx.translate(enemy.x + enemy.attackForward.x * 300, enemy.y + enemy.attackForward.y * 300);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.roundRect(-300, -16, 600, 32, 16);
+    ctx.fill();
+    ctx.stroke();
+  } else if (enemy.currentAttack === "gear_orbit") {
+    const count = enemy.phaseBloomed ? 9 : 6;
+    ctx.fillStyle = active ? "rgba(95, 218, 255, 0.28)" : "rgba(242, 211, 107, 0.18)";
+    ctx.strokeStyle = active ? "#c7f5ff" : "#fff0a8";
+    for (let index = 0; index < count; index += 1) {
+      const angle = (Math.PI * 2 * index) / count + performance.now() / 900;
+      const x = enemy.x + Math.cos(angle) * 116;
+      const y = enemy.y - 18 + Math.sin(angle) * 82;
+      ctx.beginPath();
+      ctx.ellipse(x, y, 34, 20, angle, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (enemy.currentAttack === "clockhand_sweep") {
+    const angle = Math.atan2(enemy.attackForward.y, enemy.attackForward.x);
+    const spread = Math.PI * 1.22;
+    ctx.fillStyle = active ? "rgba(93, 210, 255, 0.24)" : "rgba(242, 211, 107, 0.18)";
+    ctx.strokeStyle = active ? "#c7f5ff" : "#fff0a8";
+    ctx.beginPath();
+    ctx.moveTo(enemy.x, enemy.y - 12);
+    ctx.arc(enemy.x, enemy.y - 12, 470, angle - spread / 2, angle + spread / 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (enemy.currentAttack === "time_rift") {
+    const offsets = enemy.phaseBloomed
+      ? [{ x: 0, y: 0 }, { x: 146, y: -82 }, { x: -136, y: 86 }, { x: 84, y: 146 }, { x: -92, y: -142 }]
+      : [{ x: 0, y: 0 }, { x: 132, y: -72 }, { x: -126, y: 74 }];
+    ctx.fillStyle = active ? "rgba(93, 210, 255, 0.34)" : "rgba(242, 211, 107, 0.2)";
+    ctx.strokeStyle = active ? "#c7f5ff" : "#fff0a8";
+    offsets.forEach((offset, index) => {
+      ctx.globalAlpha = active ? 0.5 : Math.max(0.18, 0.34 - index * 0.035);
+      ctx.beginPath();
+      ctx.ellipse(enemy.attackTarget.x + offset.x, enemy.attackTarget.y + offset.y, 82, 48, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+  } else if (enemy.currentAttack === "hour_zero") {
+    ctx.fillStyle = "rgba(93, 210, 255, 0.26)";
+    ctx.strokeStyle = "#c7f5ff";
+    ctx.beginPath();
+    ctx.ellipse(enemy.x, enemy.y + 4, 286, 132, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
   } else {
     const angle = Math.atan2(enemy.attackForward.y, enemy.attackForward.x);
     ctx.translate(enemy.x + enemy.attackForward.x * 185, enemy.y + enemy.attackForward.y * 185);
@@ -581,6 +852,498 @@ function drawEnemyRockThrows(ctx: CanvasRenderingContext2D, state: GameState, as
   });
 }
 
+function drawObsidianProjectiles(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets) {
+  state.combat.obsidianLances.forEach((projectile) => {
+    const frame = assets.obsidianLanceFrames[
+      Math.floor(projectile.timer / obsidianProjectileAnimationRate) % Math.max(assets.obsidianLanceFrames.length, 1)
+    ];
+    drawNightbloomProjectile(ctx, projectile.x, projectile.y, projectile.rotation, frame, 84, "#ff6f4f");
+  });
+
+  state.combat.obsidianShards.forEach((projectile) => {
+    const frame = assets.obsidianShardFrames[
+      Math.floor(projectile.timer / obsidianProjectileAnimationRate) % Math.max(assets.obsidianShardFrames.length, 1)
+    ];
+    drawNightbloomProjectile(ctx, projectile.x, projectile.y, projectile.rotation, frame, 54, "#ffb08d");
+  });
+
+  state.combat.obsidianImpacts.forEach((impact) => {
+    const frameIndex = Math.min(
+      assets.obsidianSmiteFrames.length - 1,
+      Math.floor(impact.timer / obsidianImpactAnimationRate),
+    );
+    const frame = assets.obsidianSmiteFrames[frameIndex];
+    if (!frame) return;
+
+    const bounds = frame.bounds ?? { x: 0, y: 0, w: frame.w, h: frame.h };
+    const scale = 72 / Math.max(bounds.w, bounds.h, 1);
+    const anchorX = bounds.x + bounds.w / 2;
+    const anchorY = bounds.y + bounds.h / 2;
+
+    ctx.save();
+    ctx.translate(impact.x, impact.y);
+    ctx.rotate(impact.rotation);
+    ctx.shadowColor = "rgba(255, 111, 79, 0.62)";
+    ctx.shadowBlur = 14;
+    ctx.drawImage(frame.canvas, -anchorX * scale, -anchorY * scale, frame.w * scale, frame.h * scale);
+    ctx.restore();
+  });
+}
+
+function drawAbyssalProjectiles(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets) {
+  state.combat.abyssalBellShards.forEach((projectile) => {
+    const frame = assets.abyssalBellShardFrames[
+      Math.floor(projectile.timer / abyssalProjectileAnimationRate) % Math.max(assets.abyssalBellShardFrames.length, 1)
+    ];
+    drawNightbloomProjectile(ctx, projectile.x, projectile.y, projectile.rotation, frame, 86, "#8fd8ff");
+  });
+
+  state.combat.abyssalFanShards.forEach((projectile) => {
+    const frame = assets.abyssalBellShardFrames[
+      Math.floor(projectile.timer / abyssalProjectileAnimationRate) % Math.max(assets.abyssalBellShardFrames.length, 1)
+    ];
+    drawNightbloomProjectile(ctx, projectile.x, projectile.y, projectile.rotation, frame, 54, "#a9e4ff");
+  });
+
+  state.combat.abyssalImpacts.forEach((impact) => {
+    const frameIndex = Math.min(
+      assets.abyssalTollImpactFrames.length - 1,
+      Math.floor(impact.timer / abyssalImpactAnimationRate),
+    );
+    const frame = assets.abyssalTollImpactFrames[frameIndex];
+    if (!frame) return;
+
+    const bounds = frame.bounds ?? { x: 0, y: 0, w: frame.w, h: frame.h };
+    const scale = 78 / Math.max(bounds.w, bounds.h, 1);
+    const anchorX = bounds.x + bounds.w / 2;
+    const anchorY = bounds.y + bounds.h / 2;
+
+    ctx.save();
+    ctx.translate(impact.x, impact.y - 12);
+    ctx.rotate(impact.rotation);
+    ctx.shadowColor = "rgba(143, 216, 255, 0.68)";
+    ctx.shadowBlur = 16;
+    ctx.drawImage(frame.canvas, -anchorX * scale, -anchorY * scale, frame.w * scale, frame.h * scale);
+    ctx.restore();
+  });
+}
+
+function drawBriarheartProjectiles(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets) {
+  state.combat.briarheartSkewers.forEach((projectile) => {
+    const frame = assets.briarheartSkewerFrames[
+      Math.floor(projectile.timer / briarheartProjectileAnimationRate) % Math.max(assets.briarheartSkewerFrames.length, 1)
+    ];
+    drawNightbloomProjectile(ctx, projectile.x, projectile.y, projectile.rotation, frame, 92, "#d8ff8d");
+  });
+
+  state.combat.briarheartSeeds.forEach((projectile) => {
+    const frame = assets.briarheartSeedFrames[
+      Math.floor(projectile.timer / briarheartProjectileAnimationRate) % Math.max(assets.briarheartSeedFrames.length, 1)
+    ];
+    drawNightbloomProjectile(ctx, projectile.x, projectile.y, projectile.rotation, frame, 58, "#ffd95a");
+  });
+
+  state.combat.briarheartImpacts.forEach((impact) => {
+    const frameIndex = Math.min(
+      assets.briarheartImpactFrames.length - 1,
+      Math.floor(impact.timer / briarheartImpactAnimationRate),
+    );
+    const frame = assets.briarheartImpactFrames[frameIndex];
+    if (!frame) return;
+
+    const bounds = frame.bounds ?? { x: 0, y: 0, w: frame.w, h: frame.h };
+    const scale = 82 / Math.max(bounds.w, bounds.h, 1);
+    const anchorX = bounds.x + bounds.w / 2;
+    const anchorY = bounds.y + bounds.h / 2;
+
+    ctx.save();
+    ctx.translate(impact.x, impact.y - 12);
+    ctx.rotate(impact.rotation);
+    ctx.shadowColor = "rgba(255, 217, 90, 0.68)";
+    ctx.shadowBlur = 16;
+    ctx.drawImage(frame.canvas, -anchorX * scale, -anchorY * scale, frame.w * scale, frame.h * scale);
+    ctx.restore();
+  });
+}
+
+function drawWoundclockProjectiles(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets) {
+  state.combat.woundclockBolts.forEach((projectile) => {
+    const frame = assets.woundclockBoltFrames[
+      Math.floor(projectile.timer / woundclockProjectileAnimationRate) % Math.max(assets.woundclockBoltFrames.length, 1)
+    ];
+    drawNightbloomProjectile(ctx, projectile.x, projectile.y, projectile.rotation, frame, 78, "#8ceaff");
+  });
+
+  state.combat.woundclockGearOrbs.forEach((orb) => {
+    const frame = assets.woundclockGearOrbFrames[
+      Math.floor(orb.timer / woundclockProjectileAnimationRate) % Math.max(assets.woundclockGearOrbFrames.length, 1)
+    ];
+    drawNightbloomProjectile(ctx, orb.x, orb.y, orb.rotation, frame, 62, "#f4c86f");
+  });
+
+  state.combat.woundclockImpacts.forEach((impact) => {
+    const frameIndex = Math.min(
+      assets.woundclockImpactFrames.length - 1,
+      Math.floor(impact.timer / woundclockImpactAnimationRate),
+    );
+    const frame = assets.woundclockImpactFrames[frameIndex];
+    if (!frame) return;
+
+    const bounds = frame.bounds ?? { x: 0, y: 0, w: frame.w, h: frame.h };
+    const scale = 86 / Math.max(bounds.w, bounds.h, 1);
+    const anchorX = bounds.x + bounds.w / 2;
+    const anchorY = bounds.y + bounds.h / 2;
+
+    ctx.save();
+    ctx.translate(impact.x, impact.y - 12);
+    ctx.rotate(impact.rotation);
+    ctx.shadowColor = "rgba(140, 234, 255, 0.72)";
+    ctx.shadowBlur = 18;
+    ctx.drawImage(frame.canvas, -anchorX * scale, -anchorY * scale, frame.w * scale, frame.h * scale);
+    ctx.restore();
+  });
+}
+
+function drawNightbloomProjectiles(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets) {
+  state.combat.nightbloomThorns.forEach((projectile) => {
+    const frame = assets.nightbloomThornFrames[
+      Math.floor(projectile.timer / nightbloomProjectileAnimationRate) % Math.max(assets.nightbloomThornFrames.length, 1)
+    ];
+    drawNightbloomProjectile(ctx, projectile.x, projectile.y, projectile.rotation, frame, 78, "#9dff93");
+  });
+
+  state.combat.nightbloomPetals.forEach((projectile) => {
+    const frame = assets.nightbloomPetalFrames[
+      Math.floor(projectile.timer / nightbloomProjectileAnimationRate) % Math.max(assets.nightbloomPetalFrames.length, 1)
+    ];
+    drawNightbloomProjectile(ctx, projectile.x, projectile.y, projectile.rotation, frame, 52, "#ff9fe8");
+  });
+
+  state.combat.nightbloomPetalImpacts.forEach((impact) => {
+    const progress = Math.min(impact.timer / impact.duration, 1);
+    const frameIndex = Math.min(
+      assets.nightbloomPetalImpactFrames.length - 1,
+      Math.floor(impact.timer / nightbloomPetalImpactAnimationRate),
+    );
+    const frame = assets.nightbloomPetalImpactFrames[frameIndex];
+    if (!frame) return;
+
+    const bounds = frame.bounds ?? { x: 0, y: 0, w: frame.w, h: frame.h };
+    const scale = 78 / Math.max(bounds.w, bounds.h, 1);
+    const anchorX = bounds.x + bounds.w / 2;
+    const anchorY = bounds.y + bounds.h / 2;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - progress * 0.35);
+    ctx.translate(impact.x, impact.y - 18);
+    ctx.rotate(impact.rotation);
+    ctx.shadowColor = "rgba(255, 159, 232, 0.62)";
+    ctx.shadowBlur = 14;
+    ctx.drawImage(frame.canvas, -anchorX * scale, -anchorY * scale, frame.w * scale, frame.h * scale);
+    ctx.restore();
+  });
+}
+
+function drawNightbloomProjectile(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  rotation: number,
+  frame: SpriteFrame | undefined,
+  targetSize: number,
+  glow: string,
+) {
+  ctx.save();
+  ctx.translate(x, y - 18);
+  ctx.rotate(rotation);
+  if (frame) {
+    const bounds = frame.bounds ?? { x: 0, y: 0, w: frame.w, h: frame.h };
+    const scale = targetSize / Math.max(bounds.w, bounds.h, 1);
+    const anchorX = bounds.x + bounds.w / 2;
+    const anchorY = bounds.y + bounds.h / 2;
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = 14;
+    ctx.drawImage(frame.canvas, -anchorX * scale, -anchorY * scale, frame.w * scale, frame.h * scale);
+  } else {
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, targetSize * 0.35, targetSize * 0.11, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawNightbloomGroundEffects(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets) {
+  state.combat.nightbloomRootBursts.forEach((burst) => {
+    if (burst.timer < burst.delay) {
+      ctx.save();
+      ctx.globalAlpha = 0.24 + Math.sin(performance.now() / 95) * 0.05;
+      ctx.strokeStyle = "#caff9a";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([9, 7]);
+      ctx.beginPath();
+      ctx.ellipse(burst.x, burst.y + 8, burst.radius, burst.radius * 0.48, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    const localTimer = burst.timer - burst.delay;
+    const progress = Math.min(localTimer / burst.duration, 1);
+    const frameIndex = Math.min(
+      assets.nightbloomRootBurstFrames.length - 1,
+      Math.floor(localTimer / nightbloomRootBurstAnimationRate),
+    );
+    const frame = assets.nightbloomRootBurstFrames[frameIndex];
+    if (!frame) return;
+
+    const bounds = frame.bounds ?? { x: 0, y: 0, w: frame.w, h: frame.h };
+    const scale = (burst.radius * 2.2) / Math.max(bounds.w, bounds.h, 1);
+    const anchorX = bounds.x + bounds.w / 2;
+    const anchorY = bounds.y + bounds.h / 2;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - Math.max(0, progress - 0.72) / 0.28);
+    ctx.shadowColor = "rgba(157, 255, 147, 0.58)";
+    ctx.shadowBlur = 16;
+    ctx.drawImage(frame.canvas, burst.x - anchorX * scale, burst.y - anchorY * scale, frame.w * scale, frame.h * scale);
+    ctx.restore();
+  });
+
+  state.combat.nightbloomNovaWaves.forEach((wave) => {
+    const progress = Math.min(wave.timer / wave.duration, 1);
+    const radius = wave.minRadius + (wave.maxRadius - wave.minRadius) * progress;
+    const frameIndex = Math.min(
+      assets.nightbloomNovaFrames.length - 1,
+      Math.floor(wave.timer / nightbloomNovaAnimationRate),
+    );
+    const frame = assets.nightbloomNovaFrames[frameIndex];
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 0.92 - progress * 0.35);
+    ctx.translate(wave.x, wave.y + 8);
+    if (frame) {
+      const bounds = frame.bounds ?? { x: 0, y: 0, w: frame.w, h: frame.h };
+      const scale = (radius * 2.1) / Math.max(bounds.w, bounds.h, 1);
+      const anchorX = bounds.x + bounds.w / 2;
+      const anchorY = bounds.y + bounds.h / 2;
+      ctx.shadowColor = "rgba(255, 159, 232, 0.62)";
+      ctx.shadowBlur = 18;
+      ctx.drawImage(frame.canvas, -anchorX * scale, -anchorY * scale, frame.w * scale, frame.h * scale);
+    } else {
+      ctx.strokeStyle = "rgba(255, 159, 232, 0.8)";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, radius, radius * 0.48, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  });
+}
+
+function drawObsidianGroundEffects(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets) {
+  state.combat.obsidianSmites.forEach((smite) => {
+    if (smite.timer < smite.delay) {
+      ctx.save();
+      ctx.globalAlpha = 0.22 + Math.sin(performance.now() / 90) * 0.05;
+      ctx.strokeStyle = "#ffb08d";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([9, 7]);
+      ctx.beginPath();
+      ctx.ellipse(smite.x, smite.y, smite.radius, smite.radius * 0.56, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    const localTimer = smite.timer - smite.delay;
+    const progress = Math.min(localTimer / smite.duration, 1);
+    const frameIndex = Math.min(
+      assets.obsidianSmiteFrames.length - 1,
+      Math.floor(localTimer / obsidianSmiteAnimationRate),
+    );
+    const frame = assets.obsidianSmiteFrames[frameIndex];
+    if (!frame) return;
+
+    const bounds = frame.bounds ?? { x: 0, y: 0, w: frame.w, h: frame.h };
+    const scale = (smite.radius * 2.15) / Math.max(bounds.w, bounds.h, 1);
+    const anchorX = bounds.x + bounds.w / 2;
+    const anchorY = bounds.y + bounds.h / 2;
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 0.94 - progress * 0.28);
+    ctx.shadowColor = "rgba(255, 111, 79, 0.62)";
+    ctx.shadowBlur = 20;
+    ctx.drawImage(frame.canvas, smite.x - anchorX * scale, smite.y - anchorY * scale, frame.w * scale, frame.h * scale);
+    ctx.restore();
+  });
+
+  state.combat.obsidianWheels.forEach((wheel) => {
+    const progress = Math.min(wheel.timer / wheel.duration, 1);
+    const radius = wheel.minRadius + (wheel.maxRadius - wheel.minRadius) * progress;
+    const frameIndex = Math.min(
+      assets.obsidianWheelFrames.length - 1,
+      Math.floor(wheel.timer / obsidianWheelAnimationRate),
+    );
+    const frame = assets.obsidianWheelFrames[frameIndex];
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 0.9 - progress * 0.32);
+    ctx.translate(wheel.x, wheel.y + 8);
+    if (frame) {
+      const bounds = frame.bounds ?? { x: 0, y: 0, w: frame.w, h: frame.h };
+      const scale = (radius * 2.1) / Math.max(bounds.w, bounds.h, 1);
+      const anchorX = bounds.x + bounds.w / 2;
+      const anchorY = bounds.y + bounds.h / 2;
+      ctx.shadowColor = "rgba(255, 111, 79, 0.7)";
+      ctx.shadowBlur = 26;
+      ctx.drawImage(frame.canvas, -anchorX * scale, -anchorY * scale, frame.w * scale, frame.h * scale);
+    } else {
+      ctx.strokeStyle = "#ff6f4f";
+      ctx.lineWidth = 12;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, radius, radius * 0.48, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  });
+}
+
+function drawAbyssalGroundEffects(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets) {
+  state.combat.abyssalGraveMarks.forEach((mark) => {
+    if (mark.timer < mark.delay) {
+      ctx.save();
+      ctx.globalAlpha = 0.22 + Math.sin(performance.now() / 88) * 0.05;
+      ctx.strokeStyle = "#a9e4ff";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([9, 7]);
+      ctx.beginPath();
+      ctx.ellipse(mark.x, mark.y, mark.radius, mark.radius * 0.56, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    const localTimer = mark.timer - mark.delay;
+    const progress = Math.min(localTimer / mark.duration, 1);
+    const frameIndex = Math.min(
+      assets.abyssalTollImpactFrames.length - 1,
+      Math.floor(localTimer / abyssalImpactAnimationRate),
+    );
+    const frame = assets.abyssalTollImpactFrames[frameIndex];
+    if (!frame) return;
+
+    const bounds = frame.bounds ?? { x: 0, y: 0, w: frame.w, h: frame.h };
+    const scale = (mark.radius * 2.16) / Math.max(bounds.w, bounds.h, 1);
+    const anchorX = bounds.x + bounds.w / 2;
+    const anchorY = bounds.y + bounds.h / 2;
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 0.94 - progress * 0.3);
+    ctx.shadowColor = "rgba(143, 216, 255, 0.66)";
+    ctx.shadowBlur = 20;
+    ctx.drawImage(frame.canvas, mark.x - anchorX * scale, mark.y - anchorY * scale, frame.w * scale, frame.h * scale);
+    ctx.restore();
+  });
+
+  state.combat.abyssalNovas.forEach((nova) => {
+    if (nova.timer < nova.delay) return;
+    const localTimer = nova.timer - nova.delay;
+    const progress = Math.min(localTimer / nova.duration, 1);
+    const radius = nova.minRadius + (nova.maxRadius - nova.minRadius) * progress;
+    const frameIndex = Math.min(
+      assets.abyssalNovaFrames.length - 1,
+      Math.floor(localTimer / abyssalNovaAnimationRate),
+    );
+    const frame = assets.abyssalNovaFrames[frameIndex];
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 0.88 - progress * 0.32);
+    ctx.translate(nova.x, nova.y + 8);
+    if (frame) {
+      const bounds = frame.bounds ?? { x: 0, y: 0, w: frame.w, h: frame.h };
+      const scale = (radius * 2.1) / Math.max(bounds.w, bounds.h, 1);
+      const anchorX = bounds.x + bounds.w / 2;
+      const anchorY = bounds.y + bounds.h / 2;
+      ctx.shadowColor = "rgba(143, 216, 255, 0.76)";
+      ctx.shadowBlur = 28;
+      ctx.drawImage(frame.canvas, -anchorX * scale, -anchorY * scale, frame.w * scale, frame.h * scale);
+    } else {
+      ctx.strokeStyle = "#8fd8ff";
+      ctx.lineWidth = 12;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, radius, radius * 0.48, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  });
+}
+
+function drawBriarheartGroundEffects(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets) {
+  state.combat.briarheartVineEruptions.forEach((eruption) => {
+    if (eruption.timer < eruption.delay) {
+      ctx.save();
+      ctx.globalAlpha = 0.22 + Math.sin(performance.now() / 86) * 0.05;
+      ctx.strokeStyle = "#d8ff8d";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([9, 7]);
+      ctx.beginPath();
+      ctx.ellipse(eruption.x, eruption.y, eruption.radius, eruption.radius * 0.54, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    const localTimer = eruption.timer - eruption.delay;
+    const progress = Math.min(localTimer / eruption.duration, 1);
+    const frameIndex = Math.min(
+      assets.briarheartVineFrames.length - 1,
+      Math.floor(localTimer / briarheartVineAnimationRate),
+    );
+    const frame = assets.briarheartVineFrames[frameIndex];
+    if (!frame) return;
+
+    const bounds = frame.bounds ?? { x: 0, y: 0, w: frame.w, h: frame.h };
+    const scale = (eruption.radius * 2.18) / Math.max(bounds.w, bounds.h, 1);
+    const anchorX = bounds.x + bounds.w / 2;
+    const anchorY = bounds.y + bounds.h / 2;
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 0.96 - progress * 0.32);
+    ctx.shadowColor = "rgba(216, 255, 141, 0.66)";
+    ctx.shadowBlur = 20;
+    ctx.drawImage(frame.canvas, eruption.x - anchorX * scale, eruption.y - anchorY * scale, frame.w * scale, frame.h * scale);
+    ctx.restore();
+  });
+
+  state.combat.briarheartPollenNovas.forEach((nova) => {
+    const progress = Math.min(nova.timer / nova.duration, 1);
+    const radius = nova.minRadius + (nova.maxRadius - nova.minRadius) * progress;
+    const frameIndex = Math.min(
+      assets.briarheartNovaFrames.length - 1,
+      Math.floor(nova.timer / briarheartNovaAnimationRate),
+    );
+    const frame = assets.briarheartNovaFrames[frameIndex];
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 0.9 - progress * 0.32);
+    ctx.translate(nova.x, nova.y + 8);
+    if (frame) {
+      const bounds = frame.bounds ?? { x: 0, y: 0, w: frame.w, h: frame.h };
+      const scale = (radius * 2.08) / Math.max(bounds.w, bounds.h, 1);
+      const anchorX = bounds.x + bounds.w / 2;
+      const anchorY = bounds.y + bounds.h / 2;
+      ctx.shadowColor = "rgba(255, 217, 90, 0.76)";
+      ctx.shadowBlur = 28;
+      ctx.drawImage(frame.canvas, -anchorX * scale, -anchorY * scale, frame.w * scale, frame.h * scale);
+    } else {
+      ctx.strokeStyle = "#ffd95a";
+      ctx.lineWidth = 12;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, radius, radius * 0.48, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  });
+}
+
 function drawMotherslashWaves(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets) {
   state.combat.motherslashWaves.forEach((wave) => {
     if (wave.timer < 0) return;
@@ -619,6 +1382,140 @@ function drawMotherslashWaves(ctx: CanvasRenderingContext2D, state: GameState, a
   });
 }
 
+function drawWarriorSkillEffects(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets) {
+  state.combat.rootbreakerShockwaves.forEach((wave) => {
+    drawDirectionalEffect(
+      ctx,
+      wave.x,
+      wave.y - 16,
+      wave.timer,
+      wave.duration,
+      wave.direction,
+      assets.rootbreakerShockwaveFrames,
+      148,
+      "rgba(135, 255, 107, 0.66)",
+      () => drawFallbackSlashEffect(ctx, wave.direction, 128, "#9dff64"),
+    );
+  });
+
+  state.combat.thornwallCounters.forEach((counter) => {
+    drawDirectionalEffect(
+      ctx,
+      counter.x,
+      counter.y - 22,
+      counter.timer,
+      counter.duration,
+      counter.direction,
+      assets.thornwallCounterFrames,
+      190,
+      "rgba(143, 255, 112, 0.72)",
+      () => drawFallbackArcEffect(ctx, counter.direction, 138, "#7ee565"),
+    );
+  });
+
+  state.combat.motherloadBreakers.forEach((breaker) => {
+    drawDirectionalEffect(
+      ctx,
+      breaker.x,
+      breaker.y - 20,
+      breaker.timer,
+      breaker.duration,
+      breaker.direction,
+      assets.motherloadBreakerFrames,
+      breaker.empowered ? 220 : 176,
+      breaker.empowered ? "rgba(255, 226, 98, 0.84)" : "rgba(122, 255, 159, 0.72)",
+      () => drawFallbackSlashEffect(ctx, breaker.direction, breaker.empowered ? 176 : 138, breaker.empowered ? "#ffe262" : "#7aff9f"),
+    );
+  });
+
+  state.combat.verdantGuillotines.forEach((guillotine) => {
+    drawDirectionalEffect(
+      ctx,
+      guillotine.x,
+      guillotine.y - 28,
+      guillotine.timer,
+      guillotine.duration,
+      guillotine.direction,
+      assets.verdantGuillotineFrames,
+      194,
+      "rgba(119, 255, 194, 0.78)",
+      () => drawFallbackSlashEffect(ctx, guillotine.direction, 164, "#77ffc2"),
+    );
+  });
+}
+
+function drawDirectionalEffect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  timer: number,
+  duration: number,
+  direction: CardinalDirectionName,
+  framesByDirection: Partial<Record<CardinalDirectionName, SpriteFrame[]>>,
+  targetSize: number,
+  glow: string,
+  fallback: () => void,
+) {
+  const frames = framesByDirection[direction] ?? [];
+  const progress = Math.min(timer / duration, 1);
+  const fadeIn = Math.min(progress / 0.12, 1);
+  const fadeOut = progress > 0.78 ? 1 - (progress - 0.78) / 0.22 : 1;
+  const frameIndex = Math.min(frames.length - 1, Math.floor(timer / warriorSkillAnimationRate));
+  const frame = frameIndex >= 0 ? frames[frameIndex] : null;
+
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(fadeIn, fadeOut));
+  ctx.translate(x, y);
+  ctx.shadowColor = glow;
+  ctx.shadowBlur = 18;
+
+  if (frame) {
+    const bounds = frame.bounds ?? { x: 0, y: 0, w: frame.w, h: frame.h };
+    const scale = targetSize / Math.max(bounds.w, bounds.h, 1);
+    const anchorX = bounds.x + bounds.w / 2;
+    const anchorY = bounds.y + bounds.h / 2;
+    ctx.drawImage(frame.canvas, -anchorX * scale, -anchorY * scale, frame.w * scale, frame.h * scale);
+  } else {
+    fallback();
+  }
+
+  ctx.restore();
+}
+
+function drawFallbackSlashEffect(ctx: CanvasRenderingContext2D, direction: CardinalDirectionName, length: number, color: string) {
+  const rotation = direction === "right"
+    ? 0
+    : direction === "left"
+      ? Math.PI
+      : direction === "up"
+        ? -Math.PI / 2
+        : Math.PI / 2;
+  ctx.rotate(rotation);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 10;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-length * 0.45, 0);
+  ctx.quadraticCurveTo(0, -24, length * 0.45, 0);
+  ctx.stroke();
+}
+
+function drawFallbackArcEffect(ctx: CanvasRenderingContext2D, direction: CardinalDirectionName, radius: number, color: string) {
+  const rotation = direction === "right"
+    ? 0
+    : direction === "left"
+      ? Math.PI
+      : direction === "up"
+        ? -Math.PI / 2
+        : Math.PI / 2;
+  ctx.rotate(rotation);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 0.45, -Math.PI * 0.35, Math.PI * 0.35);
+  ctx.stroke();
+}
+
 function drawVerdantExplosions(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets) {
   if (assets.verdantExplosionFrames.length === 0) return;
 
@@ -651,6 +1548,78 @@ function drawVerdantExplosions(ctx: CanvasRenderingContext2D, state: GameState, 
       frame.w * scale,
       frame.h * scale,
     );
+    ctx.restore();
+  });
+}
+
+function drawWoundclockGroundEffects(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets) {
+  state.combat.woundclockSweeps.forEach((sweep) => {
+    const progress = Math.min(sweep.timer / sweep.duration, 1);
+    const angle = sweep.startAngle + (sweep.endAngle - sweep.startAngle) * progress;
+    const alpha = progress < 0.12 ? progress / 0.12 : progress > 0.82 ? 1 - (progress - 0.82) / 0.18 : 1;
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, alpha) * 0.78;
+    ctx.translate(sweep.x, sweep.y);
+    ctx.rotate(angle);
+    ctx.strokeStyle = "#8ceaff";
+    ctx.lineWidth = sweep.width;
+    ctx.lineCap = "round";
+    ctx.shadowColor = "rgba(140, 234, 255, 0.72)";
+    ctx.shadowBlur = 22;
+    ctx.beginPath();
+    ctx.moveTo(12, 0);
+    ctx.lineTo(sweep.length, 0);
+    ctx.stroke();
+    ctx.strokeStyle = "#f4c86f";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(16, 0);
+    ctx.lineTo(sweep.length, 0);
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  state.combat.woundclockRifts.forEach((rift) => {
+    if (rift.timer < rift.delay) {
+      ctx.save();
+      ctx.globalAlpha = 0.22 + Math.sin(performance.now() / 84) * 0.05;
+      ctx.strokeStyle = "#8ceaff";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([8, 7]);
+      ctx.beginPath();
+      ctx.ellipse(rift.x, rift.y, rift.radius, rift.radius * 0.54, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    const localTimer = rift.timer - rift.delay;
+    const progress = Math.min(localTimer / rift.duration, 1);
+    const frameIndex = Math.min(
+      assets.woundclockRiftFrames.length - 1,
+      Math.floor(localTimer / woundclockTrapAnimationRate),
+    );
+    const frame = assets.woundclockRiftFrames[frameIndex];
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 0.94 - progress * 0.34);
+    ctx.translate(rift.x, rift.y - 10);
+    if (frame) {
+      const bounds = frame.bounds ?? { x: 0, y: 0, w: frame.w, h: frame.h };
+      const scale = (rift.radius * 2.18) / Math.max(bounds.w, bounds.h, 1);
+      const anchorX = bounds.x + bounds.w / 2;
+      const anchorY = bounds.y + bounds.h / 2;
+      ctx.shadowColor = "rgba(140, 234, 255, 0.72)";
+      ctx.shadowBlur = 24;
+      ctx.drawImage(frame.canvas, -anchorX * scale, -anchorY * scale, frame.w * scale, frame.h * scale);
+    } else {
+      ctx.strokeStyle = "#8ceaff";
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rift.radius, rift.radius * 0.54, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.restore();
   });
 }
@@ -828,7 +1797,12 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState, assets: Ren
 }
 
 function getPlayerVisualLift(state: GameState) {
-  if (state.selectedClassId !== "warrior" || state.player.anim !== "front_flip_slash") return 0;
+  if (state.selectedClassId !== "warrior") return 0;
+  if (state.player.anim === "verdant_guillotine") {
+    const liftByFrame = [0, 46, 76, 0];
+    return liftByFrame[state.player.animFrame] ?? 0;
+  }
+  if (state.player.anim !== "front_flip_slash") return 0;
   const liftByFrame = [0, 24, 48, 64, 48, 26, 0, 0, 0];
   return liftByFrame[state.player.animFrame] ?? 0;
 }
@@ -971,7 +1945,9 @@ function getPlayerDrawProfile(state: GameState, animation: AnimationName): DrawP
     return purpleMageSpriteDraw.standard;
   }
 
-  return animation === "attack1" || animation === "attack1_side_slash" || animation === "front_flip_slash" || animation === "attack2"
+  return animation === "attack1" || animation === "attack1_side_slash" || animation === "front_flip_slash"
+    || animation === "rootbreaker_cleave" || animation === "thornwall_counter"
+    || animation === "motherload_breaker" || animation === "verdant_guillotine" || animation === "attack2"
     ? warriorSpriteDraw.wideAction
     : warriorSpriteDraw.standard;
 }
@@ -994,11 +1970,16 @@ function drawEnemy(ctx: CanvasRenderingContext2D, state: GameState, enemy: Enemy
   const frame = frames?.[enemy.animFrame % frames.length];
   if (frame) {
     const drawProfile = getEnemyDrawProfile(enemy.monsterId, enemy.anim);
-    const scale = drawProfile.scale;
+    const bounds = frame.bounds ?? { x: 0, y: 0, w: frame.w, h: frame.h };
+    const scale = drawProfile.targetContentHeight
+      ? drawProfile.targetContentHeight / Math.max(bounds.h, 1)
+      : drawProfile.scale;
     const width = frame.w * scale;
     const height = frame.h * scale;
-    const drawX = enemy.x - drawProfile.anchorX * scale;
-    const drawY = enemy.y + drawProfile.baselineOffset - drawProfile.anchorY * scale;
+    const anchorX = drawProfile.targetContentHeight ? bounds.x + bounds.w / 2 : drawProfile.anchorX;
+    const anchorY = drawProfile.targetContentHeight ? bounds.y + bounds.h : drawProfile.anchorY;
+    const drawX = enemy.x - anchorX * scale;
+    const drawY = enemy.y + drawProfile.baselineOffset - anchorY * scale;
     ctx.save();
     ctx.filter = enemy.flashTimer > 0 ? "brightness(1.55) saturate(1.35)" : "none";
     ctx.drawImage(frame.canvas, drawX, drawY, width, height);

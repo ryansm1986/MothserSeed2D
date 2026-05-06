@@ -6,6 +6,8 @@ import {
   assignStartingLatticeAbilities,
   createFrameGear,
   createMotherLoadWindowState,
+  createStartingAmulet,
+  createStartingWeapon,
   inventoryColumnCount,
   inventoryRowCount,
   logEvent,
@@ -137,6 +139,46 @@ export function generateGear(classId: ClassId = "warrior"): GearDrop {
     ability: gearSlotAbilities[slot][rarity],
     frame,
   };
+}
+
+function createStarterDebugGear(classId: ClassId, slot: GearSlot, label = gearDisplaySlot(slot)): GearDrop {
+  if (slot === "weapon") return createStartingWeapon(classId);
+  if (slot === "amulet") return createStartingAmulet(classId);
+
+  const frame = createFrameGear(classId, "Common");
+  frame.weaponSpecials = [];
+  frame.latticeAbilityOptions = frame.latticeAbilityOptions.filter((option) => option.source !== "class");
+
+  return {
+    name: `Starter ${label}`,
+    slot,
+    rarity: "Common",
+    power: 1,
+    ability: gearSlotAbilities[slot].Common,
+    frame,
+  };
+}
+
+export function grantFullStarterGear(state: GameState): GameEvent[] {
+  if (state.player.lifeState !== "alive") return [];
+
+  const weapon = createStartingWeapon(state.selectedClassId);
+  state.combat.equippedItems = {
+    weapon,
+    helmet: createStarterDebugGear(state.selectedClassId, "helmet"),
+    bodyArmour: createStarterDebugGear(state.selectedClassId, "bodyArmour"),
+    gloves: createStarterDebugGear(state.selectedClassId, "gloves"),
+    ringOne: createStarterDebugGear(state.selectedClassId, "ring", "Ring I"),
+    ringTwo: createStarterDebugGear(state.selectedClassId, "ring", "Ring II"),
+    amulet: createStartingAmulet(state.selectedClassId),
+    pants: createStarterDebugGear(state.selectedClassId, "pants"),
+    boots: createStarterDebugGear(state.selectedClassId, "boots"),
+  };
+  state.combat.equippedGear = weapon;
+  clearLootDrop(state);
+  normalizeBranchLattice(state);
+
+  return [logEvent("Debug gear equipped", "Full common starter set equipped")];
 }
 
 export function equipDrop(state: GameState): GameEvent[] {

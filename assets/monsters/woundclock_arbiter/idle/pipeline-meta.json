@@ -1,0 +1,373 @@
+{
+  "target": "creature",
+  "mode": "idle",
+  "prompt": "",
+  "role": "",
+  "input": "assets\\monsters\\woundclock_arbiter\\idle\\raw\\woundclock_idle_raw.png",
+  "threshold": 100,
+  "edge_threshold": 150,
+  "duration": 200,
+  "rows": 3,
+  "cols": 3,
+  "cell_size": 256,
+  "fit_scale": 0.86,
+  "trim_border": 4,
+  "edge_clean_depth": 3,
+  "align": "feet",
+  "shared_scale": true,
+  "component_mode": "largest",
+  "component_padding": 10,
+  "min_component_area": 1,
+  "edge_touch_margin": 0,
+  "frame_labels": [
+    "idle_down-1",
+    "idle_down-2",
+    "idle_down-3",
+    "idle_down-4",
+    "idle_down-5",
+    "idle_down-6",
+    "idle_down-7",
+    "idle_down-8",
+    "idle_down-9"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "component_mode": "largest",
+      "component_count": 11,
+      "selected_component_area": 45841,
+      "selected_component_bbox": [
+        57,
+        19,
+        388,
+        391
+      ],
+      "crop_bbox": [
+        47,
+        9,
+        398,
+        401
+      ],
+      "edge_touch": false,
+      "output_size": [
+        195,
+        218
+      ],
+      "paste_position": [
+        30,
+        21
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        418,
+        0,
+        836,
+        418
+      ],
+      "component_mode": "largest",
+      "component_count": 19,
+      "selected_component_area": 47056,
+      "selected_component_bbox": [
+        28,
+        19,
+        353,
+        391
+      ],
+      "crop_bbox": [
+        18,
+        9,
+        363,
+        401
+      ],
+      "edge_touch": false,
+      "output_size": [
+        192,
+        218
+      ],
+      "paste_position": [
+        32,
+        21
+      ]
+    },
+    {
+      "grid": [
+        0,
+        2
+      ],
+      "source_box": [
+        836,
+        0,
+        1254,
+        418
+      ],
+      "component_mode": "largest",
+      "component_count": 20,
+      "selected_component_area": 44637,
+      "selected_component_bbox": [
+        16,
+        19,
+        363,
+        392
+      ],
+      "crop_bbox": [
+        6,
+        9,
+        373,
+        402
+      ],
+      "edge_touch": false,
+      "output_size": [
+        204,
+        219
+      ],
+      "paste_position": [
+        26,
+        20
+      ]
+    },
+    {
+      "grid": [
+        1,
+        0
+      ],
+      "source_box": [
+        0,
+        418,
+        418,
+        836
+      ],
+      "component_mode": "largest",
+      "component_count": 12,
+      "selected_component_area": 44877,
+      "selected_component_bbox": [
+        93,
+        13,
+        371,
+        387
+      ],
+      "crop_bbox": [
+        83,
+        3,
+        381,
+        397
+      ],
+      "edge_touch": false,
+      "output_size": [
+        166,
+        219
+      ],
+      "paste_position": [
+        45,
+        20
+      ]
+    },
+    {
+      "grid": [
+        1,
+        1
+      ],
+      "source_box": [
+        418,
+        418,
+        836,
+        836
+      ],
+      "component_mode": "largest",
+      "component_count": 6,
+      "selected_component_area": 44790,
+      "selected_component_bbox": [
+        22,
+        13,
+        389,
+        388
+      ],
+      "crop_bbox": [
+        12,
+        3,
+        399,
+        398
+      ],
+      "edge_touch": false,
+      "output_size": [
+        215,
+        220
+      ],
+      "paste_position": [
+        20,
+        19
+      ]
+    },
+    {
+      "grid": [
+        1,
+        2
+      ],
+      "source_box": [
+        836,
+        418,
+        1254,
+        836
+      ],
+      "component_mode": "largest",
+      "component_count": 12,
+      "selected_component_area": 46566,
+      "selected_component_bbox": [
+        38,
+        13,
+        317,
+        387
+      ],
+      "crop_bbox": [
+        28,
+        3,
+        327,
+        397
+      ],
+      "edge_touch": false,
+      "output_size": [
+        166,
+        219
+      ],
+      "paste_position": [
+        45,
+        20
+      ]
+    },
+    {
+      "grid": [
+        2,
+        0
+      ],
+      "source_box": [
+        0,
+        836,
+        418,
+        1254
+      ],
+      "component_mode": "largest",
+      "component_count": 5,
+      "selected_component_area": 46801,
+      "selected_component_bbox": [
+        52,
+        8,
+        407,
+        384
+      ],
+      "crop_bbox": [
+        42,
+        0,
+        410,
+        394
+      ],
+      "edge_touch": true,
+      "output_size": [
+        205,
+        219
+      ],
+      "paste_position": [
+        25,
+        20
+      ]
+    },
+    {
+      "grid": [
+        2,
+        1
+      ],
+      "source_box": [
+        418,
+        836,
+        836,
+        1254
+      ],
+      "component_mode": "largest",
+      "component_count": 15,
+      "selected_component_area": 44740,
+      "selected_component_bbox": [
+        87,
+        8,
+        357,
+        384
+      ],
+      "crop_bbox": [
+        77,
+        0,
+        367,
+        394
+      ],
+      "edge_touch": true,
+      "output_size": [
+        161,
+        219
+      ],
+      "paste_position": [
+        47,
+        20
+      ]
+    },
+    {
+      "grid": [
+        2,
+        2
+      ],
+      "source_box": [
+        836,
+        836,
+        1254,
+        1254
+      ],
+      "component_mode": "largest",
+      "component_count": 9,
+      "selected_component_area": 45789,
+      "selected_component_bbox": [
+        16,
+        8,
+        338,
+        384
+      ],
+      "crop_bbox": [
+        6,
+        0,
+        348,
+        394
+      ],
+      "edge_touch": true,
+      "output_size": [
+        190,
+        219
+      ],
+      "paste_position": [
+        33,
+        20
+      ]
+    }
+  ],
+  "edge_touch_frames": [
+    [
+      2,
+      0
+    ],
+    [
+      2,
+      1
+    ],
+    [
+      2,
+      2
+    ]
+  ]
+}

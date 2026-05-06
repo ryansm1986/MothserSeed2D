@@ -7,12 +7,14 @@ import {
   canPlaceInventoryItem,
   equipDropToSlot,
   equipInventoryItem,
+  grantFullStarterGear,
   moveInventoryItem,
   takeDropToInventory,
   unequipGearSlot,
 } from "./game/combat/gear";
 import { clearTarget, isEnemyAtWorldPoint, lockTarget } from "./game/combat/player";
 import { characterClasses, characterOrder } from "./game/content/classes";
+import { debugEncounterOptions, teleportToDebugEncounter } from "./game/debug";
 import { clearInputState, createInputState, gameplayActionForCode } from "./game/input-actions";
 import { hasSavedGame, loadSavedGame, saveGame } from "./game/save";
 import { updateSimulation } from "./game/simulation";
@@ -49,6 +51,7 @@ import { createAppShell } from "./ui/app-shell";
 import { applyBranchLattice, renderBranchLattice } from "./ui/branch-lattice";
 import { applyCharacterSelect, renderCharacterSelect } from "./ui/character-select";
 import { applyCodgerTutorial, renderCodgerTutorial } from "./ui/codger-tutorial";
+import { applyDebugEncounterOptions, setDebugMenuStatus } from "./ui/debug-menu";
 import { pushGameEvents, pushLog } from "./ui/event-log";
 import { applyHud, renderHud } from "./ui/hud";
 import { applyInventory, renderInventory } from "./ui/inventory";
@@ -67,6 +70,7 @@ const titleIntro = createTitleIntroController({
 const state = createInitialGameState("warrior");
 const saveToast = createSaveToastController(shell.saveToast);
 const inputState = createInputState();
+const debugOptions = debugEncounterOptions();
 const audio = createAudioManager({
   musicVolumeInput: shell.musicVolumeInput,
   sfxVolumeInput: shell.sfxVolumeInput,
@@ -140,6 +144,11 @@ function updateHud() {
   }, renderHud(state));
   updateCodgerTutorial();
 }
+
+applyDebugEncounterOptions({
+  encounterSelect: shell.debugEncounterSelect,
+  status: shell.debugStatus,
+}, debugOptions);
 
 function updateInventory() {
   applyInventory({
@@ -371,6 +380,29 @@ function togglePauseMenu() {
   } else {
     openPauseMenu();
   }
+}
+
+function teleportToSelectedDebugEncounter() {
+  const encounterIndex = Number(shell.debugEncounterSelect.value);
+  handleEvents(teleportToDebugEncounter(state, Number.isFinite(encounterIndex) ? encounterIndex : 0));
+  setDebugMenuStatus({
+    encounterSelect: shell.debugEncounterSelect,
+    status: shell.debugStatus,
+  }, "Teleported");
+  closePauseMenu();
+  updateHud();
+  syncMobileControls();
+}
+
+function equipDebugStarterGear() {
+  handleEvents(grantFullStarterGear(state));
+  setDebugMenuStatus({
+    encounterSelect: shell.debugEncounterSelect,
+    status: shell.debugStatus,
+  }, "Starter gear equipped");
+  if (state.ui.isInventoryOpen) updateInventory();
+  if (state.ui.isBranchLatticeOpen) updateBranchLattice();
+  updateHud();
 }
 
 function openInventory() {
@@ -1080,6 +1112,8 @@ shell.continueButton.addEventListener("click", () => void startGame());
 shell.resumeButton.addEventListener("click", closePauseMenu);
 shell.quitToTitleButton.addEventListener("click", quitToTitleScreen);
 shell.saveGameButton.addEventListener("click", saveCurrentGame);
+shell.debugTeleportButton.addEventListener("click", teleportToSelectedDebugEncounter);
+shell.debugStarterGearButton.addEventListener("click", equipDebugStarterGear);
 shell.inventoryCloseButton.addEventListener("click", closeInventory);
 shell.lootCloseButton.addEventListener("click", closeLootMenu);
 shell.lootTakeAllButton.addEventListener("click", takeAllLoot);

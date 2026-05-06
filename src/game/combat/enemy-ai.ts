@@ -5,6 +5,11 @@ import type { MonsterAnimationName, TelegraphKind } from "../types";
 import { clampToArena, resolveObstacleCollision } from "../world/collision";
 import { defeatPlayer } from "./damage";
 import { spawnEnemyRockThrow, spawnShroomlingToss, spawnShroomSporeCloud, spawnTreeGoblinHeadThrow } from "./projectiles";
+import { updateNightbloomMatriarch } from "./monster-fights/nightbloom-matriarch";
+import { updateObsidianReliquary } from "./monster-fights/obsidian-reliquary";
+import { updateAbyssalBellwraith } from "./monster-fights/abyssal-bellwraith";
+import { updateBriarheartSovereign } from "./monster-fights/briarheart-sovereign";
+import { updateWoundclockArbiter } from "./monster-fights/woundclock-arbiter";
 
 const closeAttackSequence: TelegraphKind[] = ["rock_spray", "rock_slam"];
 const rockSprayRange = 260;
@@ -19,6 +24,27 @@ export function updateEnemy(state: GameState, delta: number, events: GameEvent[]
 function updateOneEnemy(state: GameState, enemy: EnemyState, delta: number, events: GameEvent[]) {
   const { player } = state;
   if (enemy.state === "dead" || !enemy.visible) return;
+
+  if (enemy.monsterId === "nightbloom_matriarch") {
+    updateNightbloomMatriarch(state, enemy, delta, events);
+    return;
+  }
+  if (enemy.monsterId === "obsidian_reliquary") {
+    updateObsidianReliquary(state, enemy, delta, events);
+    return;
+  }
+  if (enemy.monsterId === "abyssal_bellwraith") {
+    updateAbyssalBellwraith(state, enemy, delta, events);
+    return;
+  }
+  if (enemy.monsterId === "briarheart_sovereign") {
+    updateBriarheartSovereign(state, enemy, delta, events);
+    return;
+  }
+  if (enemy.monsterId === "woundclock_arbiter") {
+    updateWoundclockArbiter(state, enemy, delta, events);
+    return;
+  }
 
   if (player.lifeState !== "alive") {
     setMonsterAnimation(enemy, "idle");
@@ -97,6 +123,7 @@ function beginEnemyAttack(state: GameState, enemy: EnemyState, distanceToPlayer:
   const toPlayer = { x: state.player.x - enemy.x, y: state.player.y - enemy.y };
   if (lengthSq(toPlayer) > 0.001) normalize(toPlayer);
   enemy.attackForward = toPlayer;
+  enemy.attackTarget = { x: state.player.x, y: state.player.y };
   enemy.currentAttack = nextAttack;
   applyEnemyAttackCooldown(enemy, nextAttack);
   enemy.direction = directionFromVector(enemy.attackForward);

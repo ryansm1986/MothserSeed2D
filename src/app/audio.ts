@@ -13,6 +13,17 @@ import warriorHyahUrl from "../../assets/characters/green_warrior/sounds/voice/G
 import warriorTimeForMotherloadUrl from "../../assets/characters/green_warrior/sounds/voice/Time_for_Motherload.mp3?url";
 import warriorVerdantExplosionVoiceUrl from "../../assets/characters/green_warrior/sounds/voice/Verdant_Explosion.mp3?url";
 import verdantExplosionUrl from "../../assets/characters/green_warrior/sounds/motherload/verdant_explosion.mp3?url";
+import rootbreakerCleaveSlamUrl from "../../assets/characters/green_warrior/sounds/skills/rootbreaker_cleave_slam.mp3?url";
+import rootbreakerShockwaveTravelUrl from "../../assets/characters/green_warrior/sounds/skills/rootbreaker_shockwave_travel.mp3?url";
+import rootbreakerImpactUrl from "../../assets/characters/green_warrior/sounds/skills/rootbreaker_impact.mp3?url";
+import thornwallGuardUrl from "../../assets/characters/green_warrior/sounds/skills/thornwall_guard.mp3?url";
+import thornwallBloomUrl from "../../assets/characters/green_warrior/sounds/skills/thornwall_bloom.mp3?url";
+import thornwallRetaliateUrl from "../../assets/characters/green_warrior/sounds/skills/thornwall_retaliate.mp3?url";
+import motherloadBreakerChargeUrl from "../../assets/characters/green_warrior/sounds/skills/motherload_breaker_charge.mp3?url";
+import motherloadBreakerHitUrl from "../../assets/characters/green_warrior/sounds/skills/motherload_breaker_hit.mp3?url";
+import motherloadBreakerDetonationUrl from "../../assets/characters/green_warrior/sounds/skills/motherload_breaker_detonation.mp3?url";
+import verdantGuillotineLeapUrl from "../../assets/characters/green_warrior/sounds/skills/verdant_guillotine_leap.mp3?url";
+import verdantGuillotineDropUrl from "../../assets/characters/green_warrior/sounds/skills/verdant_guillotine_drop.mp3?url";
 import playerDodgeUrl from "../../assets/characters/green_warrior/sounds/movement/dodge_roll.mp3?url";
 import playerSprintUrl from "../../assets/characters/green_warrior/sounds/movement/sprint_start.mp3?url";
 import magicMissileCastUrl from "../../assets/characters/purple_mage/sounds/magic_missile_cast.mp3?url";
@@ -33,6 +44,11 @@ import treeGoblinHeadHitUrl from "../../assets/monsters/tree_goblin/sounds/tree_
 import mossGolemRockThrowUrl from "../../assets/monsters/moss_golem_v2/sounds/moss_golem_rock_throw.mp3?url";
 import mossGolemRockImpactUrl from "../../assets/monsters/moss_golem_v2/sounds/moss_golem_rock_impact.mp3?url";
 import mossGolemRockSprayUrl from "../../assets/monsters/moss_golem_v2/sounds/moss_golem_rock_spray.mp3?url";
+import nightbloomThornVoiceUrl from "../../assets/monsters/nightbloom_matriarch/sounds/voice/nightbloom_thorn_lance_voice.mp3?url";
+import nightbloomPetalFanVoiceUrl from "../../assets/monsters/nightbloom_matriarch/sounds/voice/nightbloom_petal_fan_voice.mp3?url";
+import nightbloomRootSnareVoiceUrl from "../../assets/monsters/nightbloom_matriarch/sounds/voice/nightbloom_root_snare_voice.mp3?url";
+import nightbloomNovaVoiceUrl from "../../assets/monsters/nightbloom_matriarch/sounds/voice/nightbloom_nova_voice.mp3?url";
+import nightbloomPhaseVoiceUrl from "../../assets/monsters/nightbloom_matriarch/sounds/voice/nightbloom_phase_voice.mp3?url";
 import codgerMotherTrialBeginUrl from "../../assets/characters/codger/sounds/voice/Mother_Trial_begin.mp3?url";
 import codgerGoUpStairsUrl from "../../assets/characters/codger/sounds/voice/Go_Up_stairs.mp3?url";
 import codgerTutorialTrialBeginUrl from "../../assets/characters/codger/sounds/voice/tutorial/codger_01_trial_begin.mp3?url";
@@ -46,7 +62,7 @@ import codgerTutorialMeterUrl from "../../assets/characters/codger/sounds/voice/
 import codgerTutorialMotherLoadUrl from "../../assets/characters/codger/sounds/voice/tutorial/codger_09_motherload_window.mp3?url";
 import codgerTutorialSkippedUrl from "../../assets/characters/codger/sounds/voice/tutorial/codger_10_tutorial_skipped.mp3?url";
 import codgerTutorialGoUpstairsUrl from "../../assets/characters/codger/sounds/voice/tutorial/codger_11_go_upstairs.mp3?url";
-import { golemAudio, shroomAudio, treeGoblinAudio } from "../game/content/enemies";
+import { golemAudio, nightbloomAudio, shroomAudio, treeGoblinAudio } from "../game/content/enemies";
 import type { SoundEventId } from "../game/state";
 import { clamp } from "../game/math";
 
@@ -72,6 +88,17 @@ const warriorAudio = {
   verdantExplosionVoiceVolume: 0.82,
   pulseWaveVolume: 0.7,
   verdantExplosionVolume: 0.72,
+  rootbreakerSlamVolume: 0.64,
+  rootbreakerTravelVolume: 0.48,
+  rootbreakerImpactVolume: 0.62,
+  thornwallGuardVolume: 0.56,
+  thornwallBloomVolume: 0.58,
+  thornwallRetaliateVolume: 0.62,
+  motherloadBreakerChargeVolume: 0.58,
+  motherloadBreakerHitVolume: 0.68,
+  motherloadBreakerDetonationVolume: 0.76,
+  verdantGuillotineLeapVolume: 0.52,
+  verdantGuillotineDropVolume: 0.7,
 } as const;
 
 const playerMovementAudio = {
@@ -97,6 +124,8 @@ const codgerAudio = {
   voiceVolume: 0.86,
 } as const;
 
+const nightbloomVoiceCooldownSeconds = 5.5;
+
 export type AudioSettings = typeof defaultAudioSettings;
 
 export type AudioControls = {
@@ -110,6 +139,8 @@ export function createAudioManager(controls: AudioControls) {
   let titleMusic: HTMLAudioElement | null = null;
   let gameplayMusic: HTMLAudioElement | null = null;
   let activeCodgerVoice: HTMLAudioElement | null = null;
+  let activeNightbloomVoice: HTMLAudioElement | null = null;
+  let lastNightbloomVoiceAt = Number.NEGATIVE_INFINITY;
   let audioSettings = loadAudioSettings();
 
   function saveAudioSettings() {
@@ -154,6 +185,27 @@ export function createAudioManager(controls: AudioControls) {
     }, { once: true });
     void sound.play().catch(() => {
       if (activeCodgerVoice === sound) activeCodgerVoice = null;
+    });
+  }
+
+  function playNightbloomVoice(url: string, volume = 1, force = false) {
+    const now = performance.now() / 1000;
+    if (!force && now - lastNightbloomVoiceAt < nightbloomVoiceCooldownSeconds) return;
+    lastNightbloomVoiceAt = now;
+
+    if (activeNightbloomVoice) {
+      activeNightbloomVoice.pause();
+      activeNightbloomVoice.currentTime = 0;
+    }
+
+    const sound = new Audio(url);
+    activeNightbloomVoice = sound;
+    sound.volume = scaledVolume(volume, audioSettings.sfx);
+    sound.addEventListener("ended", () => {
+      if (activeNightbloomVoice === sound) activeNightbloomVoice = null;
+    }, { once: true });
+    void sound.play().catch(() => {
+      if (activeNightbloomVoice === sound) activeNightbloomVoice = null;
     });
   }
 
@@ -211,6 +263,17 @@ export function createAudioManager(controls: AudioControls) {
     if (id === "warriorVerdantExplosionVoice") playSound(warriorVerdantExplosionVoiceUrl, warriorAudio.verdantExplosionVoiceVolume);
     if (id === "motherslashPulseWave") playSound(motherslashPulseWaveUrl, warriorAudio.pulseWaveVolume);
     if (id === "verdantExplosion") playSound(verdantExplosionUrl, warriorAudio.verdantExplosionVolume);
+    if (id === "rootbreakerCleaveSlam") playSound(rootbreakerCleaveSlamUrl, warriorAudio.rootbreakerSlamVolume);
+    if (id === "rootbreakerShockwaveTravel") playSound(rootbreakerShockwaveTravelUrl, warriorAudio.rootbreakerTravelVolume);
+    if (id === "rootbreakerImpact") playSound(rootbreakerImpactUrl, warriorAudio.rootbreakerImpactVolume);
+    if (id === "thornwallGuard") playSound(thornwallGuardUrl, warriorAudio.thornwallGuardVolume);
+    if (id === "thornwallBloom") playSound(thornwallBloomUrl, warriorAudio.thornwallBloomVolume);
+    if (id === "thornwallRetaliate") playSound(thornwallRetaliateUrl, warriorAudio.thornwallRetaliateVolume);
+    if (id === "motherloadBreakerCharge") playSound(motherloadBreakerChargeUrl, warriorAudio.motherloadBreakerChargeVolume);
+    if (id === "motherloadBreakerHit") playSound(motherloadBreakerHitUrl, warriorAudio.motherloadBreakerHitVolume);
+    if (id === "motherloadBreakerDetonation") playSound(motherloadBreakerDetonationUrl, warriorAudio.motherloadBreakerDetonationVolume);
+    if (id === "verdantGuillotineLeap") playSound(verdantGuillotineLeapUrl, warriorAudio.verdantGuillotineLeapVolume);
+    if (id === "verdantGuillotineDrop") playSound(verdantGuillotineDropUrl, warriorAudio.verdantGuillotineDropVolume);
     if (id === "shroomBiteSnap") playSound(shroomBiteSnapUrl, shroomAudio.biteSnapVolume);
     if (id === "shroomPoisonSpray") playSound(shroomPoisonSprayUrl, shroomAudio.poisonSprayVolume);
     if (id === "shroomSporeCloud") playSound(shroomSporeCloudUrl, shroomAudio.sporeCloudVolume);
@@ -229,6 +292,11 @@ export function createAudioManager(controls: AudioControls) {
     if (id === "mossGolemRockThrow") playSound(mossGolemRockThrowUrl, golemAudio.rockThrowVolume);
     if (id === "mossGolemRockImpact") playSound(mossGolemRockImpactUrl, golemAudio.rockImpactVolume);
     if (id === "mossGolemRockSpray") playSound(mossGolemRockSprayUrl, golemAudio.rockSprayVolume);
+    if (id === "nightbloomThornVoice") playNightbloomVoice(nightbloomThornVoiceUrl, nightbloomAudio.thornVoiceVolume);
+    if (id === "nightbloomPetalFanVoice") playNightbloomVoice(nightbloomPetalFanVoiceUrl, nightbloomAudio.petalFanVoiceVolume);
+    if (id === "nightbloomRootSnareVoice") playNightbloomVoice(nightbloomRootSnareVoiceUrl, nightbloomAudio.rootSnareVoiceVolume);
+    if (id === "nightbloomNovaVoice") playNightbloomVoice(nightbloomNovaVoiceUrl, nightbloomAudio.novaVoiceVolume);
+    if (id === "nightbloomPhaseVoice") playNightbloomVoice(nightbloomPhaseVoiceUrl, nightbloomAudio.phaseVoiceVolume, true);
     if (id === "codgerTutorialTrialBegin") playCodgerVoice(codgerTutorialTrialBeginUrl, codgerAudio.voiceVolume);
     if (id === "codgerTutorialAmuletLattice") playCodgerVoice(codgerTutorialAmuletLatticeUrl, codgerAudio.voiceVolume);
     if (id === "codgerTutorialPressO") playCodgerVoice(codgerTutorialPressOUrl, codgerAudio.voiceVolume);
