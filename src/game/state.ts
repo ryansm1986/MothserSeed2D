@@ -602,6 +602,71 @@ export type GameState = {
   ui: UiFlowState;
 };
 
+type CombatArrayKey = {
+  [K in keyof CombatRuntimeState]: CombatRuntimeState[K] extends unknown[] ? K : never;
+}[keyof CombatRuntimeState];
+
+const combatArrayKeys = [
+  "magicMissiles",
+  "moonfallStrikes",
+  "motherslashWaves",
+  "verdantExplosions",
+  "moonwellBeams",
+  "moonBurstEffects",
+  "rootbreakerShockwaves",
+  "thornwallCounters",
+  "motherloadBreakers",
+  "verdantGuillotines",
+  "enemyRockThrows",
+  "shroomSporeClouds",
+  "shroomlings",
+  "treeGoblinHeads",
+  "nightbloomThorns",
+  "nightbloomPetals",
+  "nightbloomRootBursts",
+  "nightbloomNovaWaves",
+  "nightbloomPetalImpacts",
+  "obsidianLances",
+  "obsidianShards",
+  "obsidianSmites",
+  "obsidianWheels",
+  "obsidianImpacts",
+  "abyssalBellShards",
+  "abyssalFanShards",
+  "abyssalGraveMarks",
+  "abyssalNovas",
+  "abyssalImpacts",
+  "briarheartSkewers",
+  "briarheartSeeds",
+  "briarheartVineEruptions",
+  "briarheartPollenNovas",
+  "briarheartImpacts",
+  "woundclockBolts",
+  "woundclockGearOrbs",
+  "woundclockSweeps",
+  "woundclockRifts",
+  "woundclockImpacts",
+  "floatingCombatTexts",
+] as const satisfies readonly CombatArrayKey[];
+
+export function ensureCombatRuntimeState(state: GameState) {
+  const combat = state.combat as CombatRuntimeState & Record<CombatArrayKey, unknown>;
+  combatArrayKeys.forEach((key) => {
+    if (!Array.isArray(combat[key])) combat[key] = [];
+  });
+  if (!combat.cooldowns || typeof combat.cooldowns !== "object") combat.cooldowns = {};
+  if (!combat.motherLoadWindow || typeof combat.motherLoadWindow !== "object") {
+    combat.motherLoadWindow = createMotherLoadWindowState();
+  }
+  if (!combat.autoLoop || typeof combat.autoLoop !== "object") {
+    combat.autoLoop = createAutoAttackLoopState();
+  }
+  if (!Number.isFinite(combat.playerRespawnTimer)) combat.playerRespawnTimer = 0;
+  if (!Number.isFinite(combat.respawnTimer)) combat.respawnTimer = 0;
+  if (!Number.isFinite(combat.roomTransitionCooldown)) combat.roomTransitionCooldown = 0;
+  if (!Array.isArray(state.extraEnemies)) state.extraEnemies = [];
+}
+
 export type IntroRoomState = {
   codger: {
     x: number;
@@ -785,12 +850,15 @@ export function selectedClass(state: GameState) {
   return characterClasses[state.selectedClassId];
 }
 
-export function activeWeaponSpecials(state: GameState) {
-  const specials = state.combat.equippedGear.frame.weaponSpecials.length > 0
-    ? state.combat.equippedGear.frame.weaponSpecials
-    : selectedClass(state).abilities;
+const equippedSpecialSlotOrder: GearEquipSlot[] = ["weapon", "helmet", "bodyArmour", "gloves", "ringOne", "ringTwo", "amulet", "pants", "boots"];
 
-  return filterBloomSpecials(state.selectedClassId, specials).map((special, index) => ({ ...special, key: String(index + 1) }));
+export function activeWeaponSpecials(state: GameState) {
+  const specials = equippedSpecialSlotOrder.flatMap((slot) => state.combat.equippedItems[slot]?.frame.weaponSpecials ?? []);
+  const activeSpecials = specials.length > 0 ? specials : selectedClass(state).abilities;
+
+  return filterBloomSpecials(state.selectedClassId, hydrateWeaponSpecials(state.selectedClassId, activeSpecials))
+    .slice(0, 3)
+    .map((special, index) => ({ ...special, key: String(index + 1) }));
 }
 
 export function activeLatticeSequence(state: GameState) {
@@ -801,9 +869,7 @@ export function activeLatticeSequence(state: GameState) {
 }
 
 export function branchLatticeFrame(state: GameState): FrameGear {
-  const weaponSpecials = state.combat.equippedGear.frame.weaponSpecials.length > 0
-    ? state.combat.equippedGear.frame.weaponSpecials
-    : selectedClass(state).abilities;
+  const weaponSpecials = activeWeaponSpecials(state);
   const baselineFrame = createFrameGear(state.selectedClassId, "Common");
   const abilityOptions: FrameGear["latticeAbilityOptions"] = baselineFrame.latticeAbilityOptions.filter(
     (option) => option.source === "class",
@@ -827,12 +893,25 @@ export function branchLatticeFrame(state: GameState): FrameGear {
     });
   });
 
-  return { weaponSpecials: filterBloomSpecials(state.selectedClassId, weaponSpecials), latticeAbilityOptions: abilityOptions, modifierOptions };
+  return {
+    weaponSpecials,
+    latticeAbilityOptions: abilityOptions,
+    modifierOptions,
+  };
 }
 
 function filterBloomSpecials(classId: ClassId, specials: FrameGear["weaponSpecials"]) {
   if (classId !== "warrior") return specials;
   return specials.filter((special) => special.id !== "rootbreaker-cleave" && special.id !== "thornwall-counter");
+}
+
+function hydrateWeaponSpecials(classId: ClassId, specials: FrameGear["weaponSpecials"]) {
+  const classSpecials = new Map(characterClasses[classId].abilities.map((special) => [special.id, special]));
+  return specials.map((special) => {
+    if (special.tags) return special;
+    const classSpecial = classSpecials.get(special.id);
+    return classSpecial?.tags ? { ...special, tags: classSpecial.tags } : special;
+  });
 }
 
 export function allEnemies(state: GameState): EnemyState[] {
@@ -1022,7 +1101,7 @@ export function createStartingAmulet(classId: ClassId): GearDrop {
     slot: "amulet",
     rarity: "Common",
     power: 0,
-    ability: `Grants ${finisher.name}, a Finisher that opens Mother Load.`,
+    ability: `Grants ${finisher.name}, a Branch Lattice Finisher.`,
     frame: {
       weaponSpecials: [],
       latticeAbilityOptions: [finisher],
@@ -1054,8 +1133,8 @@ function createStarterFinisherAbility(classId: ClassId): LatticeAbilityOption {
     detail: classId === "mage"
       ? "Starter Finisher. Spins through Moonveil Flourish and erupts crescent moons under the target."
       : classId === "warrior"
-        ? "Starter Finisher. Leaps into an emerald execution drop and opens a Mother Load window."
-        : "Starter Finisher. Opens a Mother Load window until the next auto sequence starts.",
+        ? "Starter Finisher. Leaps into an emerald execution drop."
+        : "Starter Finisher. Adds a class identity strike to the Branch Lattice.",
     glyph: finisher.glyph,
     range: classId === "mage" ? 360 : classId === "warrior" ? 300 : classId === "cleric" ? 210 : 172,
     baseCooldown: 0.92,
@@ -1085,21 +1164,21 @@ export function createFrameGear(classId: ClassId, rarity: GearDrop["rarity"]) {
             id: "lattice:warrior:rootbreaker-cleave",
             kind: "rootbreaker_cleave" as const,
             name: "Rootbreaker Cleave",
-            detail: "Auto branch. Slams a forward root shockwave that applies Rootbreak on hit.",
+            detail: "Gear auto branch. Slams a forward root shockwave that applies Rootbreak on hit.",
             glyph: "RC",
             range: 360,
             baseCooldown: 1.08,
-            source: "class" as const,
+            source: "gear" as const,
           },
           {
             id: "lattice:warrior:thornwall-counter",
             kind: "thornwall_counter" as const,
             name: "Thornwall Counter",
-            detail: "Auto branch. Plants the blade, guards briefly, then blooms a close thorn retaliation.",
+            detail: "Gear auto branch. Plants the blade, guards briefly, then blooms a close thorn retaliation.",
             glyph: "TC",
             range: 190,
             baseCooldown: 1.18,
-            source: "class" as const,
+            source: "gear" as const,
           },
         ]
       : []),

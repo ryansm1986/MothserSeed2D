@@ -14,16 +14,16 @@
 
 ## Game State And Simulation
 
-- `src/game/state.ts` defines player, enemy, combat runtime, weapon Specials, Branch Lattice auto-loop state, Mother Load window state, UI flow, and events.
+- `src/game/state.ts` defines player, enemy, combat runtime, equipped-gear Specials, Branch Lattice auto-loop state, Mother Load window state, UI flow, and events.
 - `src/game/save.ts` owns versioned local save/load data, preserving class, vitals, room, intro progress, equipment, inventory, and Branch Lattice while restoring live combat to a safe clean state.
 - `src/game/debug.ts` owns debug-only helpers for encounter teleporting and pause-menu test actions.
 - `src/game/simulation.ts` coordinates the frame update and returns `GameEvent[]`.
 - `src/game/combat/player.ts` owns movement, stamina, dodge, target lock, and facing.
 - `src/game/combat/enemy-ai.ts` owns Rootbound Elite movement, windup/active/recovery states, and hit checks.
-- `src/game/combat/abilities.ts` owns Branch Lattice auto-loop execution, Finisher-triggered Mother Load windows, weapon Special cooldowns, and special dispatch by `special.id`.
+- `src/game/combat/abilities.ts` owns Branch Lattice auto-loop execution, MotherLoad-tagged Special chaining, Special cooldowns, and special dispatch by `special.id`.
 - `src/game/combat/projectiles.ts` owns Magic Missile, Moonfall, and Mother Load effect state updates.
 - `src/game/combat/damage.ts` owns damage, chains, death, respawn, and loot drop transitions.
-- `src/game/combat/gear.ts` owns gear generation, weapon Special/frame option generation, equipping, and Branch Lattice assignment normalization.
+- `src/game/combat/gear.ts` owns gear generation, Special/frame option generation, equipping, and Branch Lattice assignment normalization.
 
 ## Content And World
 

@@ -1,5 +1,5 @@
 import { enemiesForRoom, type EnemyDefinition } from "../content/enemies";
-import { createEnemyAttackCooldowns, createMotherLoadWindowState, logEvent, type EnemyState, type GameEvent, type GameState } from "../state";
+import { createEnemyAttackCooldowns, createMotherLoadWindowState, ensureCombatRuntimeState, logEvent, type EnemyState, type GameEvent, type GameState } from "../state";
 import { world } from "./arena";
 import { isInStairZone } from "./collision";
 import { canUseIntroStairs } from "./intro-room";
@@ -30,6 +30,7 @@ export function updateRoomTransition(state: GameState, delta: number, events: Ga
 }
 
 export function spawnRoomEnemy(state: GameState) {
+  ensureCombatRuntimeState(state);
   const encounterRoomIndex = Math.max(0, state.combat.roomIndex - 1);
   const encounter = enemiesForRoom(encounterRoomIndex);
   state.combat.lootCorpseId = null;
@@ -108,6 +109,7 @@ function resetEnemyState(enemyState: EnemyState, enemy: EnemyDefinition, roomInd
 }
 
 export function clearRoomProjectiles(state: GameState) {
+  ensureCombatRuntimeState(state);
   state.combat.pendingMagicMissileCast = null;
   state.combat.pendingMoonfallCast = null;
   state.combat.magicMissiles.length = 0;

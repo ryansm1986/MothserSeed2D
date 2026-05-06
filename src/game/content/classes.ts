@@ -16,7 +16,7 @@ export const characterClasses: Record<ClassId, CharacterClass> = {
     glyph: "W",
     stats: { health: 140, stamina: 100, meter: 100 },
     abilities: [
-      { key: "1", id: "motherload-breaker", name: "Motherload Breaker", cost: 55, cooldown: 9.5, range: 190 },
+      { key: "1", id: "motherload-breaker", name: "Motherload Breaker", cost: 55, cooldown: 9.5, range: 190, tags: ["MotherLoad"] },
     ],
   },
   ranger: {
@@ -49,7 +49,7 @@ export const characterClasses: Record<ClassId, CharacterClass> = {
     glyph: "M",
     stats: { health: 95, stamina: 95, meter: 120 },
     abilities: [
-      { key: "1", id: "moonfall", name: "Moonfall", cost: 45, cooldown: 8.5, range: 560 },
+      { key: "1", id: "moonfall", name: "Moonfall", cost: 45, cooldown: 8.5, range: 560, tags: ["MotherLoad"] },
     ],
   },
   thief: {
@@ -81,9 +81,9 @@ export const characterClasses: Record<ClassId, CharacterClass> = {
     glyph: "C",
     stats: { health: 125, stamina: 95, meter: 110 },
     abilities: [
-      { key: "1", id: "radiant-brand", name: "Radiant Brand", cost: 25, cooldown: 3.8, range: 190 },
+      { key: "1", id: "radiant-brand", name: "Radiant Brand", cost: 25, cooldown: 3.8, range: 190, tags: ["MotherLoad"] },
       { key: "2", id: "ward-pulse", name: "Ward Pulse", cost: 35, cooldown: 6.2, range: 220 },
-      { key: "3", id: "judgment", name: "Judgment", cost: 55, cooldown: 7.8, range: 230 },
+      { key: "3", id: "judgment", name: "Judgment", cost: 55, cooldown: 7.8, range: 230, tags: ["MotherLoad"] },
     ],
   },
 };

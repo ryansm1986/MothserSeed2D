@@ -9,7 +9,7 @@ import {
   type GameState,
 } from "../state";
 import { directionFromVector, distance, lengthSq } from "../math";
-import type { LatticeAbilityOption, SpecialAbility } from "../types";
+import type { SpecialAbility } from "../types";
 import { applyChain, dealEnemyDamage } from "./damage";
 import {
   magicMissileCastTiming,
@@ -48,7 +48,7 @@ export function castSpecial(state: GameState, index: number): GameEvent[] {
   const distanceToEnemy = distance(player, enemy);
 
   if (cooldown > 0 || player.meter < ability.cost) return events;
-  if (distanceToEnemy > ability.range && ability.id !== "motherslash" && ability.id !== "ward-pulse") {
+  if (distanceToEnemy > ability.range && ability.id !== "motherslash" && ability.id !== "motherspin" && ability.id !== "ward-pulse") {
     events.push(logEvent(`${ability.name} out of range`, ""));
     return events;
   }
@@ -57,6 +57,7 @@ export function castSpecial(state: GameState, index: number): GameEvent[] {
   combat.cooldowns[ability.id] = ability.cooldown;
   player.specialFlash = 1.18;
   const motherLoad = consumeMotherLoadWindow(state, ability, events);
+  const primesMotherLoad = hasMotherLoadTag(ability);
 
   if (ability.id === "moonfall") {
     player.specialFlash = moonfallCastTiming.specialFlash;
@@ -73,7 +74,7 @@ export function castSpecial(state: GameState, index: number): GameEvent[] {
     events.push(logEvent("Moonfall called", "The spell gathers overhead"));
   }
 
-  if (ability.id === "motherslash") {
+  if (ability.id === "motherslash" || ability.id === "motherspin") {
     const toEnemy = { x: enemy.x - player.x, y: enemy.y - player.y };
     if (lengthSq(toEnemy) > 0.001) player.direction = directionFromVector(toEnemy);
     player.specialFlash = motherslashCastTiming.specialFlash;
@@ -88,7 +89,7 @@ export function castSpecial(state: GameState, index: number): GameEvent[] {
     events.push(
       soundEvent("warriorByMothertree"),
       soundEvent("motherslashPulseWave"),
-      logEvent("Motherslash", motherLoad?.detail ?? "Cyclone waves pulse outward"),
+      logEvent(ability.name, motherLoad?.detail ?? "Cyclone waves pulse outward"),
     );
   }
 
@@ -137,8 +138,11 @@ export function castSpecial(state: GameState, index: number): GameEvent[] {
     dealEnemyDamage(state, damage, "Judgment", events);
   }
 
-  if (motherLoad && ability.id !== "motherslash" && ability.id !== "motherload-breaker") {
+  if (motherLoad && ability.id !== "motherslash" && ability.id !== "motherspin" && ability.id !== "motherload-breaker") {
     applyMotherLoadFallback(state, motherLoad, events);
+  }
+  if (primesMotherLoad) {
+    openMotherLoadWindow(state, ability, events);
   }
 
   return events;
@@ -266,9 +270,6 @@ function executeLatticeAbility(state: GameState, slotIndex: number, events: Game
     player.invulnerableTime = Math.max(player.invulnerableTime, 0.18);
     spawnMoonBurstEffect(state, enemy, damage);
     events.push(logEvent("Moonveil Flourish", "Crescent moons burst under the target"));
-    if (isFinisher(ability)) {
-      openMotherLoadWindow(state, ability, events);
-    }
     state.combat.autoLoop.lastResolvedKind = ability.kind;
     return true;
   }
@@ -285,9 +286,6 @@ function executeLatticeAbility(state: GameState, slotIndex: number, events: Game
     player.invulnerableTime = Math.max(player.invulnerableTime, 0.22);
     spawnVerdantGuillotine(state, enemy, damage);
     events.push(soundEvent("verdantGuillotineLeap"), logEvent("Verdant Guillotine", "The Warrior rises into an emerald execution drop"));
-    if (isFinisher(ability)) {
-      openMotherLoadWindow(state, ability, events);
-    }
     state.combat.autoLoop.lastResolvedKind = ability.kind;
     return true;
   }
@@ -308,9 +306,6 @@ function executeLatticeAbility(state: GameState, slotIndex: number, events: Game
     state.player.specialFlash = 0;
     state.player.frontFlipSlashTime = Math.max(state.player.frontFlipSlashTime, 0.92);
     state.player.invulnerableTime = Math.max(state.player.invulnerableTime, 0.18);
-  }
-  if (isFinisher(ability)) {
-    openMotherLoadWindow(state, ability, events);
   }
   state.combat.autoLoop.lastResolvedKind = ability.kind;
   return true;
@@ -360,15 +355,15 @@ function modifierForSlot(state: GameState, slotIndex: number) {
   return branchLatticeFrame(state).modifierOptions.find((option) => option.id === modifierId) ?? null;
 }
 
-function isFinisher(ability: LatticeAbilityOption) {
-  return ability.tags?.includes("Finisher") ?? false;
+function hasMotherLoadTag(special: SpecialAbility) {
+  return special.tags?.includes("MotherLoad") ?? false;
 }
 
-function openMotherLoadWindow(state: GameState, ability: LatticeAbilityOption, events: GameEvent[]) {
+function openMotherLoadWindow(state: GameState, special: SpecialAbility, events: GameEvent[]) {
   state.combat.motherLoadWindow = {
     isActive: true,
-    sourceAbilityId: ability.id,
-    sourceAbilityName: ability.name,
+    sourceAbilityId: special.id,
+    sourceAbilityName: special.name,
   };
   if (canUseAnySpecial(state)) {
     if (state.selectedClassId === "mage") {
@@ -377,13 +372,13 @@ function openMotherLoadWindow(state: GameState, ability: LatticeAbilityOption, e
       events.push(soundEvent("warriorTimeForMotherload"));
     }
   }
-  events.push(logEvent(`${ability.name} Finisher`, "Mother Load window opened"));
+  events.push(logEvent(`${special.name} Mother Load`, "Mother Load window opened"));
 }
 
 function canUseAnySpecial(state: GameState) {
   return activeWeaponSpecials(state).some((special) => {
     const cooldown = state.combat.cooldowns[special.id] ?? 0;
-    const isRangeGated = special.id !== "motherslash" && special.id !== "ward-pulse";
+    const isRangeGated = special.id !== "motherslash" && special.id !== "motherspin" && special.id !== "ward-pulse";
     return (
       cooldown <= 0
       && state.player.meter >= special.cost
@@ -396,8 +391,10 @@ function consumeMotherLoadWindow(state: GameState, special: SpecialAbility, even
   const window = state.combat.motherLoadWindow;
   if (!window.isActive) return null;
 
-  const sourceName = window.sourceAbilityName ?? "Finisher";
+  const sourceName = window.sourceAbilityName ?? "Mother Load";
   state.combat.motherLoadWindow = createMotherLoadWindowState();
+  if (!hasMotherLoadTag(special)) return null;
+
   const effect = motherLoadEffectForSpecial(state, special.id);
   if (state.selectedClassId === "warrior") {
     spawnVerdantExplosion(state, motherLoadVisualDelayForSpecial(special.id));
@@ -413,7 +410,7 @@ function consumeMotherLoadWindow(state: GameState, special: SpecialAbility, even
 }
 
 function motherLoadVisualDelayForSpecial(specialId: string) {
-  if (specialId === "motherslash") return motherslashCastTiming.specialFlash + 0.08;
+  if (specialId === "motherslash" || specialId === "motherspin") return motherslashCastTiming.specialFlash + 0.08;
   if (specialId === "moonfall") return moonfallCastTiming.specialFlash + 0.08;
   return 0.6;
 }
@@ -424,7 +421,7 @@ function moonwellBeamDelayForMoonfall() {
 
 function motherLoadEffectForSpecial(state: GameState, specialId: string): MotherLoadEffect {
   const power = state.combat.equippedGear.power;
-  if (specialId === "motherslash") {
+  if (specialId === "motherslash" || specialId === "motherspin") {
     return {
       damageBonus: 28 + Math.ceil(power * 0.8),
       meterRefund: 8,

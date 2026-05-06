@@ -113,7 +113,7 @@ export function renderCodgerTutorial(state: GameState): CodgerTutorialViewModel 
       return {
         isVisible: true,
         title: "Mother Load",
-        copy: "When your Finisher lands, Mother Load opens. Cast a Special before the next loop begins, and the Special wakes up meaner.",
+        copy: "Marked Specials prime Mother Load. Cast another marked Special back to back, and Mother Load wakes that Special up meaner.",
         hint: "Finish to unlock the stairs.",
         primaryLabel: "Finish",
         secondaryLabel: "Skip Tutorial",

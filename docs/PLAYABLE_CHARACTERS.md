@@ -7,15 +7,15 @@ The game is a custom Canvas 2D and TypeScript prototype. Character select and HU
 ## Core Files
 
 - `src/game/types.ts`
-  Defines `ClassId`, `CharacterClass`, `SpecialAbility`, Branch Lattice auto ability types, Finisher tags, animation names, and shared gameplay types.
+  Defines `ClassId`, `CharacterClass`, `SpecialAbility`, weapon Special tags, Branch Lattice auto ability types, Finisher tags, animation names, and shared gameplay types.
 - `src/game/content/classes.ts`
-  Defines character select data, stats, starting weapon Special metadata, portraits, and character order.
+  Defines character select data, stats, baseline Special metadata, portraits, and character order.
 - `src/game/input-actions.ts`
   Maps physical keys to gameplay actions such as `special-1`, `special-2`, and `special-3`.
 - `src/game/state.ts`
   Defines serializable player, enemy, combat runtime, and UI flow state.
 - `src/game/combat/abilities.ts`
-  Dispatches Branch Lattice auto attacks and weapon Special behavior by `special.id`.
+  Dispatches Branch Lattice auto attacks and Special behavior by `special.id`.
 - `src/render/canvas2d/character-sprites.ts`
   Loads playable character sprite frame sets.
 - `src/render/canvas2d/renderer.ts`
@@ -37,8 +37,8 @@ The current playable character path has these stages:
 4. `renderer.ts` chooses the active sprite set for animation and drawing.
 5. `updatePlayer()` in `src/game/combat/player.ts` chooses movement/dodge animation intent.
 6. `updateAutoAttack()` in `src/game/combat/abilities.ts` runs the Branch Lattice auto-attack loop.
-7. Finisher-tagged Branch abilities open a Mother Load window until the next auto sequence starts.
-8. `castSpecial()` in `src/game/combat/abilities.ts` dispatches weapon Special behavior by `special.id` and consumes an active Mother Load window for bonus effects.
+7. Finisher-tagged Branch abilities run as Branch Lattice identity attacks, but do not open Mother Load.
+8. `activeWeaponSpecials()` collects Specials from equipped gear, falling back to class baseline Specials. `castSpecial()` dispatches Special behavior by `special.id`; Specials tagged `MotherLoad` prime Mother Load and trigger it when chained back to back.
 9. Projectile/spell state updates live in `src/game/combat/projectiles.ts`; visuals are drawn in `renderer.ts`. Purple Mage's Moonfall Mother Load queues the Moonwell beam after the Moonfall animation finishes and plays `A_Moonwell.mp3` plus the Moonwell effect sound with the beam.
 10. `renderHud()` reads state and ability metadata for the panels.
 
@@ -80,7 +80,7 @@ mage: {
   glyph: "M",
   stats: { health: 95, stamina: 95, meter: 120 },
   abilities: [
-    { key: "1", id: "moonfall", name: "Moonfall", cost: 45, cooldown: 8.5, range: 560 },
+    { key: "1", id: "moonfall", name: "Moonfall", cost: 45, cooldown: 8.5, range: 560, tags: ["MotherLoad"] },
   ],
 }
 ```
@@ -259,23 +259,25 @@ Keep projectile state serializable where possible. Do not store canvas contexts,
 
 ### 6a. Add Finishers And Mother Load
 
-Branch Lattice abilities can opt into the `Finisher` tag in `src/game/types.ts` / `src/game/state.ts`. When a Finisher resolves in `updateAutoAttack()`, `src/game/combat/abilities.ts` opens `state.combat.motherLoadWindow`. The player has until the next auto-loop sequence begins to cast a weapon Special. A successful Special consumes the window and applies a Mother Load bonus through `castSpecial()`.
+Branch Lattice abilities can opt into the `Finisher` tag in `src/game/types.ts` / `src/game/state.ts` for starter amulet identity and auto-slotting. Finishers do not open Mother Load.
+
+Specials can opt into the `MotherLoad` tag on `SpecialAbility`. When a MotherLoad-tagged Special resolves in `castSpecial()`, it opens `state.combat.motherLoadWindow`. The next successful MotherLoad-tagged Special consumes the window for a bonus effect, then immediately opens the next window so back-to-back tagged Specials can continue chaining. Untagged support, heal, or buff Specials clear an active Mother Load window without triggering the bonus.
 
 Keep Mother Load state serializable:
 
 ```ts
 {
   isActive: true,
-  sourceAbilityId: "lattice:warrior:front-flip-slash",
-  sourceAbilityName: "Panache Slash",
+  sourceAbilityId: "motherload-breaker",
+  sourceAbilityName: "Motherload Breaker",
 }
 ```
 
-The first implemented Finisher is the warrior's **Panache Slash**, a front flip slash granted by the class starter amulet. Starter amulets are now offered by the codger in the initial room through `src/game/world/intro-room.ts`; when equipped, the amulet contributes its class Finisher option to the Branch Lattice and the lattice auto-slots it when possible. Warrior Panache uses the warrior `front_flip_slash` animation, with a render-side lift on frames 2-6 to sell the jump without moving the gameplay collision point. It deals a heavier melee auto hit and primes Motherslash so the cyclone waves gain bonus damage, a small meter refund, the Mother Load chain tag, and the **Verdant Explosion** visual from `assets/characters/green_warrior/special_effects/verdant_explosion`. Purple Mage **Moonveil Flourish** is its own lattice kind: it uses the mage spin-cast animation and spawns the moon-burst frames from `assets/characters/purple_mage/special_effects/moon_burst` under the current target before opening the Mother Load window. If the Mother Load window opens while a weapon Special is usable, `openMotherLoadWindow()` emits the warrior `warriorTimeForMotherload` cue from `assets/characters/green_warrior/sounds/voice/Time_for_Motherload.mp3` or the purple mage `mageMoonAwaits` cue from `assets/characters/purple_mage/sounds/voice/Moon_awaits.mp3`.
+Starter amulets are offered by the codger in the initial room through `src/game/world/intro-room.ts`; when equipped, the amulet contributes its class Finisher option to the Branch Lattice and the lattice auto-slots it when possible. Warrior **Verdant Guillotine** uses the warrior leap animation and Purple Mage **Moonveil Flourish** uses the mage spin-cast animation with moon-burst frames from `assets/characters/purple_mage/special_effects/moon_burst`. MotherLoad-triggered Warrior Specials spawn the **Verdant Explosion** visual from `assets/characters/green_warrior/special_effects/verdant_explosion`; Purple Mage Moonfall Mother Load queues the Moonwell beam. If the Mother Load window opens while another weapon Special is usable, `openMotherLoadWindow()` emits the warrior `warriorTimeForMotherload` cue from `assets/characters/green_warrior/sounds/voice/Time_for_Motherload.mp3` or the purple mage `mageMoonAwaits` cue from `assets/characters/purple_mage/sounds/voice/Moon_awaits.mp3`.
 
 ### 7. Implement Specials
 
-Starting weapon Special metadata is seeded from `classes.ts`, but behavior is dispatched by `special.id` in `castSpecial()` in `src/game/combat/abilities.ts`.
+Baseline Special metadata is seeded from `classes.ts`. Equipped gear can also contribute Specials through its frame data; the active bar takes the first three Specials from equipped gear in slot order, then falls back to class baseline Specials if no gear grants any. Behavior is dispatched by `special.id` in `castSpecial()` in `src/game/combat/abilities.ts`.
 
 Use the ability metadata for:
 
@@ -285,6 +287,7 @@ Use the ability metadata for:
 - `cost`: meter cost.
 - `cooldown`: cooldown timer.
 - `range`: range gate.
+- `tags`: optional behavior tags such as `MotherLoad` for damaging Specials that can prime and trigger Mother Load.
 
 Then add behavior:
 
@@ -375,8 +378,9 @@ Use this table for common changes.
 | Change health, stamina, or max meter | `stats` in `classes.ts` |
 | Change special cost, cooldown, or range | `abilities` in `classes.ts` |
 | Change special behavior or damage | `castSpecial()` in `src/game/combat/abilities.ts` |
+| Add a gear-granted Special | Add `weaponSpecials` to the gear frame; debug starter gear does this in `src/game/combat/gear.ts` |
 | Change default attack range, cadence, or damage | `updateAutoAttack()` in `src/game/combat/abilities.ts` |
-| Add a Finisher or Mother Load bonus | `src/game/types.ts`, `src/game/state.ts`, and `src/game/combat/abilities.ts` |
+| Add a Finisher or Mother Load bonus | Finishers: `src/game/types.ts` and `src/game/state.ts`; MotherLoad Specials: `src/game/types.ts`, `src/game/content/classes.ts`, and `src/game/combat/abilities.ts` |
 | Change projectile speed or lifetime | The class projectile state/update functions |
 | Change sprite scale or baseline | Character draw profile in `src/render/canvas2d/renderer.ts` |
 | Change portrait | `portraitUrl` import and asset file |

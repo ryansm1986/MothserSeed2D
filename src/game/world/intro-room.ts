@@ -23,11 +23,11 @@ export const codgerAutoAttackText =
   "In battle, lock a target and your lattice begins working. You move, dodge, and aim; the auto-loop handles the steady strikes.";
 export const codgerMeterText = "Those strikes build Bloom Meter. Bloom Meter feeds your numbered Specials.";
 export const codgerMotherLoadText =
-  "When your Finisher lands, Mother Load opens. Cast a Special before the next loop begins, and the Special wakes up meaner.";
+  "Some Specials carry the Mother Load mark. Cast one to prime Mother Load, then cast another marked Special back to back to wake it up meaner.";
 export const codgerGoUpStairsText =
-  "Good. Up the stairs with you. Lock a target, let the lattice turn, and spend Mother Load when it blooms.";
+  "Good. Up the stairs with you. Lock a target, let the lattice turn, and chain marked Specials when Mother Load blooms.";
 export const codgerTutorialSkippedText =
-  "Tutorial skipped. Branch Lattice opens with O. Auto abilities run top to bottom. Finishers open Mother Load for your next Special. Auto strikes build Bloom Meter.";
+  "Tutorial skipped. Branch Lattice opens with O. Auto abilities run top to bottom. Marked Specials prime and trigger Mother Load. Auto strikes build Bloom Meter.";
 
 export function updateIntroRoom(state: GameState, delta: number, codgerFrameCount = 1) {
   const codger = state.intro.codger;
