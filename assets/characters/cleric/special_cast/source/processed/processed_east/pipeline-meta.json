@@ -1,0 +1,156 @@
+{
+  "target": "player",
+  "mode": "cast",
+  "prompt": "",
+  "role": "",
+  "input": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\special_cast\\raw\\cleric_special_cast_east_raw_4f_facefix_white_padded_cells.png",
+  "threshold": 38,
+  "edge_threshold": 245,
+  "background_color": "#ffffff",
+  "duration": 110,
+  "rows": 1,
+  "cols": 4,
+  "cell_size": 384,
+  "fit_scale": 0.86,
+  "trim_border": 4,
+  "edge_clean_depth": 3,
+  "align": "feet",
+  "shared_scale": true,
+  "component_mode": "all",
+  "component_padding": 12,
+  "min_component_area": 1,
+  "edge_touch_margin": 0,
+  "frame_labels": [
+    "special_cast_east-1",
+    "special_cast_east-2",
+    "special_cast_east-3",
+    "special_cast_east-4"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        664,
+        1127
+      ],
+      "component_mode": "all",
+      "component_count": 14,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        150,
+        294,
+        512,
+        949
+      ],
+      "edge_touch": false,
+      "output_size": [
+        146,
+        265
+      ],
+      "paste_position": [
+        119,
+        93
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        664,
+        0,
+        1328,
+        1127
+      ],
+      "component_mode": "all",
+      "component_count": 31,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        123,
+        144,
+        550,
+        949
+      ],
+      "edge_touch": false,
+      "output_size": [
+        173,
+        326
+      ],
+      "paste_position": [
+        105,
+        32
+      ]
+    },
+    {
+      "grid": [
+        0,
+        2
+      ],
+      "source_box": [
+        1328,
+        0,
+        1992,
+        1127
+      ],
+      "component_mode": "all",
+      "component_count": 68,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        106,
+        135,
+        550,
+        949
+      ],
+      "edge_touch": false,
+      "output_size": [
+        180,
+        330
+      ],
+      "paste_position": [
+        102,
+        28
+      ]
+    },
+    {
+      "grid": [
+        0,
+        3
+      ],
+      "source_box": [
+        1992,
+        0,
+        2656,
+        1127
+      ],
+      "component_mode": "all",
+      "component_count": 73,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        106,
+        137,
+        473,
+        949
+      ],
+      "edge_touch": false,
+      "output_size": [
+        148,
+        329
+      ],
+      "paste_position": [
+        118,
+        29
+      ]
+    }
+  ],
+  "edge_touch_frames": []
+}

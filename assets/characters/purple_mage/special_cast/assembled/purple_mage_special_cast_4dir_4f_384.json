@@ -1,0 +1,44 @@
+{
+  "character": "purple_mage",
+  "animation": "special_cast_staff_raised_high",
+  "frame_size": [
+    384,
+    384
+  ],
+  "frames_per_direction": 4,
+  "directions": [
+    "south",
+    "east",
+    "north",
+    "west"
+  ],
+  "row_order": [
+    "south",
+    "east",
+    "north",
+    "west"
+  ],
+  "columns": 4,
+  "background": "runtime frames and sheet are transparent; preview uses green checker background",
+  "source": {
+    "raw_dir": "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\special_cast\\raw",
+    "processed_dirs": [
+      "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\special_cast\\processed_south",
+      "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\special_cast\\processed_east",
+      "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\special_cast\\processed_north",
+      "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\special_cast\\processed_west"
+    ]
+  },
+  "files": {
+    "sheet": "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\special_cast\\assembled\\purple_mage_special_cast_4dir_4f_384.png",
+    "preview": "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\special_cast\\assembled\\purple_mage_special_cast_4dir_4f_384_preview.png",
+    "frames_dir": "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\special_cast\\frames",
+    "preview_dir": "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\special_cast\\preview"
+  },
+  "notes": [
+    "Four cardinal directions only: south/east/north/west.",
+    "4-frame special cast with crescent staff raised high and cyan/gold glow effects.",
+    "Processed with shared scale, feet alignment, 384x384 action frames, and edge-touch rejection.",
+    "Generated side strips were mirrored during prompt generation; raw side filenames were swapped before final processing so east faces right and west faces left."
+  ]
+}

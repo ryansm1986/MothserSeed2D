@@ -1,0 +1,70 @@
+{
+  "generated_source_dir": "C:\\Users\\there\\.codex\\generated_images\\019dffbe-deac-79b0-bcca-253fb8f145e2",
+  "frame_count_per_direction": 6,
+  "chunks": [
+    {
+      "direction": "south",
+      "chunk": "1_4",
+      "cols": 4,
+      "raw": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\sprint\\raw\\cleric_sprint_south_raw_1_4_magenta.png",
+      "prompt": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\sprint\\source\\prompts\\cleric_sprint_south_1_4_prompt.txt",
+      "source": "C:\\Users\\there\\.codex\\generated_images\\019dffbe-deac-79b0-bcca-253fb8f145e2\\ig_0506c8c09dbac2fa0169fbe5f8c858819b9e24fc0e82c9c0fe.png"
+    },
+    {
+      "direction": "south",
+      "chunk": "5_6",
+      "cols": 2,
+      "raw": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\sprint\\raw\\cleric_sprint_south_raw_5_6_magenta.png",
+      "prompt": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\sprint\\source\\prompts\\cleric_sprint_south_5_6_prompt.txt",
+      "source": "C:\\Users\\there\\.codex\\generated_images\\019dffbe-deac-79b0-bcca-253fb8f145e2\\ig_0506c8c09dbac2fa0169fbe64114e4819ba21be459a563e92c.png"
+    },
+    {
+      "direction": "west",
+      "chunk": "1_4",
+      "cols": 4,
+      "raw": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\sprint\\raw\\cleric_sprint_west_raw_1_4_magenta.png",
+      "prompt": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\sprint\\source\\prompts\\cleric_sprint_west_1_4_prompt.txt",
+      "source": "C:\\Users\\there\\.codex\\generated_images\\019dffbe-deac-79b0-bcca-253fb8f145e2\\ig_0506c8c09dbac2fa0169fbe692e900819ba0e54a96e1bf8e3c.png"
+    },
+    {
+      "direction": "west",
+      "chunk": "5_6",
+      "cols": 2,
+      "raw": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\sprint\\raw\\cleric_sprint_west_raw_5_6_magenta.png",
+      "prompt": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\sprint\\source\\prompts\\cleric_sprint_west_5_6_prompt.txt",
+      "source": "C:\\Users\\there\\.codex\\generated_images\\019dffbe-deac-79b0-bcca-253fb8f145e2\\ig_0506c8c09dbac2fa0169fbe6e7c4e8819b937e411ffb1f8018.png"
+    },
+    {
+      "direction": "east",
+      "chunk": "1_4",
+      "cols": 4,
+      "raw": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\sprint\\raw\\cleric_sprint_east_raw_1_4_magenta.png",
+      "prompt": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\sprint\\source\\prompts\\cleric_sprint_east_1_4_prompt.txt",
+      "source": "C:\\Users\\there\\.codex\\generated_images\\019dffbe-deac-79b0-bcca-253fb8f145e2\\ig_0506c8c09dbac2fa0169fbe73ab380819ba2d97ed4ac3b4c6a.png"
+    },
+    {
+      "direction": "east",
+      "chunk": "5_6",
+      "cols": 2,
+      "raw": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\sprint\\raw\\cleric_sprint_east_raw_5_6_magenta.png",
+      "prompt": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\sprint\\source\\prompts\\cleric_sprint_east_5_6_prompt.txt",
+      "source": "C:\\Users\\there\\.codex\\generated_images\\019dffbe-deac-79b0-bcca-253fb8f145e2\\ig_0506c8c09dbac2fa0169fbe792e670819bbc197ae9cef39ac4.png"
+    },
+    {
+      "direction": "north",
+      "chunk": "1_4",
+      "cols": 4,
+      "raw": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\sprint\\raw\\cleric_sprint_north_raw_1_4_magenta.png",
+      "prompt": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\sprint\\source\\prompts\\cleric_sprint_north_1_4_prompt.txt",
+      "source": "C:\\Users\\there\\.codex\\generated_images\\019dffbe-deac-79b0-bcca-253fb8f145e2\\ig_0506c8c09dbac2fa0169fbe7e0267c819b842b4948102683d9.png"
+    },
+    {
+      "direction": "north",
+      "chunk": "5_6",
+      "cols": 2,
+      "raw": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\sprint\\raw\\cleric_sprint_north_raw_5_6_magenta.png",
+      "prompt": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\sprint\\source\\prompts\\cleric_sprint_north_5_6_prompt.txt",
+      "source": "C:\\Users\\there\\.codex\\generated_images\\019dffbe-deac-79b0-bcca-253fb8f145e2\\ig_0506c8c09dbac2fa0169fbe8305644819b9262502bac89f392.png"
+    }
+  ]
+}

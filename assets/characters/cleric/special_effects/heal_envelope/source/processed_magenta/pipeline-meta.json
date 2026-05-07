@@ -1,0 +1,156 @@
+{
+  "target": "asset",
+  "mode": "fx",
+  "prompt": "",
+  "role": "",
+  "input": "assets\\characters\\cleric\\special_effects\\heal_envelope\\source\\raw\\cleric_heal_envelope_raw_4f_magenta.png",
+  "threshold": 100,
+  "edge_threshold": 190,
+  "background_color": "#ff00ff",
+  "duration": 140,
+  "rows": 1,
+  "cols": 4,
+  "cell_size": 512,
+  "fit_scale": 0.92,
+  "trim_border": 4,
+  "edge_clean_depth": 3,
+  "align": "bottom",
+  "shared_scale": true,
+  "component_mode": "all",
+  "component_padding": 0,
+  "min_component_area": 1,
+  "edge_touch_margin": 2,
+  "frame_labels": [
+    "fx-1",
+    "fx-2",
+    "fx-3",
+    "fx-4"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        512,
+        768
+      ],
+      "component_mode": "all",
+      "component_count": 28,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        81,
+        284,
+        445,
+        662
+      ],
+      "edge_touch": false,
+      "output_size": [
+        275,
+        285
+      ],
+      "paste_position": [
+        118,
+        207
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        512,
+        0,
+        1024,
+        768
+      ],
+      "component_mode": "all",
+      "component_count": 34,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        41,
+        201,
+        454,
+        665
+      ],
+      "edge_touch": false,
+      "output_size": [
+        312,
+        350
+      ],
+      "paste_position": [
+        100,
+        142
+      ]
+    },
+    {
+      "grid": [
+        0,
+        2
+      ],
+      "source_box": [
+        1024,
+        0,
+        1536,
+        768
+      ],
+      "component_mode": "all",
+      "component_count": 35,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        24,
+        50,
+        465,
+        673
+      ],
+      "edge_touch": false,
+      "output_size": [
+        333,
+        471
+      ],
+      "paste_position": [
+        89,
+        21
+      ]
+    },
+    {
+      "grid": [
+        0,
+        3
+      ],
+      "source_box": [
+        1536,
+        0,
+        2048,
+        768
+      ],
+      "component_mode": "all",
+      "component_count": 49,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        49,
+        128,
+        388,
+        659
+      ],
+      "edge_touch": false,
+      "output_size": [
+        256,
+        401
+      ],
+      "paste_position": [
+        128,
+        91
+      ]
+    }
+  ],
+  "edge_touch_frames": []
+}

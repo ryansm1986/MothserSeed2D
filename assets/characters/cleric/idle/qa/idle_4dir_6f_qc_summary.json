@@ -1,0 +1,58 @@
+{
+  "directions": {
+    "south": {
+      "frames": 6,
+      "frame_size": [
+        384,
+        384
+      ],
+      "strip": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\idle\\cleric_idle_south_red_hair_6f_sheet.png",
+      "gif": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\idle\\preview\\cleric_idle_south_red_hair_6f.gif"
+    },
+    "west": {
+      "frames": 6,
+      "frame_size": [
+        384,
+        384
+      ],
+      "strip": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\idle\\cleric_idle_west_red_hair_6f_sheet.png",
+      "gif": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\idle\\preview\\cleric_idle_west_red_hair_6f.gif"
+    },
+    "east": {
+      "frames": 6,
+      "frame_size": [
+        384,
+        384
+      ],
+      "strip": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\idle\\cleric_idle_east_red_hair_6f_sheet.png",
+      "gif": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\idle\\preview\\cleric_idle_east_red_hair_6f.gif"
+    },
+    "north": {
+      "frames": 6,
+      "frame_size": [
+        384,
+        384
+      ],
+      "strip": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\idle\\cleric_idle_north_red_hair_6f_sheet.png",
+      "gif": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\idle\\preview\\cleric_idle_north_red_hair_6f.gif"
+    }
+  },
+  "magenta_like_alpha_pixels": 0,
+  "final_sheet": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\idle\\cleric_idle_4dir_red_hair_6f_sheet.png",
+  "final_contact": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\idle\\preview\\cleric_idle_4dir_red_hair_6f_contact.png",
+  "sheet_size": [
+    2304,
+    1536
+  ],
+  "opaque_pixels": 950974,
+  "edge_touch_frames_by_chunk": {
+    "processed_east_1_4": [],
+    "processed_east_5_6": [],
+    "processed_extension_5_6": [],
+    "processed_north_1_4": [],
+    "processed_north_5_6": [],
+    "processed_west_1_4": [],
+    "processed_west_5_6": [],
+    "processed": []
+  }
+}

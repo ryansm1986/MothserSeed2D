@@ -1,0 +1,222 @@
+{
+  "east_1_4": [
+    {
+      "source_bbox": [
+        112,
+        160,
+        358,
+        593
+      ],
+      "output_size": [
+        192,
+        338
+      ],
+      "paste_position": [
+        96,
+        23
+      ],
+      "frame": "idle_east_01.png"
+    },
+    {
+      "source_bbox": [
+        107,
+        162,
+        345,
+        592
+      ],
+      "output_size": [
+        187,
+        338
+      ],
+      "paste_position": [
+        98,
+        23
+      ],
+      "frame": "idle_east_02.png"
+    },
+    {
+      "source_bbox": [
+        108,
+        161,
+        353,
+        592
+      ],
+      "output_size": [
+        192,
+        338
+      ],
+      "paste_position": [
+        96,
+        23
+      ],
+      "frame": "idle_east_03.png"
+    },
+    {
+      "source_bbox": [
+        109,
+        162,
+        355,
+        592
+      ],
+      "output_size": [
+        193,
+        338
+      ],
+      "paste_position": [
+        95,
+        23
+      ],
+      "frame": "idle_east_04.png"
+    }
+  ],
+  "east_5_6": [
+    {
+      "source_bbox": [
+        418,
+        196,
+        695,
+        689
+      ],
+      "output_size": [
+        190,
+        338
+      ],
+      "paste_position": [
+        97,
+        23
+      ],
+      "frame": "idle_east_05.png"
+    },
+    {
+      "source_bbox": [
+        150,
+        196,
+        424,
+        689
+      ],
+      "output_size": [
+        188,
+        338
+      ],
+      "paste_position": [
+        98,
+        23
+      ],
+      "frame": "idle_east_06.png"
+    }
+  ],
+  "west_1_4": [
+    {
+      "source_bbox": [
+        135,
+        182,
+        375,
+        609
+      ],
+      "output_size": [
+        190,
+        338
+      ],
+      "paste_position": [
+        97,
+        23
+      ],
+      "frame": "idle_west_01.png"
+    },
+    {
+      "source_bbox": [
+        126,
+        186,
+        364,
+        609
+      ],
+      "output_size": [
+        190,
+        338
+      ],
+      "paste_position": [
+        97,
+        23
+      ],
+      "frame": "idle_west_02.png"
+    },
+    {
+      "source_bbox": [
+        102,
+        188,
+        342,
+        610
+      ],
+      "output_size": [
+        192,
+        338
+      ],
+      "paste_position": [
+        96,
+        23
+      ],
+      "frame": "idle_west_03.png"
+    },
+    {
+      "source_bbox": [
+        89,
+        188,
+        325,
+        610
+      ],
+      "output_size": [
+        189,
+        338
+      ],
+      "paste_position": [
+        97,
+        23
+      ],
+      "frame": "idle_west_04.png"
+    }
+  ],
+  "west_5_6": [
+    {
+      "source_bbox": [
+        431,
+        201,
+        676,
+        643
+      ],
+      "output_size": [
+        187,
+        338
+      ],
+      "paste_position": [
+        98,
+        23
+      ],
+      "frame": "idle_west_05.png"
+    },
+    {
+      "source_bbox": [
+        209,
+        201,
+        455,
+        643
+      ],
+      "output_size": [
+        188,
+        338
+      ],
+      "paste_position": [
+        98,
+        23
+      ],
+      "frame": "idle_west_06.png"
+    }
+  ],
+  "final_qc": {
+    "sheet_size": [
+      2304,
+      1536
+    ],
+    "opaque_pixels": 947317,
+    "magenta_like_alpha_pixels": 2
+  }
+}

@@ -1,0 +1,12 @@
+Create a high-resolution MotherSeed 2D clean HD pixel-inspired game FX animation strip for a cleric healing special effect. Exactly one row with exactly 4 equal cells, no second row, no stacked grid, no borders or frame lines.
+
+Subject: a luminous green healing aura that envelopes a target character without showing the character. The effect must have a hollow readable center for a standing 2D RPG character, with translucent emerald and mint light forming a protective oval/cocoon around the target, soft leaf-shaped motes, tiny golden-white healing sparkles, and a gentle circular rune ring at the feet. Clean crisp 2D game sprite rendering, not chunky pixel art, not painterly illustration.
+
+Frame 1: faint green rune circle begins under the target, small leaf motes rising around an empty center.
+Frame 2: vertical crescent ribbons of emerald light rise along both sides, beginning to wrap the target silhouette area.
+Frame 3: peak envelope, bright translucent green oval aura around the empty center, leaf motes and golden-white healing sparkles tightly grouped around the aura.
+Frame 4: aura collapses upward and fades, remaining sparkles and a dim ring at the feet.
+
+The aura must stay centered and keep the same bounding box, same scale, and same bottom-center anchor in every cell. The full effect, ring, glow, motes, sparkles, and ribbons must fit fully inside each cell with large clear magenta margin on all sides; no effect, sparkle, glow, trail, or particle may cross or touch a cell edge. Detached effects must remain tightly grouped near the main aura.
+
+Background is solid flat chroma key magenta #FF00FF only, with no gradients, no lighting in the background, no text, no labels, no UI, no shadows, no borders, no frame lines, and no character body. Do not use magenta or pink inside the healing effect itself.

@@ -1,0 +1,184 @@
+{
+  "target": "player",
+  "mode": "run",
+  "prompt": "",
+  "role": "",
+  "input": "assets\\characters\\cleric\\sprint\\raw\\cleric_sprint_north_raw_1_4_magenta.png",
+  "threshold": 100,
+  "edge_threshold": 150,
+  "duration": 105,
+  "rows": 1,
+  "cols": 4,
+  "cell_size": 256,
+  "fit_scale": 0.88,
+  "trim_border": 0,
+  "edge_clean_depth": 2,
+  "align": "feet",
+  "shared_scale": true,
+  "component_mode": "largest",
+  "component_padding": 18,
+  "min_component_area": 400,
+  "edge_touch_margin": 2,
+  "frame_labels": [
+    "sprint_north_a-1",
+    "sprint_north_a-2",
+    "sprint_north_a-3",
+    "sprint_north_a-4"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        467,
+        842
+      ],
+      "component_mode": "largest",
+      "component_count": 2,
+      "selected_component_area": 125946,
+      "selected_component_bbox": [
+        57,
+        108,
+        407,
+        742
+      ],
+      "crop_bbox": [
+        39,
+        90,
+        425,
+        760
+      ],
+      "edge_touch": false,
+      "output_size": [
+        129,
+        225
+      ],
+      "paste_position": [
+        63,
+        16
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        467,
+        0,
+        934,
+        842
+      ],
+      "component_mode": "largest",
+      "component_count": 2,
+      "selected_component_area": 125251,
+      "selected_component_bbox": [
+        36,
+        112,
+        399,
+        739
+      ],
+      "crop_bbox": [
+        18,
+        94,
+        417,
+        757
+      ],
+      "edge_touch": false,
+      "output_size": [
+        134,
+        222
+      ],
+      "paste_position": [
+        61,
+        19
+      ]
+    },
+    {
+      "grid": [
+        0,
+        2
+      ],
+      "source_box": [
+        934,
+        0,
+        1401,
+        842
+      ],
+      "component_mode": "largest",
+      "component_count": 3,
+      "selected_component_area": 124758,
+      "selected_component_bbox": [
+        16,
+        112,
+        369,
+        741
+      ],
+      "crop_bbox": [
+        0,
+        94,
+        387,
+        759
+      ],
+      "edge_touch": true,
+      "output_size": [
+        130,
+        223
+      ],
+      "paste_position": [
+        63,
+        18
+      ]
+    },
+    {
+      "grid": [
+        0,
+        3
+      ],
+      "source_box": [
+        1401,
+        0,
+        1868,
+        842
+      ],
+      "component_mode": "largest",
+      "component_count": 2,
+      "selected_component_area": 123601,
+      "selected_component_bbox": [
+        0,
+        110,
+        340,
+        739
+      ],
+      "crop_bbox": [
+        0,
+        92,
+        358,
+        757
+      ],
+      "edge_touch": true,
+      "output_size": [
+        120,
+        223
+      ],
+      "paste_position": [
+        68,
+        18
+      ]
+    }
+  ],
+  "edge_touch_frames": [
+    [
+      0,
+      2
+    ],
+    [
+      0,
+      3
+    ]
+  ]
+}
