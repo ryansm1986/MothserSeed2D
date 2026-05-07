@@ -1,0 +1,5 @@
+﻿Create high-resolution MotherSeed 2D character sprite animation frames. Source/style reference: existing cleric base sprite and existing cleric cast frames. Preserve elder red-haired bearded cleric identity, white and deep green embroidered robe, leafy cloak, gold trim, wooden branch staff with amber crystal, clean HD pixel-inspired rendering.
+
+Animation: special_cast. Direction: west. Exactly one row with exactly 4 equal cells. Staff raised high overhead. Green-gold holy grove glow, halo, sparkles, and leaf motes. Stable bottom-center foot anchor, full body and effect contained, clear white margin, solid #FFFFFF background only.
+
+Face-fix pass: side-profile face must remain complete, readable, and unobstructed in every frame.

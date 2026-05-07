@@ -4,17 +4,20 @@ import {
   createAutoAttackLoopState,
   createInitialGameState,
   createMotherLoadWindowState,
+  createPartyMember,
   createStartingAmulet,
+  bindActiveMemberAliases,
   type GameState,
   type IntroRoomState,
   type InventoryBagItem,
+  type PartyMemberState,
 } from "./state";
 import type { BranchLatticeState, ClassId, GearDrop, GearEquipSlot } from "./types";
 import { world } from "./world/arena";
 import { spawnRoomEnemy } from "./world/rooms";
 
 const saveStorageKey = "motherseed-save-v1";
-const saveVersion = 1;
+const saveVersion = 2;
 const equipSlots: GearEquipSlot[] = [
   "weapon",
   "helmet",
@@ -41,10 +44,27 @@ type SavedGameData = {
   savedAt: string;
   selectedClassId: ClassId;
   player: SavedPlayerState;
+  party: SavedPartyMemberState[];
+  activeMemberId: string;
+  selectedInventoryMemberId: string;
+  selectedLatticeMemberId: string;
   roomIndex: number;
   intro: IntroRoomState;
   inventoryItems: InventoryBagItem[];
   nextInventoryItemId: number;
+  equippedItems: Partial<Record<GearEquipSlot, GearDrop>>;
+  equippedGear: GearDrop;
+  branchLattice: BranchLatticeState;
+};
+
+type SavedLegacyGameData = Omit<SavedGameData, "version" | "party" | "activeMemberId" | "selectedInventoryMemberId" | "selectedLatticeMemberId"> & {
+  version: 1;
+};
+
+type SavedPartyMemberState = SavedPlayerState & {
+  id: string;
+  classId: ClassId;
+  partyIndex: number;
   equippedItems: Partial<Record<GearEquipSlot, GearDrop>>;
   equippedGear: GearDrop;
   branchLattice: BranchLatticeState;
@@ -75,6 +95,23 @@ export function saveGame(state: GameState): SaveGameResult {
       meter: state.player.meter,
       maxMeter: state.player.maxMeter,
     },
+    party: state.party.members.map((member) => ({
+      id: member.id,
+      classId: member.classId,
+      partyIndex: member.partyIndex,
+      health: member.health,
+      maxHealth: member.maxHealth,
+      stamina: member.stamina,
+      maxStamina: member.maxStamina,
+      meter: member.meter,
+      maxMeter: member.maxMeter,
+      equippedItems: cloneJson(member.equippedItems),
+      equippedGear: cloneJson(member.equippedGear),
+      branchLattice: cloneJson(member.branchLattice),
+    })),
+    activeMemberId: state.party.activeMemberId,
+    selectedInventoryMemberId: state.party.selectedInventoryMemberId,
+    selectedLatticeMemberId: state.party.selectedLatticeMemberId,
     roomIndex: state.combat.roomIndex,
     intro: cloneJson(state.intro),
     inventoryItems: cloneJson(state.combat.inventoryItems),
@@ -120,40 +157,31 @@ export function loadSavedGame(): GameState | null {
 
 function restoreSavedGame(saved: SavedGameData): GameState {
   const state = createInitialGameState(saved.selectedClassId);
-  state.player.maxHealth = saved.player.maxHealth;
-  state.player.health = clamp(saved.player.health, 1, state.player.maxHealth);
-  state.player.maxStamina = saved.player.maxStamina;
-  state.player.stamina = clamp(saved.player.stamina, 0, state.player.maxStamina);
-  state.player.maxMeter = saved.player.maxMeter;
-  state.player.meter = clamp(saved.player.meter, 0, state.player.maxMeter);
-  state.player.lifeState = "alive";
-  state.player.x = world.playerSpawn.x;
-  state.player.y = world.playerSpawn.y;
-  state.player.facing = { x: 0, y: -1 };
-  state.player.direction = "up";
-  state.player.anim = "idle";
-  state.player.animTimer = 0;
-  state.player.animFrame = 0;
-  state.player.attackFlash = 0;
-  state.player.specialFlash = 0;
-  state.player.specialAnim = null;
-  state.player.frontFlipSlashTime = 0;
-  state.player.autoTimer = 0;
-  state.player.autoCount = 0;
-  state.player.dodgeTime = 0;
-  state.player.dodgeAnimTime = 0;
-  state.player.invulnerableTime = 0;
+  state.party.members = saved.party.map((savedMember, index) => restorePartyMember(savedMember, index));
+  state.party.activeMemberId = state.party.members.some((member) => member.id === saved.activeMemberId)
+    ? saved.activeMemberId
+    : state.party.members[0].id;
+  state.party.selectedInventoryMemberId = state.party.members.some((member) => member.id === saved.selectedInventoryMemberId)
+    ? saved.selectedInventoryMemberId
+    : state.party.activeMemberId;
+  state.party.selectedLatticeMemberId = state.party.members.some((member) => member.id === saved.selectedLatticeMemberId)
+    ? saved.selectedLatticeMemberId
+    : state.party.activeMemberId;
+  bindActiveMemberAliases(state);
 
   state.intro = cloneJson(saved.intro);
   state.combat.roomIndex = Math.max(0, Math.floor(saved.roomIndex));
   state.combat.inventoryItems = cloneJson(saved.inventoryItems);
   state.combat.nextInventoryItemId = Math.max(saved.nextInventoryItemId, nextInventoryId(saved.inventoryItems));
-  state.combat.equippedItems = cloneJson(saved.equippedItems);
-  state.combat.equippedGear = cloneJson(saved.equippedItems.weapon ?? saved.equippedGear);
-  state.combat.branchLattice = cloneJson(saved.branchLattice);
-  state.combat.cooldowns = {};
-  state.combat.autoLoop = createAutoAttackLoopState();
-  state.combat.motherLoadWindow = createMotherLoadWindowState();
+  state.combat.equippedItems = state.player.equippedItems;
+  state.combat.equippedGear = state.player.equippedGear;
+  state.combat.branchLattice = state.player.branchLattice;
+  state.player.cooldowns = {};
+  state.player.autoLoop = createAutoAttackLoopState();
+  state.player.motherLoadWindow = createMotherLoadWindowState();
+  state.combat.cooldowns = state.player.cooldowns;
+  state.combat.autoLoop = state.player.autoLoop;
+  state.combat.motherLoadWindow = state.player.motherLoadWindow;
   state.combat.targetLocked = state.combat.roomIndex > 0;
   state.combat.droppedGear = null;
   state.combat.droppedGearSourceLabel = null;
@@ -183,25 +211,61 @@ function restoreSavedGame(saved: SavedGameData): GameState {
   return state;
 }
 
+function restorePartyMember(savedMember: SavedPartyMemberState, index: number): PartyMemberState {
+  const member = createPartyMember(savedMember.classId, index, world.playerSpawn.x + index * 42, world.playerSpawn.y + index * 36);
+  member.id = savedMember.id;
+  member.maxHealth = savedMember.maxHealth;
+  member.health = clamp(savedMember.health, 1, member.maxHealth);
+  member.maxStamina = savedMember.maxStamina;
+  member.stamina = clamp(savedMember.stamina, 0, member.maxStamina);
+  member.maxMeter = savedMember.maxMeter;
+  member.meter = clamp(savedMember.meter, 0, member.maxMeter);
+  member.equippedItems = cloneJson(savedMember.equippedItems);
+  member.equippedGear = cloneJson(savedMember.equippedItems.weapon ?? savedMember.equippedGear);
+  member.branchLattice = cloneJson(savedMember.branchLattice);
+  member.cooldowns = {};
+  member.autoLoop = createAutoAttackLoopState();
+  member.motherLoadWindow = createMotherLoadWindowState();
+  return member;
+}
+
 function parseSavedGameData(value: unknown): SavedGameData | null {
-  if (!isRecord(value) || value.version !== saveVersion || !isClassId(value.selectedClassId)) return null;
+  if (!isRecord(value) || (value.version !== saveVersion && value.version !== 1) || !isClassId(value.selectedClassId)) return null;
   const player = parseSavedPlayerState(value.player);
   const intro = parseIntroRoomState(value.intro);
   const inventoryItems = parseInventoryItems(value.inventoryItems, value.selectedClassId);
   const equippedItems = parseEquippedItems(value.equippedItems);
   const equippedGear = parseGearDrop(value.equippedGear) ?? equippedItems.weapon;
   const branchLattice = parseBranchLatticeState(value.branchLattice);
+  const party = value.version === saveVersion
+    ? parseSavedParty(value.party)
+    : null;
   const roomIndex = asFiniteNumber(value.roomIndex);
   const nextInventoryItemId = asFiniteNumber(value.nextInventoryItemId);
   if (!player || !intro || !inventoryItems || !equippedGear || !branchLattice || roomIndex === null || nextInventoryItemId === null) {
     return null;
   }
+  const legacyParty: SavedPartyMemberState[] = [{
+    id: `party-${value.selectedClassId}`,
+    classId: value.selectedClassId,
+    partyIndex: 0,
+    ...player,
+    equippedItems,
+    equippedGear,
+    branchLattice,
+  }];
+  const restoredParty = party && party.length > 0 ? party : legacyParty;
+  const activeMemberId = typeof value.activeMemberId === "string" ? value.activeMemberId : restoredParty[0].id;
 
   return {
     version: saveVersion,
     savedAt: typeof value.savedAt === "string" ? value.savedAt : new Date().toISOString(),
     selectedClassId: value.selectedClassId,
     player,
+    party: restoredParty,
+    activeMemberId,
+    selectedInventoryMemberId: typeof value.selectedInventoryMemberId === "string" ? value.selectedInventoryMemberId : activeMemberId,
+    selectedLatticeMemberId: typeof value.selectedLatticeMemberId === "string" ? value.selectedLatticeMemberId : activeMemberId,
     roomIndex,
     intro,
     inventoryItems,
@@ -210,6 +274,30 @@ function parseSavedGameData(value: unknown): SavedGameData | null {
     equippedGear,
     branchLattice,
   };
+}
+
+function parseSavedParty(value: unknown): SavedPartyMemberState[] | null {
+  if (!Array.isArray(value)) return null;
+  const members: SavedPartyMemberState[] = [];
+  for (const item of value) {
+    if (!isRecord(item) || typeof item.id !== "string" || !isClassId(item.classId)) return null;
+    const player = parseSavedPlayerState(item);
+    const equippedItems = parseEquippedItems(item.equippedItems);
+    const equippedGear = parseGearDrop(item.equippedGear) ?? equippedItems.weapon;
+    const branchLattice = parseBranchLatticeState(item.branchLattice);
+    const partyIndex = asFiniteNumber(item.partyIndex);
+    if (!player || !equippedGear || !branchLattice || partyIndex === null) return null;
+    members.push({
+      id: item.id,
+      classId: item.classId,
+      partyIndex: Math.max(0, Math.floor(partyIndex)),
+      ...player,
+      equippedItems,
+      equippedGear,
+      branchLattice,
+    });
+  }
+  return members;
 }
 
 function parseSavedPlayerState(value: unknown): SavedPlayerState | null {

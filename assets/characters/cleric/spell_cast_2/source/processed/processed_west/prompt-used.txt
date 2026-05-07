@@ -1,0 +1,1 @@
+Cleric spell cast 2 west: staff point cast with red glow. Edge-fixed copy removes detached border sparkle from frame 4.

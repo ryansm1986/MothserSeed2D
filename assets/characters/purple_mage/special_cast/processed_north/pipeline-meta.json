@@ -1,0 +1,156 @@
+{
+  "target": "player",
+  "mode": "special_cast",
+  "prompt": "Purple mage special cast north: 4-frame staff raised high animation with cyan-gold glowing magic effects, MotherSeed 2D style.",
+  "role": "",
+  "input": "D:\\projects\\MotherSeed2D\\assets\\characters\\purple_mage\\special_cast\\raw\\purple_mage_special_cast_north_raw_4f.png",
+  "threshold": 100,
+  "edge_threshold": 150,
+  "background_color": "#ffffff",
+  "duration": 140,
+  "rows": 1,
+  "cols": 4,
+  "cell_size": 384,
+  "fit_scale": 0.88,
+  "trim_border": 4,
+  "edge_clean_depth": 3,
+  "align": "feet",
+  "shared_scale": true,
+  "component_mode": "all",
+  "component_padding": 0,
+  "min_component_area": 1,
+  "edge_touch_margin": 8,
+  "frame_labels": [
+    "special_cast_north-1",
+    "special_cast_north-2",
+    "special_cast_north-3",
+    "special_cast_north-4"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        495,
+        793
+      ],
+      "component_mode": "all",
+      "component_count": 47,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        95,
+        205,
+        394,
+        755
+      ],
+      "edge_touch": false,
+      "output_size": [
+        137,
+        252
+      ],
+      "paste_position": [
+        123,
+        109
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        495,
+        0,
+        990,
+        793
+      ],
+      "component_mode": "all",
+      "component_count": 122,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        93,
+        38,
+        382,
+        754
+      ],
+      "edge_touch": false,
+      "output_size": [
+        132,
+        328
+      ],
+      "paste_position": [
+        126,
+        33
+      ]
+    },
+    {
+      "grid": [
+        0,
+        2
+      ],
+      "source_box": [
+        990,
+        0,
+        1485,
+        793
+      ],
+      "component_mode": "all",
+      "component_count": 238,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        50,
+        25,
+        371,
+        753
+      ],
+      "edge_touch": false,
+      "output_size": [
+        147,
+        334
+      ],
+      "paste_position": [
+        118,
+        27
+      ]
+    },
+    {
+      "grid": [
+        0,
+        3
+      ],
+      "source_box": [
+        1485,
+        0,
+        1980,
+        793
+      ],
+      "component_mode": "all",
+      "component_count": 307,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        22,
+        17,
+        333,
+        753
+      ],
+      "edge_touch": false,
+      "output_size": [
+        142,
+        337
+      ],
+      "paste_position": [
+        121,
+        24
+      ]
+    }
+  ],
+  "edge_touch_frames": []
+}

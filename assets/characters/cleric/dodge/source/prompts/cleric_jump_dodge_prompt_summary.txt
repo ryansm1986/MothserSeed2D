@@ -1,0 +1,5 @@
+Base reference: assets/characters/cleric/source/raw/bearded_motherseed_cleric_01_elder_grove_red_hair_base.png
+Generated as four cardinal jump dodge animations with one-row chunks: frames 1-4 and frames 5-6 per direction.
+Raw generation background requested: solid chroma blue #0060FF for easy keying.
+Runtime output: transparent 384x384 PNG frames, 6 frames per direction, stable bottom-center anchor target, jump lift preserved.
+Identity constraints: preserve red-haired bearded elder grove cleric, cream robe, green leaf cloak, staff, amber crystal, pixel-inspired crisp HD source style.

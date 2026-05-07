@@ -15,7 +15,7 @@ python tools/extract_gif_frames.py `
   --animation idle `
   --frame-size 128 `
   --target-visible-height 124 `
-  --direction-map "down=south,up=north,left=west,right=east,down-right=southeast,down-left=southwest,up-right=northeast,up-left=northwest" `
+  --direction-map "down=south,up=north,left=west,right=east" `
   --manifest assets/characters/purple_mage/idle/frames/idle_manifest.json `
   --overwrite
 ```
@@ -46,7 +46,7 @@ Examples:
 ```text
 idle_south_01.png
 idle_south_02.png
-attack_northeast_01.png
+attack_east_01.png
 ```
 
 The tool infers animation and direction from common GIF names:
@@ -89,7 +89,7 @@ Normalization uses one shared scale per GIF. The source anchor is the union boun
 After extracting frames:
 
 1. Confirm frame names match the Vite glob in `src/render/canvas2d/character-sprites.ts` or `src/render/canvas2d/monster-sprites.ts`.
-2. Confirm every direction needed by the loader exists or has an explicit fallback.
+2. Confirm every cardinal direction needed by the loader exists or has an explicit fallback.
 3. Run `npm run build`.
 4. Test the character in the browser and watch for missing frame warnings.
 5. Tune the draw profile in `src/render/canvas2d/renderer.ts` if the canvas size or baseline changed.

@@ -1,5 +1,5 @@
 import type { GameState, InventoryBagItem } from "../game/state";
-import { inventoryColumnCount, inventoryRowCount } from "../game/state";
+import { inventoryColumnCount, inventoryRowCount, partyMemberClass, selectedInventoryPartyMember } from "../game/state";
 import { gearDisplaySlot, gearInventorySize } from "../game/combat/gear";
 import {
   clearInventoryDragPayload,
@@ -160,9 +160,10 @@ function renderEmptyPack(items: readonly InventoryBagItem[]) {
 }
 
 function renderEquipmentSlots(state: GameState) {
+  const member = selectedInventoryPartyMember(state);
   return equipmentSlots.map((slot) => {
     const equippedGear = equippedGearForSlot(state, slot.equipSlot);
-    const equippedIcon = equippedGear ? itemIconForGear(equippedGear, state.selectedClassId) : null;
+    const equippedIcon = equippedGear ? itemIconForGear(equippedGear, member.classId) : null;
     const itemSize = equippedGear ? gearInventorySize(equippedGear) : null;
     const canDrag = !!equippedGear;
     return `
@@ -188,13 +189,31 @@ function renderEquipmentSlots(state: GameState) {
 }
 
 function equippedGearForSlot(state: GameState, slot: GearEquipSlot) {
-  if (slot === "weapon") return state.combat.equippedItems.weapon ?? null;
-  return state.combat.equippedItems[slot] ?? null;
+  const member = selectedInventoryPartyMember(state);
+  if (slot === "weapon") return member.equippedItems.weapon ?? null;
+  return member.equippedItems[slot] ?? null;
 }
 
 export function renderInventory(state: GameState): InventoryViewModel {
+  const selectedMember = selectedInventoryPartyMember(state);
+  const selectedClass = partyMemberClass(state, selectedMember.id);
+  const partySelectHtml = `
+    <label class="inventory-party-select" style="--class-accent:${selectedClass.accent}">
+      <span>Equipment</span>
+      <select data-party-inventory-member-select aria-label="Character equipment">
+      ${state.party.members.map((member) => {
+        const currentClass = partyMemberClass(state, member.id);
+        return `
+          <option value="${escapeHtml(member.id)}"${member.id === selectedMember.id ? " selected" : ""}>
+            ${escapeHtml(currentClass.name)}
+          </option>
+        `;
+      }).join("")}
+      </select>
+    </label>
+  `;
   const heroHtml = "";
-  const equipmentHtml = renderEquipmentSlots(state);
+  const equipmentHtml = `${partySelectHtml}${renderEquipmentSlots(state)}`;
   const packHtml = renderEmptyPack(state.combat.inventoryItems);
 
   return { heroHtml, equipmentHtml, packHtml };

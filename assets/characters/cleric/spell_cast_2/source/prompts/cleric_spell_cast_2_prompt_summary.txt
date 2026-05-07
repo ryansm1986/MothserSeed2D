@@ -1,0 +1,6 @@
+Cleric spell cast 2 asset prompt summary
+
+Visual reference: existing MotherSeed 2D cleric idle and staff_point_cast sheets.
+Goal: four cardinal spell cast animation rows for the same red-haired bearded cleric in white-and-green robes, pointing the same ornate staff.
+Motion: 4 frames per direction: readiness, red energy gather, red release start, red release peak.
+Constraints: one-row raw generation per direction, no diagonals, stable bottom-center anchor, transparent 384x384 runtime frames, red glow and sparks held close to the staff head.

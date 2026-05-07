@@ -1,0 +1,60 @@
+{
+  "animation": "special_cast",
+  "character": "cleric",
+  "directions": [
+    "south",
+    "east",
+    "north",
+    "west"
+  ],
+  "frames_per_direction": 4,
+  "runtime_frame_size": [
+    384,
+    384
+  ],
+  "source_style": "MotherSeed 2D clean HD pixel-inspired cleric reference",
+  "motion": "staff raised high overhead with green-gold holy grove glow and leaf motes",
+  "edge_touch_frames": {
+    "south": [],
+    "east": [],
+    "north": [],
+    "west": []
+  },
+  "outputs": {
+    "frames": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\special_cast\\frames",
+    "assembled_sheet": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\special_cast\\assembled\\cleric_special_cast_4dir_4f_384.png",
+    "preview": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\special_cast\\assembled\\cleric_special_cast_4dir_4f_384_preview.png"
+  },
+  "localized_cleanup": {
+    "special_cast_east_01.png": 6,
+    "special_cast_east_02.png": 3,
+    "special_cast_east_03.png": 8,
+    "special_cast_east_04.png": 5,
+    "special_cast_north_01.png": 4,
+    "special_cast_north_02.png": 1,
+    "special_cast_north_03.png": 3,
+    "special_cast_north_04.png": 3,
+    "special_cast_south_01.png": 4,
+    "special_cast_south_02.png": 5,
+    "special_cast_south_03.png": 2,
+    "special_cast_south_04.png": 2,
+    "special_cast_west_03.png": 3,
+    "special_cast_west_04.png": 4
+  },
+  "face_fix": {
+    "rows": [
+      "east",
+      "west"
+    ],
+    "note": "Regenerated side-profile rows with complete unobstructed faces.",
+    "processor_edge_touch_frames": {
+      "east": [],
+      "west": []
+    },
+    "localized_cleanup": {
+      "special_cast_east_02.png": 1,
+      "special_cast_east_03.png": 4
+    },
+    "alpha_repair": "Restored side-profile face/hair/beard alpha from raw source crops in rows east and west."
+  }
+}

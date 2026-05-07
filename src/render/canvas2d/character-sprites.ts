@@ -34,6 +34,19 @@ const purpleMageFrameUrls = import.meta.glob([
   query: "?url",
 }) as Record<string, string>;
 
+const clericFrameUrls = import.meta.glob([
+  "../../../assets/characters/cleric/idle/frames/idle_*_[0-9][0-9].png",
+  "../../../assets/characters/cleric/walk/frames/walk_*_[0-9][0-9].png",
+  "../../../assets/characters/cleric/sprint/frames/sprint_*_[0-9][0-9].png",
+  "../../../assets/characters/cleric/dodge/frames/dodge_*_[0-9][0-9].png",
+  "../../../assets/characters/cleric/spell_cast_2/frames/spell_cast_2_*_[0-9][0-9].png",
+  "../../../assets/characters/cleric/special_cast/frames/special_cast_*_[0-9][0-9].png",
+], {
+  eager: true,
+  import: "default",
+  query: "?url",
+}) as Record<string, string>;
+
 export const warriorDirections = ["down", "down_right", "right", "up_right", "up", "up_left", "left", "down_left"] as const satisfies readonly DirectionName[];
 
 type FrameUrlResolution = {
@@ -85,6 +98,17 @@ const purpleMageStaffPointFallbackAssets: Record<DirectionName, "south" | "east"
   down_left: "west",
 };
 
+const clericCardinalDirectionFallbackAssets: Record<DirectionName, "south" | "east" | "north" | "west"> = {
+  down: "south",
+  down_right: "south",
+  right: "east",
+  up_right: "north",
+  up: "north",
+  up_left: "north",
+  left: "west",
+  down_left: "south",
+};
+
 const warriorAnimationPaths = {
   idle: "idle",
   walk: "walk",
@@ -120,10 +144,11 @@ export async function loadPlayerSprites(): Promise<Partial<Record<ClassId, Playe
     loadWarriorSprites(),
     loadPurpleMageSprites(),
   ]);
+  const clericSprites = await loadClericSprites(warriorSprites);
 
   return {
     warrior: warriorSprites,
-    cleric: warriorSprites,
+    cleric: clericSprites,
     mage: mageSprites,
   };
 }
@@ -161,6 +186,22 @@ async function loadPurpleMageSprites(): Promise<PlayerSpriteSet> {
     output[direction].run = output[direction].sprint;
     output[direction].damage = output[direction].idle;
     output[direction].victory = output[direction].idle;
+  }));
+
+  return output;
+}
+
+async function loadClericSprites(fallbackSprites: PlayerSpriteSet): Promise<PlayerSpriteSet> {
+  const output = {} as PlayerSpriteSet;
+
+  await Promise.all(warriorDirections.map(async (direction) => {
+    output[direction] = { ...fallbackSprites[direction] } as Record<AnimationName, SpriteFrame[]>;
+    await Promise.all((["idle", "walk", "sprint", "dodge_roll", "attack1", "attack1_side_slash", "attack2"] as const).map(async (animation) => {
+      const source = getClericFrameSource(direction, animation);
+      if (source.length === 0) return;
+      output[direction][animation] = await Promise.all(source.map(async (url) => makeImageFrame(await loadImage(url))));
+    }));
+    output[direction].run = output[direction].sprint;
   }));
 
   return output;
@@ -392,6 +433,26 @@ function getPurpleMageFrameSource(direction: DirectionName, animation: Animation
   }
 
   throw new Error(`Missing purple_mage frames for ${direction}/${animation}.`);
+}
+
+function getClericFrameSource(direction: DirectionName, animation: "idle" | "walk" | "sprint" | "dodge_roll" | "attack1" | "attack1_side_slash" | "attack2"): string[] {
+  const assetDirection = clericCardinalDirectionFallbackAssets[direction];
+  const assetAnimation = animation === "dodge_roll"
+    ? "dodge"
+    : animation === "attack2"
+      ? "special_cast"
+      : animation === "attack1" || animation === "attack1_side_slash"
+      ? "spell_cast_2"
+      : animation;
+  return findClericFrameUrls(assetAnimation, assetDirection);
+}
+
+function findClericFrameUrls(assetAnimation: "idle" | "walk" | "sprint" | "dodge" | "spell_cast_2" | "special_cast", assetDirection: "south" | "east" | "north" | "west"): string[] {
+  const prefix = `/assets/characters/cleric/${assetAnimation}/frames/${assetAnimation}_${assetDirection}_`;
+  return Object.entries(clericFrameUrls)
+    .filter(([path]) => path.includes(prefix) && /^\d{2}\.png$/.test(path.slice(path.lastIndexOf("_") + 1)))
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([, url]) => url);
 }
 
 function findPurpleMageFrameUrls(assetAnimation: "idle" | "walk" | "walk_v2" | "sprint" | "dodge" | "attack" | "staff_point_cast" | "special_cast" | "spin_cast", assetDirection: string): string[] {

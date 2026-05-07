@@ -11,6 +11,7 @@ import {
   inventoryColumnCount,
   inventoryRowCount,
   logEvent,
+  syncActiveMemberFromCombat,
 } from "../state";
 import type { ClassId, GearDrop, GearEquipSlot, GearSlot, SpecialAbility } from "../types";
 
@@ -204,6 +205,7 @@ export function grantFullStarterGear(state: GameState): GameEvent[] {
   state.combat.equippedGear = weapon;
   clearLootDrop(state);
   normalizeBranchLattice(state);
+  syncActiveMemberFromCombat(state);
 
   return [logEvent("Debug gear equipped", "Full common starter set equipped")];
 }
@@ -220,6 +222,7 @@ export function equipDrop(state: GameState): GameEvent[] {
   state.combat.lootCorpseId = null;
   state.combat.hoveredLootCorpseId = null;
   normalizeBranchLattice(state);
+  syncActiveMemberFromCombat(state);
   return [logEvent(`Equipped ${state.combat.equippedGear.name}`, state.combat.equippedGear.ability)];
 }
 
@@ -375,6 +378,7 @@ export function equipInventoryItem(state: GameState, itemId: string, targetEquip
     state.combat.inventoryItems.push(createInventoryItem(state, previousGear, previousSlot));
   }
 
+  syncActiveMemberFromCombat(state);
   return [logEvent(`Equipped ${item.gear.name}`, `${gearDisplaySlot(item.gear.slot)} slot updated`)];
 }
 
@@ -407,6 +411,7 @@ export function equipDropToSlot(state: GameState, targetEquipSlot: GearEquipSlot
     state.combat.inventoryItems.push(createInventoryItem(state, previousGear, previousSlot));
   }
 
+  syncActiveMemberFromCombat(state);
   return [logEvent(`Equipped ${gear.name}`, `${gearDisplaySlot(gear.slot)} slot updated`)];
 }
 
@@ -428,6 +433,7 @@ export function unequipGearSlot(state: GameState, equipSlot: GearEquipSlot, targ
     state.combat.equippedGear = createEmptyWeapon(state.selectedClassId);
   }
   normalizeBranchLattice(state);
+  syncActiveMemberFromCombat(state);
 
   return [logEvent(`Unequipped ${gear.name}`, "Moved to inventory")];
 }
@@ -469,6 +475,7 @@ export function normalizeBranchLattice(state: GameState) {
   state.combat.autoLoop.hasteMultiplier = 1;
   state.combat.autoLoop.lastResolvedKind = null;
   state.combat.motherLoadWindow = createMotherLoadWindowState();
+  state.party.motherLoadWindow = createMotherLoadWindowState();
   assignStartingLatticeAbilities(state.combat.branchLattice, state.combat.equippedItems.amulet ?? null);
   if (
     state.combat.branchLattice.selectedAbilitySlot !== null &&
@@ -482,4 +489,5 @@ export function normalizeBranchLattice(state: GameState) {
   ) {
     state.combat.branchLattice.selectedModifierSlot = 0;
   }
+  syncActiveMemberFromCombat(state);
 }

@@ -1,0 +1,1 @@
+MotherSeed 2D cleric sprint/run regenerated as a 6-frame grounded loop. Reference treated as strict model sheet. Alternating frames require middle passing run poses with one boot under the body, visible and touching the ground line. Direction: south. Chunk: frames 1-4. Background #FF00FF.

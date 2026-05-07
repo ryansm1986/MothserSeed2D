@@ -1,0 +1,156 @@
+{
+  "target": "asset",
+  "mode": "projectile",
+  "prompt": "MotherSeed 2D cleric red fireball basic-attack projectile, 1x4 clean HD pixel-inspired loop on flat white background.",
+  "role": "",
+  "input": "C:\\Users\\there\\.codex\\generated_images\\019e033e-9c6a-7282-a724-03213321f1bd\\ig_020d23ed72941a9a0169fcbc844e3c81938fd9955675cc6a76.png",
+  "threshold": 245,
+  "edge_threshold": 250,
+  "background_color": "#ffffff",
+  "duration": 80,
+  "rows": 1,
+  "cols": 4,
+  "cell_size": 256,
+  "fit_scale": 0.78,
+  "trim_border": 4,
+  "edge_clean_depth": 3,
+  "align": "center",
+  "shared_scale": true,
+  "component_mode": "all",
+  "component_padding": 8,
+  "min_component_area": 12,
+  "edge_touch_margin": 2,
+  "frame_labels": [
+    "cleric_fireball-1",
+    "cleric_fireball-2",
+    "cleric_fireball-3",
+    "cleric_fireball-4"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        543,
+        724
+      ],
+      "component_mode": "all",
+      "component_count": 28,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        85,
+        218,
+        455,
+        472
+      ],
+      "edge_touch": false,
+      "output_size": [
+        192,
+        132
+      ],
+      "paste_position": [
+        32,
+        62
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        543,
+        0,
+        1086,
+        724
+      ],
+      "component_mode": "all",
+      "component_count": 34,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        84,
+        212,
+        458,
+        472
+      ],
+      "edge_touch": false,
+      "output_size": [
+        194,
+        135
+      ],
+      "paste_position": [
+        31,
+        60
+      ]
+    },
+    {
+      "grid": [
+        0,
+        2
+      ],
+      "source_box": [
+        1086,
+        0,
+        1629,
+        724
+      ],
+      "component_mode": "all",
+      "component_count": 27,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        85,
+        218,
+        468,
+        472
+      ],
+      "edge_touch": false,
+      "output_size": [
+        199,
+        132
+      ],
+      "paste_position": [
+        28,
+        62
+      ]
+    },
+    {
+      "grid": [
+        0,
+        3
+      ],
+      "source_box": [
+        1629,
+        0,
+        2172,
+        724
+      ],
+      "component_mode": "all",
+      "component_count": 34,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        83,
+        218,
+        450,
+        479
+      ],
+      "edge_touch": false,
+      "output_size": [
+        191,
+        136
+      ],
+      "paste_position": [
+        32,
+        60
+      ]
+    }
+  ],
+  "edge_touch_frames": []
+}

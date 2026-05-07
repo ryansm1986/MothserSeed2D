@@ -1,9 +1,9 @@
 import { enemyAttackTimings, getEnemyDefinition } from "../content/enemies";
 import { directionFromVector, distance, dot, length, lengthSq, normalize } from "../math";
-import { allEnemies, type EnemyState, logEvent, soundEvent, type GameEvent, type GameState } from "../state";
+import { allEnemies, livingPartyMembers, type EnemyState, logEvent, soundEvent, type GameEvent, type GameState } from "../state";
 import type { MonsterAnimationName, TelegraphKind } from "../types";
 import { clampToArena, resolveObstacleCollision } from "../world/collision";
-import { defeatPlayer } from "./damage";
+import { dealPartyMemberDamage } from "./damage";
 import { spawnEnemyRockThrow, spawnShroomlingToss, spawnShroomSporeCloud, spawnTreeGoblinHeadThrow } from "./projectiles";
 import { updateNightbloomMatriarch } from "./monster-fights/nightbloom-matriarch";
 import { updateObsidianReliquary } from "./monster-fights/obsidian-reliquary";
@@ -209,44 +209,42 @@ function resolveEnemyHit(state: GameState, enemy: EnemyState, events: GameEvent[
     return;
   }
 
-  if (state.player.invulnerableTime > 0) return;
-
-  const distanceToPlayer = distance(state.player, enemy);
-  let hit = false;
   let damage = 0;
+  const hitMembers = livingPartyMembers(state).filter((member) => {
+    if (member.invulnerableTime > 0) return false;
+    const distanceToPlayer = distance(member, enemy);
 
-  if (enemy.currentAttack === "rock_slam") {
-    hit = distanceToPlayer <= 155;
-    damage = 24;
-  } else if (enemy.currentAttack === "bite") {
-    damage = 12;
-    if (distanceToPlayer <= 96) {
-      const toPlayer = { x: state.player.x - enemy.x, y: state.player.y - enemy.y };
-      normalize(toPlayer);
-      hit = dot(enemy.attackForward, toPlayer) > Math.cos(Math.PI * 0.28);
+    if (enemy.currentAttack === "rock_slam") {
+      damage = 24;
+      return distanceToPlayer <= 155;
+    } else if (enemy.currentAttack === "bite") {
+      damage = 12;
+      if (distanceToPlayer <= 96) {
+        const toPlayer = { x: member.x - enemy.x, y: member.y - enemy.y };
+        normalize(toPlayer);
+        return dot(enemy.attackForward, toPlayer) > Math.cos(Math.PI * 0.28);
+      }
+    } else if (enemy.currentAttack === "arm_attack") {
+      damage = 17;
+      if (distanceToPlayer <= treeGoblinArmRange) {
+        const toPlayer = { x: member.x - enemy.x, y: member.y - enemy.y };
+        normalize(toPlayer);
+        return dot(enemy.attackForward, toPlayer) > Math.cos(Math.PI * 0.36);
+      }
+    } else {
+      damage = 18;
+      if (distanceToPlayer <= 260) {
+        const toPlayer = { x: member.x - enemy.x, y: member.y - enemy.y };
+        normalize(toPlayer);
+        return dot(enemy.attackForward, toPlayer) > Math.cos(Math.PI * 0.34);
+      }
     }
-  } else if (enemy.currentAttack === "arm_attack") {
-    damage = 17;
-    if (distanceToPlayer <= treeGoblinArmRange) {
-      const toPlayer = { x: state.player.x - enemy.x, y: state.player.y - enemy.y };
-      normalize(toPlayer);
-      hit = dot(enemy.attackForward, toPlayer) > Math.cos(Math.PI * 0.36);
-    }
-  } else {
-    damage = 18;
-    if (distanceToPlayer <= 260) {
-      const toPlayer = { x: state.player.x - enemy.x, y: state.player.y - enemy.y };
-      normalize(toPlayer);
-      hit = dot(enemy.attackForward, toPlayer) > Math.cos(Math.PI * 0.34);
-    }
-  }
+    return false;
+  });
 
-  if (hit) {
+  if (hitMembers.length > 0) {
     enemy.hasHitPlayer = true;
-    state.player.health = Math.max(0, state.player.health - damage);
-    state.player.anim = "damage";
-    events.push(logEvent(`Hit for ${damage}`, "Watch the telegraph timing"));
-    if (state.player.health <= 0) defeatPlayer(state, events);
+    hitMembers.forEach((member) => dealPartyMemberDamage(state, member, damage, "Hit", events));
   }
 }
 

@@ -1,4 +1,4 @@
-import { activeLatticeSequence, activeWeaponSpecials, allEnemies, livingEnemies, selectedClass, type GameState } from "../game/state";
+import { activeLatticeSequence, activeWeaponSpecials, allEnemies, livingEnemies, partyMemberClass, selectedClass, type GameState } from "../game/state";
 import type { SpecialAbility } from "../game/types";
 import { specialIconUrl } from "./special-icons";
 
@@ -23,6 +23,9 @@ function specialDetail(ability: SpecialAbility) {
   if (ability.id === "motherload-breaker") {
     return "Rupture the ground with green-gold force. During Mother Load, it detonates for a larger payoff.";
   }
+  if (ability.id === "mothers-healing") {
+    return "Tap once to choose a party target by portrait or in-world click. Tap again to heal the lowest-percent HP party member.";
+  }
 
   return `Use ${ability.name} against enemies within ${ability.range} range.`;
 }
@@ -33,6 +36,19 @@ export function renderHud(state: GameState): HudViewModel {
   const staminaValue = state.player.stamina / state.player.maxStamina;
   const meterValue = state.player.meter / state.player.maxMeter;
   const playerHtml = `
+    <div class="party-rail" aria-label="Party members">
+      ${state.party.members.map((member, index) => {
+        const partyClass = partyMemberClass(state, member.id);
+        const healthRatio = member.health / member.maxHealth;
+        return `
+          <button class="party-portrait ${member.id === state.player.id ? "is-active" : ""} ${state.party.pendingTargetedSpecial ? "is-targetable" : ""} ${member.lifeState === "dead" ? "is-downed" : ""}" type="button" data-party-switch-member="${escapeHtml(member.id)}" style="--class-accent:${partyClass.accent}" aria-label="Switch to ${escapeHtml(partyClass.name)}">
+            ${partyClass.portraitUrl ? `<img src="${partyClass.portraitUrl}" alt="" />` : `<span>${escapeHtml(partyClass.glyph)}</span>`}
+            <em>${index + 1}</em>
+            <i style="--value:${healthRatio}"></i>
+          </button>
+        `;
+      }).join("")}
+    </div>
     <div class="label-row"><strong>${currentClass.name}</strong><span>${Math.ceil(state.player.health)} / ${state.player.maxHealth}</span></div>
     <div class="bar"><div class="fill health" style="--value:${healthValue}"></div></div>
     <div class="label-row"><span>Stamina</span><span>${Math.floor(state.player.stamina)}</span></div>
@@ -54,8 +70,8 @@ export function renderHud(state: GameState): HudViewModel {
       ? `${currentAutoAbility.name}${autoLoop.slotTimer > 0 ? ` ${autoLoop.slotTimer.toFixed(1)}s` : ""}`
       : "No auto";
   const hasteStatus = autoLoop.hasteTimer > 0 ? `Haste ${autoLoop.hasteTimer.toFixed(1)}s` : "Normal";
-  const motherLoadStatus = state.combat.motherLoadWindow.isActive
-    ? `${state.combat.motherLoadWindow.sourceAbilityName ?? "Special"} primed`
+  const motherLoadStatus = state.party.motherLoadWindow.isActive
+    ? `${state.party.motherLoadWindow.sourceAbilityName ?? "Special"} primed`
     : "Closed";
   const targetHtml = state.combat.targetLocked
     ? `
@@ -79,26 +95,28 @@ export function renderHud(state: GameState): HudViewModel {
       <div class="${droppedGear ? "loot" : ""}">${droppedGear ? `${droppedGear.name}: ${droppedGear.ability}` : gear.ability}</div>
     `;
 
-  const abilitiesHtml = activeWeaponSpecials(state)
-    .map((ability) => {
-      const cooldown = state.combat.cooldowns[ability.id] ?? 0;
+  const abilitiesHtml = state.party.members
+    .flatMap((member) => activeWeaponSpecials(state, member.id).map((ability, abilityIndex) => ({ member, ability, abilityIndex })))
+    .map(({ member, ability, abilityIndex }) => {
+      const memberClass = partyMemberClass(state, member.id);
+      const cooldown = member.cooldowns[ability.id] ?? 0;
       const isCoolingDown = cooldown > 0;
       const cooldownRatio = ability.cooldown > 0 ? Math.min(1, Math.max(0, cooldown / ability.cooldown)) : 0;
-      const ready = cooldown <= 0 && state.player.meter >= ability.cost;
+      const ready = member.lifeState === "alive" && cooldown <= 0 && member.meter >= ability.cost;
       const status = cooldown > 0 ? `${cooldown.toFixed(1)}s` : `${ability.cost} Bloom Meter`;
       const iconUrl = specialIconUrl(ability.id);
       const cooldownStyle = isCoolingDown
         ? ` style="--cooldown-ratio:${cooldownRatio.toFixed(3)}; --cooldown-turn:${cooldownRatio.toFixed(3)}turn;"`
         : "";
       return `
-        <button class="ability ${ready ? "ready" : ""} ${isCoolingDown ? "on-cooldown" : ""}" type="button" aria-label="${escapeHtml(ability.name)} special, ${escapeHtml(status)}"${cooldownStyle}>
-          <span class="ability-key">${escapeHtml(ability.key)}</span>
+        <button class="ability party-special ${ready ? "ready" : ""} ${isCoolingDown ? "on-cooldown" : ""}" type="button" data-party-special-member="${escapeHtml(member.id)}" data-party-special-index="${abilityIndex}" aria-label="${escapeHtml(memberClass.name)} ${escapeHtml(ability.name)} special, ${escapeHtml(status)}"${cooldownStyle} ${member.lifeState === "dead" ? "disabled" : ""}>
+          <span class="ability-key">${escapeHtml(memberClass.glyph)}${escapeHtml(ability.key)}</span>
           ${iconUrl ? `<img class="ability-icon" src="${iconUrl}" alt="" />` : `<span class="ability-fallback">${escapeHtml(ability.name.slice(0, 1))}</span>`}
           ${isCoolingDown ? `<span class="ability-cooldown-clock" aria-hidden="true"></span><span class="ability-cooldown-time" aria-hidden="true">${cooldown.toFixed(1)}</span>` : ""}
           <span class="ability-preview" role="tooltip">
             <em>Special ${escapeHtml(ability.key)}</em>
             <strong>${escapeHtml(ability.name)}</strong>
-            <span>${escapeHtml(status)} - ${ability.cooldown}s cooldown - ${ability.range} range</span>
+            <span>${escapeHtml(memberClass.name)} - ${escapeHtml(status)} - ${ability.cooldown}s cooldown - ${ability.range} range</span>
             <p>${escapeHtml(specialDetail(ability))}</p>
           </span>
         </button>

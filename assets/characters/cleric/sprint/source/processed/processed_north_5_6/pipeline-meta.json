@@ -1,0 +1,101 @@
+{
+  "target": "player",
+  "mode": "run",
+  "prompt": "",
+  "role": "",
+  "input": "assets\\characters\\cleric\\sprint\\raw\\cleric_sprint_north_raw_5_6_magenta.png",
+  "threshold": 100,
+  "edge_threshold": 150,
+  "duration": 105,
+  "rows": 1,
+  "cols": 2,
+  "cell_size": 256,
+  "fit_scale": 0.88,
+  "trim_border": 0,
+  "edge_clean_depth": 2,
+  "align": "feet",
+  "shared_scale": true,
+  "component_mode": "largest",
+  "component_padding": 18,
+  "min_component_area": 400,
+  "edge_touch_margin": 2,
+  "frame_labels": [
+    "sprint_north_b-1",
+    "sprint_north_b-2"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        887,
+        887
+      ],
+      "component_mode": "largest",
+      "component_count": 1,
+      "selected_component_area": 181686,
+      "selected_component_bbox": [
+        338,
+        43,
+        777,
+        798
+      ],
+      "crop_bbox": [
+        320,
+        25,
+        795,
+        816
+      ],
+      "edge_touch": false,
+      "output_size": [
+        135,
+        225
+      ],
+      "paste_position": [
+        60,
+        16
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        887,
+        0,
+        1774,
+        887
+      ],
+      "component_mode": "largest",
+      "component_count": 1,
+      "selected_component_area": 180507,
+      "selected_component_bbox": [
+        122,
+        43,
+        549,
+        797
+      ],
+      "crop_bbox": [
+        104,
+        25,
+        567,
+        815
+      ],
+      "edge_touch": false,
+      "output_size": [
+        131,
+        224
+      ],
+      "paste_position": [
+        62,
+        17
+      ]
+    }
+  ],
+  "edge_touch_frames": []
+}

@@ -1,0 +1,91 @@
+{
+  "target": "player",
+  "mode": "idle",
+  "prompt": "Red-haired MotherSeed elder grove cleric west-facing idle frames 5-6.",
+  "role": "",
+  "input": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\idle\\raw\\cleric_idle_west_red_hair_raw_5_6_magenta.png",
+  "threshold": 180,
+  "edge_threshold": 230,
+  "duration": 220,
+  "rows": 1,
+  "cols": 2,
+  "cell_size": 384,
+  "fit_scale": 0.88,
+  "trim_border": 4,
+  "edge_clean_depth": 3,
+  "align": "feet",
+  "shared_scale": true,
+  "component_mode": "all",
+  "component_padding": 8,
+  "min_component_area": 1,
+  "edge_touch_margin": 3,
+  "frame_labels": [
+    "idle_west_ext-1",
+    "idle_west_ext-2"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        887,
+        887
+      ],
+      "component_mode": "all",
+      "component_count": 5,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        431,
+        202,
+        667,
+        634
+      ],
+      "edge_touch": false,
+      "output_size": [
+        184,
+        337
+      ],
+      "paste_position": [
+        100,
+        24
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        887,
+        0,
+        1774,
+        887
+      ],
+      "component_mode": "all",
+      "component_count": 8,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        210,
+        201,
+        446,
+        634
+      ],
+      "edge_touch": false,
+      "output_size": [
+        184,
+        337
+      ],
+      "paste_position": [
+        100,
+        24
+      ]
+    }
+  ],
+  "edge_touch_frames": []
+}

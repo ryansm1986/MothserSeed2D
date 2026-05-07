@@ -16,14 +16,17 @@ export function updateRoomTransition(state: GameState, delta: number, events: Ga
   state.combat.lootCorpseId = null;
   state.combat.hoveredLootCorpseId = null;
   state.combat.targetLocked = true;
-  state.player.x = world.playerSpawn.x;
-  state.player.y = world.playerSpawn.y;
-  state.player.facing = { x: 0, y: -1 };
-  state.player.direction = "up";
-  state.player.attackFlash = 0;
-  state.player.specialFlash = 0;
-  state.player.specialAnim = null;
-  state.player.frontFlipSlashTime = 0;
+  state.party.members.forEach((member, index) => {
+    member.x = world.playerSpawn.x + index * 42;
+    member.y = world.playerSpawn.y + index * 36;
+    member.facing = { x: 0, y: -1 };
+    member.direction = "up";
+    member.attackFlash = 0;
+    member.specialFlash = 0;
+    member.specialAnim = null;
+    member.frontFlipSlashTime = 0;
+    member.aiMode = "follow";
+  });
   spawnRoomEnemy(state);
   const encounterNames = [state.enemy, ...state.extraEnemies].map((enemy) => enemy.name).join(" and ");
   events.push(logEvent("Tree chamber shifted", `${encounterNames} step into the circle`));
@@ -118,6 +121,7 @@ export function clearRoomProjectiles(state: GameState) {
   state.combat.verdantExplosions.length = 0;
   state.combat.moonwellBeams.length = 0;
   state.combat.moonBurstEffects.length = 0;
+  state.combat.clericHealEffects.length = 0;
   state.combat.rootbreakerShockwaves.length = 0;
   state.combat.thornwallCounters.length = 0;
   state.combat.motherloadBreakers.length = 0;
@@ -152,4 +156,5 @@ export function clearRoomProjectiles(state: GameState) {
   state.combat.woundclockRifts.length = 0;
   state.combat.woundclockImpacts.length = 0;
   state.combat.motherLoadWindow = createMotherLoadWindowState();
+  state.party.motherLoadWindow = createMotherLoadWindowState();
 }

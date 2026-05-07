@@ -1,0 +1,79 @@
+{
+  "character": "cleric",
+  "animation": "spell_cast_2",
+  "directions": [
+    "south",
+    "east",
+    "north",
+    "west"
+  ],
+  "framesPerDirection": 4,
+  "frameWidth": 384,
+  "frameHeight": 384,
+  "sourceAnimation": "image_generated_directional_staff_point_cast_red_glow",
+  "runtimeCleanup": "Chroma-key cleanup with targeted magenta/purple matte removal on copied runtime frames; west uses an edge-fixed raw copy for frame 4 border sparkle cleanup.",
+  "rows": [
+    {
+      "direction": "south",
+      "rawReference": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\raw\\cleric_spell_cast_2_south_raw_4f_magenta.png",
+      "source": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\processed_south",
+      "frames": [
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\frames\\spell_cast_2_south_01.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\frames\\spell_cast_2_south_02.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\frames\\spell_cast_2_south_03.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\frames\\spell_cast_2_south_04.png"
+      ],
+      "previewGif": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\preview\\cleric_spell_cast_2_south_4f.gif",
+      "edgeTouchFrames": []
+    },
+    {
+      "direction": "east",
+      "rawReference": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\raw\\cleric_spell_cast_2_east_raw_4f_magenta.png",
+      "source": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\processed_east",
+      "frames": [
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\frames\\spell_cast_2_east_01.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\frames\\spell_cast_2_east_02.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\frames\\spell_cast_2_east_03.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\frames\\spell_cast_2_east_04.png"
+      ],
+      "previewGif": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\preview\\cleric_spell_cast_2_east_4f.gif",
+      "edgeTouchFrames": []
+    },
+    {
+      "direction": "north",
+      "rawReference": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\raw\\cleric_spell_cast_2_north_raw_4f_magenta.png",
+      "source": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\processed_north",
+      "frames": [
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\frames\\spell_cast_2_north_01.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\frames\\spell_cast_2_north_02.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\frames\\spell_cast_2_north_03.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\frames\\spell_cast_2_north_04.png"
+      ],
+      "previewGif": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\preview\\cleric_spell_cast_2_north_4f.gif",
+      "edgeTouchFrames": []
+    },
+    {
+      "direction": "west",
+      "rawReference": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\raw\\cleric_spell_cast_2_west_raw_4f_magenta_edgefixed.png",
+      "originalRawReference": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\raw\\cleric_spell_cast_2_west_raw_4f_magenta.png",
+      "source": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\processed_west",
+      "frames": [
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\frames\\spell_cast_2_west_01.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\frames\\spell_cast_2_west_02.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\frames\\spell_cast_2_west_03.png",
+        "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\frames\\spell_cast_2_west_04.png"
+      ],
+      "previewGif": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\preview\\cleric_spell_cast_2_west_4f.gif",
+      "edgeTouchFrames": []
+    }
+  ],
+  "sheet": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\assembled\\cleric_spell_cast_2_4dir_4f_384.png",
+  "preview": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\assembled\\cleric_spell_cast_2_4dir_4f_384_preview.png",
+  "preview2x": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\spell_cast_2\\assembled\\cleric_spell_cast_2_4dir_4f_384_preview_2x.png",
+  "edgeTouchFramesByDirection": {
+    "south": [],
+    "east": [],
+    "north": [],
+    "west": []
+  }
+}

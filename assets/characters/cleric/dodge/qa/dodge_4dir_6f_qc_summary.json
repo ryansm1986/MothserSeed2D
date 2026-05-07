@@ -1,0 +1,336 @@
+{
+  "frame_count_per_direction": 6,
+  "cell_size": 384,
+  "raw_background": "#0060FF",
+  "runtime_background": "transparent",
+  "cleanup": "edge-connected chroma-blue key to alpha; small alpha islands removed; shared global scale; jump lift preserved from source slot baseline; global blue artifact scrub on transparent runtime frames",
+  "scale": 0.4157303370786517,
+  "anchor": {
+    "x": 192,
+    "y": 360
+  },
+  "raw_chunks": {
+    "south_1_4": {
+      "source": "C:\\Users\\there\\.codex\\generated_images\\019e0025-903c-7de2-91b5-4039d63a6fe9\\ig_02ce4e294aa959b70169fbf3bcb49c819b96c98f3a203d28f3.png",
+      "copied_to": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\raw\\cleric_jump_dodge_south_raw_1_4_blue.png",
+      "size": [
+        2172,
+        724
+      ],
+      "cols": 4
+    },
+    "south_5_6": {
+      "source": "C:\\Users\\there\\.codex\\generated_images\\019e0025-903c-7de2-91b5-4039d63a6fe9\\ig_02ce4e294aa959b70169fbf3ebe538819bb05a416c4d46e359.png",
+      "copied_to": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\raw\\cleric_jump_dodge_south_raw_5_6_blue.png",
+      "size": [
+        1774,
+        887
+      ],
+      "cols": 2
+    },
+    "east_1_4": {
+      "source": "C:\\Users\\there\\.codex\\generated_images\\019e0025-903c-7de2-91b5-4039d63a6fe9\\ig_02ce4e294aa959b70169fbf42bb998819b94a4b5764a7da640.png",
+      "copied_to": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\raw\\cleric_jump_dodge_east_raw_1_4_blue.png",
+      "size": [
+        1774,
+        887
+      ],
+      "cols": 4
+    },
+    "east_5_6": {
+      "source": "C:\\Users\\there\\.codex\\generated_images\\019e0025-903c-7de2-91b5-4039d63a6fe9\\ig_02ce4e294aa959b70169fbf4661040819b8c33e1baaf481b70.png",
+      "copied_to": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\raw\\cleric_jump_dodge_east_raw_5_6_blue.png",
+      "size": [
+        1774,
+        887
+      ],
+      "cols": 2
+    },
+    "west_1_4": {
+      "source": "C:\\Users\\there\\.codex\\generated_images\\019e0025-903c-7de2-91b5-4039d63a6fe9\\ig_02ce4e294aa959b70169fbf4a91808819b9c1a71491d99c673.png",
+      "copied_to": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\raw\\cleric_jump_dodge_west_raw_1_4_blue.png",
+      "size": [
+        2172,
+        724
+      ],
+      "cols": 4
+    },
+    "west_5_6": {
+      "source": "C:\\Users\\there\\.codex\\generated_images\\019e0025-903c-7de2-91b5-4039d63a6fe9\\ig_02ce4e294aa959b70169fbf4db1f04819b8e41e1620c136bbd.png",
+      "copied_to": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\raw\\cleric_jump_dodge_west_raw_5_6_blue.png",
+      "size": [
+        1774,
+        887
+      ],
+      "cols": 2
+    },
+    "north_1_4": {
+      "source": "C:\\Users\\there\\.codex\\generated_images\\019e0025-903c-7de2-91b5-4039d63a6fe9\\ig_02ce4e294aa959b70169fbf51af578819b826c2c4c96113db2.png",
+      "copied_to": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\raw\\cleric_jump_dodge_north_raw_1_4_blue.png",
+      "size": [
+        1942,
+        809
+      ],
+      "cols": 4
+    },
+    "north_5_6": {
+      "source": "C:\\Users\\there\\.codex\\generated_images\\019e0025-903c-7de2-91b5-4039d63a6fe9\\ig_02ce4e294aa959b70169fbf5695738819bad92c24a3a51987c.png",
+      "copied_to": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\raw\\cleric_jump_dodge_north_raw_5_6_blue.png",
+      "size": [
+        1774,
+        887
+      ],
+      "cols": 2
+    }
+  },
+  "directions": {
+    "south": {
+      "strip": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\cleric_jump_dodge_south_red_hair_6f_sheet.png",
+      "blue_key_strip": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\raw\\cleric_jump_dodge_south_blue_key_6f_strip.png",
+      "gif": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\preview\\cleric_jump_dodge_south_red_hair_6f_blue.gif",
+      "contact": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\preview\\cleric_jump_dodge_south_red_hair_6f_contact_blue.png",
+      "runtime_bboxes": [
+        [
+          106,
+          161,
+          278,
+          301
+        ],
+        [
+          94,
+          90,
+          289,
+          278
+        ],
+        [
+          82,
+          75,
+          303,
+          252
+        ],
+        [
+          94,
+          118,
+          291,
+          305
+        ],
+        [
+          49,
+          133,
+          335,
+          350
+        ],
+        [
+          86,
+          111,
+          299,
+          360
+        ]
+      ],
+      "edge_errors": [],
+      "blue_like_alpha_pixels": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "west": {
+      "strip": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\cleric_jump_dodge_west_red_hair_6f_sheet.png",
+      "blue_key_strip": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\raw\\cleric_jump_dodge_west_blue_key_6f_strip.png",
+      "gif": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\preview\\cleric_jump_dodge_west_red_hair_6f_blue.gif",
+      "contact": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\preview\\cleric_jump_dodge_west_red_hair_6f_contact_blue.png",
+      "runtime_bboxes": [
+        [
+          103,
+          183,
+          281,
+          291
+        ],
+        [
+          102,
+          101,
+          281,
+          287
+        ],
+        [
+          94,
+          89,
+          291,
+          286
+        ],
+        [
+          94,
+          154,
+          290,
+          287
+        ],
+        [
+          44,
+          92,
+          340,
+          348
+        ],
+        [
+          78,
+          70,
+          307,
+          360
+        ]
+      ],
+      "edge_errors": [],
+      "blue_like_alpha_pixels": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "east": {
+      "strip": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\cleric_jump_dodge_east_red_hair_6f_sheet.png",
+      "blue_key_strip": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\raw\\cleric_jump_dodge_east_blue_key_6f_strip.png",
+      "gif": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\preview\\cleric_jump_dodge_east_red_hair_6f_blue.gif",
+      "contact": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\preview\\cleric_jump_dodge_east_red_hair_6f_contact_blue.png",
+      "runtime_bboxes": [
+        [
+          114,
+          194,
+          269,
+          353
+        ],
+        [
+          108,
+          153,
+          276,
+          354
+        ],
+        [
+          105,
+          133,
+          279,
+          354
+        ],
+        [
+          109,
+          171,
+          275,
+          354
+        ],
+        [
+          70,
+          142,
+          314,
+          355
+        ],
+        [
+          97,
+          116,
+          287,
+          360
+        ]
+      ],
+      "edge_errors": [],
+      "blue_like_alpha_pixels": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "north": {
+      "strip": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\cleric_jump_dodge_north_red_hair_6f_sheet.png",
+      "blue_key_strip": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\raw\\cleric_jump_dodge_north_blue_key_6f_strip.png",
+      "gif": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\preview\\cleric_jump_dodge_north_red_hair_6f_blue.gif",
+      "contact": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\preview\\cleric_jump_dodge_north_red_hair_6f_contact_blue.png",
+      "runtime_bboxes": [
+        [
+          126,
+          155,
+          259,
+          335
+        ],
+        [
+          120,
+          114,
+          265,
+          307
+        ],
+        [
+          115,
+          70,
+          269,
+          282
+        ],
+        [
+          118,
+          121,
+          267,
+          338
+        ],
+        [
+          66,
+          89,
+          317,
+          360
+        ],
+        [
+          102,
+          88,
+          283,
+          356
+        ]
+      ],
+      "edge_errors": [],
+      "blue_like_alpha_pixels": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "final_sheet": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\cleric_jump_dodge_4dir_red_hair_6f_sheet.png",
+  "final_blue_key_sheet": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\raw\\cleric_jump_dodge_4dir_red_hair_6f_blue_key_sheet.png",
+  "final_contact": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\dodge_jump\\preview\\cleric_jump_dodge_4dir_red_hair_6f_contact_blue.png",
+  "directions_order": [
+    "south",
+    "west",
+    "east",
+    "north"
+  ],
+  "validation_errors": [],
+  "blue_artifact_pixels_removed": {
+    "jump_dodge_east_01.png": 269,
+    "jump_dodge_east_02.png": 185,
+    "jump_dodge_east_03.png": 194,
+    "jump_dodge_east_04.png": 228,
+    "jump_dodge_east_05.png": 512,
+    "jump_dodge_east_06.png": 577,
+    "jump_dodge_north_01.png": 546,
+    "jump_dodge_north_02.png": 182,
+    "jump_dodge_north_03.png": 354,
+    "jump_dodge_north_04.png": 295,
+    "jump_dodge_north_05.png": 2025,
+    "jump_dodge_north_06.png": 3346,
+    "jump_dodge_south_01.png": 361,
+    "jump_dodge_south_02.png": 312,
+    "jump_dodge_south_03.png": 157,
+    "jump_dodge_south_04.png": 117,
+    "jump_dodge_south_05.png": 1026,
+    "jump_dodge_south_06.png": 1480,
+    "jump_dodge_west_01.png": 682,
+    "jump_dodge_west_02.png": 572,
+    "jump_dodge_west_03.png": 762,
+    "jump_dodge_west_04.png": 845,
+    "jump_dodge_west_05.png": 3785,
+    "jump_dodge_west_06.png": 2580
+  }
+}

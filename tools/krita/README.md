@@ -3,7 +3,7 @@
 > Note: Active generation/QA for `green_warrior_v2` is tracked in `assets/characters/green_warrior_v2/PIPELINE_RESUME.md`.
 > Use `npm run pipeline:green-warrior-v2:resume` before continuing that queue.
 
-This folder contains the repeatable export step that prepares the player character frames used by the game.
+This folder contains the legacy repeatable export step for previewing the Green Warrior animation frames.
 
 ## Source Of Truth
 
@@ -20,13 +20,7 @@ anchor.x = 32
 anchor.y = 60
 ```
 
-The runtime export script reads `assets/characters/green_warrior/green_warrior_manifest.json` and copies the approved generated frames into the game-facing folder:
-
-```text
-assets/characters/warrior/animated/
-```
-
-The Vite app bundles frames from `assets/characters/warrior/animated/`, so keep running this export step after regenerating `green_warrior`.
+The current Vite app bundles character frames directly from `assets/characters/green_warrior/` through `src/render/canvas2d/character-sprites.ts`. The old `assets/characters/warrior/animated/` export folder is no longer a runtime dependency.
 
 ## Animation Mapping
 
@@ -64,7 +58,7 @@ From the project root on Windows with Krita installed:
 .\tools\krita\run_animate_warrior_sprites.ps1
 ```
 
-Cross-platform fallback (sync runtime frames; preview exports require `ffmpeg`):
+Cross-platform fallback (sync preview frame copies; preview exports require `ffmpeg`):
 
 ```bash
 npm run pipeline:warrior
@@ -76,14 +70,14 @@ The launcher still uses Krita's `kritarunner.com` so the existing desktop workfl
 C:\Program Files\Krita (x64)\bin\kritarunner.com
 ```
 
-The script itself is now lightweight: it syncs the already-normalized `green_warrior` frames and uses Krita's bundled `ffmpeg.exe` (or `MOTHERSEED_FFMPEG` / system `ffmpeg`) to emit preview animations.
+The script itself is now lightweight: it syncs the already-normalized `green_warrior` frames into `dist/sprite-previews/warrior/runtime_frames` and uses Krita's bundled `ffmpeg.exe` (or `MOTHERSEED_FFMPEG` / system `ffmpeg`) to emit preview animations.
 
 ## Output
 
-Runtime frames are written to:
+Preview frame copies are written to:
 
 ```text
-assets/characters/warrior/animated/
+dist/sprite-previews/warrior/runtime_frames/
 ```
 
 Preview animations are written to:
@@ -92,7 +86,7 @@ Preview animations are written to:
 dist/sprite-previews/warrior/
 ```
 
-Note: `npm run build` clears `dist/`, so preview files may disappear after a production build. The runtime frames under `assets/characters/warrior/animated/` are the important bundled game assets.
+Note: `npm run build` clears `dist/`, so preview files may disappear after a production build. Runtime character frames are bundled from `assets/characters/green_warrior/`.
 
 Expected output when `ffmpeg` is available:
 
@@ -100,12 +94,12 @@ Expected output when `ffmpeg` is available:
 28 GIF previews
 28 APNG previews
 140 preview frame PNGs
-140 game frame PNGs
+140 preview frame copy PNGs
 ```
 
 ## Game Rendering
 
-The game draws these frames using the source manifest's `64x64` bottom-center anchor. The player draw constants live in `src/main.ts`:
+The game draws frames from `assets/characters/green_warrior/` using Canvas draw profiles. Player draw constants live in `src/render/canvas2d/renderer.ts`:
 
 ```text
 scale = 1.75

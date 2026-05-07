@@ -3,10 +3,15 @@ import {
   activeWeaponSpecials,
   branchLatticeFrame,
   createMotherLoadWindowState,
+  getPartyMember,
+  livingPartyMembers,
   logEvent,
   soundEvent,
+  syncActiveMemberFromCombat,
   type GameEvent,
   type GameState,
+  type PartyMemberId,
+  withPartyMemberAliases,
 } from "../state";
 import { directionFromVector, distance, lengthSq } from "../math";
 import type { SpecialAbility } from "../types";
@@ -19,6 +24,7 @@ import {
   motherslashCastTiming,
   spawnMoonBurstEffect,
   spawnMoonwellBeam,
+  spawnClericHealEffect,
   spawnMotherslashWaves,
   spawnMotherloadBreaker,
   spawnRootbreakerCleave,
@@ -29,6 +35,7 @@ import {
 
 const autoLoopRestartCooldown = 3;
 const hasteMultiplier = 1.8;
+const targetedSpecialTapWindow = 1.35;
 
 type MotherLoadEffect = {
   damageBonus: number;
@@ -39,15 +46,36 @@ type MotherLoadEffect = {
 };
 
 export function castSpecial(state: GameState, index: number): GameEvent[] {
+  return castPartySpecial(state, state.party.activeMemberId, index);
+}
+
+export function castPartySpecial(state: GameState, memberId: PartyMemberId, index: number): GameEvent[] {
+  return withPartyMemberAliases(state, memberId, () => castSpecialForActiveMember(state, index));
+}
+
+export function castPendingPartyTargetedSpecial(state: GameState, targetMemberId: PartyMemberId): GameEvent[] {
+  const pending = state.party.pendingTargetedSpecial;
+  if (!pending) return [];
+  return withPartyMemberAliases(state, pending.casterMemberId, () =>
+    castSpecialForActiveMember(state, pending.abilityIndex, targetMemberId),
+  );
+}
+
+function castSpecialForActiveMember(state: GameState, index: number, targetMemberId: PartyMemberId | null = null): GameEvent[] {
   const events: GameEvent[] = [];
   const { player, enemy, combat } = state;
   if (player.lifeState !== "alive") return events;
   const ability = activeWeaponSpecials(state)[index];
-  if (!ability || enemy.state === "dead" || !enemy.visible) return events;
+  if (!ability) return events;
   const cooldown = combat.cooldowns[ability.id] ?? 0;
+  if (ability.id === "mothers-healing") {
+    return castMotherHealing(state, ability, index, targetMemberId);
+  }
+  if (enemy.state === "dead" || !enemy.visible) return events;
   const distanceToEnemy = distance(player, enemy);
 
   if (cooldown > 0 || player.meter < ability.cost) return events;
+  state.party.pendingTargetedSpecial = null;
   if (distanceToEnemy > ability.range && ability.id !== "motherslash" && ability.id !== "motherspin" && ability.id !== "ward-pulse") {
     events.push(logEvent(`${ability.name} out of range`, ""));
     return events;
@@ -58,6 +86,9 @@ export function castSpecial(state: GameState, index: number): GameEvent[] {
   player.specialFlash = 1.18;
   const motherLoad = consumeMotherLoadWindow(state, ability, events);
   const primesMotherLoad = hasMotherLoadTag(ability);
+  if (motherLoad?.invulnerableTime) {
+    player.invulnerableTime = Math.max(player.invulnerableTime, motherLoad.invulnerableTime);
+  }
 
   if (ability.id === "moonfall") {
     player.specialFlash = moonfallCastTiming.specialFlash;
@@ -65,9 +96,10 @@ export function castSpecial(state: GameState, index: number): GameEvent[] {
     const toEnemy = { x: enemy.x - player.x, y: enemy.y - player.y };
     if (lengthSq(toEnemy) > 0.001) player.direction = directionFromVector(toEnemy);
     combat.pendingMoonfallCast = {
+      ownerMemberId: player.id,
       x: enemy.x,
       y: enemy.y,
-      damage: 48 + Math.ceil(combat.equippedGear.power * 0.75),
+      damage: 48 + Math.ceil(combat.equippedGear.power * 0.75) + (motherLoad?.damageBonus ?? 0),
       radius: 132,
       timer: moonfallCastTiming.releaseDelay,
     };
@@ -112,7 +144,7 @@ export function castSpecial(state: GameState, index: number): GameEvent[] {
 
   if (ability.id === "radiant-brand") {
     events.push(soundEvent("radiantBrand"));
-    dealEnemyDamage(state, 17 + combat.equippedGear.power, "Radiant Brand", events);
+    dealEnemyDamage(state, 17 + combat.equippedGear.power + (motherLoad?.damageBonus ?? 0), "Radiant Brand", events);
     applyChain(state, "Radiant", 8);
     events.push(logEvent("Radiant primer applied", "Judgment can detonate it"));
   }
@@ -128,24 +160,89 @@ export function castSpecial(state: GameState, index: number): GameEvent[] {
 
   if (ability.id === "judgment") {
     events.push(soundEvent("judgment"));
-    let damage = 25 + combat.equippedGear.power;
+    let damage = 25 + combat.equippedGear.power + (motherLoad?.damageBonus ?? 0);
     if (enemy.chainTag === "Radiant") {
       damage += 24;
       player.health = Math.min(player.maxHealth, player.health + 12);
       applyChain(state, "Consecrated", 5);
       events.push(logEvent("Consecrated chain", "Radiant detonated by Judgment"));
     }
-    dealEnemyDamage(state, damage, "Judgment", events);
+    dealEnemyDamage(state, damage, motherLoad ? "Judgment + Mother Load" : "Judgment", events);
   }
 
-  if (motherLoad && ability.id !== "motherslash" && ability.id !== "motherspin" && ability.id !== "motherload-breaker") {
+  if (motherLoad && !specialHandlesMotherLoad(ability.id)) {
     applyMotherLoadFallback(state, motherLoad, events);
   }
   if (primesMotherLoad) {
     openMotherLoadWindow(state, ability, events);
   }
 
+  syncActiveMemberFromCombat(state);
   return events;
+}
+
+function castMotherHealing(
+  state: GameState,
+  ability: SpecialAbility,
+  abilityIndex: number,
+  targetMemberId: PartyMemberId | null,
+): GameEvent[] {
+  const events: GameEvent[] = [];
+  const { player, combat } = state;
+  const cooldown = combat.cooldowns[ability.id] ?? 0;
+  if (cooldown > 0 || player.meter < ability.cost) return events;
+
+  if (!targetMemberId) {
+    const pending = state.party.pendingTargetedSpecial;
+    const isSecondTap = pending
+      && pending.casterMemberId === player.id
+      && pending.abilityId === ability.id
+      && pending.abilityIndex === abilityIndex;
+    if (!isSecondTap) {
+      state.party.pendingTargetedSpecial = {
+        casterMemberId: player.id,
+        abilityIndex,
+        abilityId: ability.id,
+        timer: targetedSpecialTapWindow,
+      };
+      return [logEvent("Mother's Healing readied", "Click a party portrait or party member, or tap again for lowest-health ally")];
+    }
+    const lowestTarget = lowestHealthPartyMember(state);
+    if (!lowestTarget) return [];
+    targetMemberId = lowestTarget.id;
+  }
+
+  const target = getPartyMember(state, targetMemberId);
+  if (!target || target.lifeState !== "alive") {
+    state.party.pendingTargetedSpecial = null;
+    return [logEvent("Mother's Healing failed", "No living party member selected")];
+  }
+
+  state.party.pendingTargetedSpecial = null;
+  player.meter -= ability.cost;
+  combat.cooldowns[ability.id] = ability.cooldown;
+  consumeMotherLoadWindow(state, ability, events);
+  player.specialAnim = "attack2";
+  player.specialFlash = 1.08;
+  const toTarget = { x: target.x - player.x, y: target.y - player.y };
+  if (lengthSq(toTarget) > 0.001) player.direction = directionFromVector(toTarget);
+
+  const healAmount = Math.min(target.maxHealth - target.health, 34 + Math.ceil(combat.equippedGear.power * 1.15));
+  target.health = Math.min(target.maxHealth, target.health + healAmount);
+  target.invulnerableTime = Math.max(target.invulnerableTime, 0.28);
+  spawnClericHealEffect(state, target);
+  events.push(
+    soundEvent("wardPulse"),
+    logEvent("Mother's Healing", healAmount > 0 ? `${target.classId} recovered ${healAmount} health` : `${target.classId} is already steady`),
+  );
+
+  syncActiveMemberFromCombat(state);
+  return events;
+}
+
+function lowestHealthPartyMember(state: GameState) {
+  return livingPartyMembers(state)
+    .sort((left, right) => (left.health / left.maxHealth) - (right.health / right.maxHealth))[0] ?? null;
 }
 
 export function updateAutoAttack(state: GameState, delta: number, events: GameEvent[]) {
@@ -164,7 +261,7 @@ export function updateAutoAttack(state: GameState, delta: number, events: GameEv
     if (loop.restartTimer > 0) return;
     loop.currentSlotIndex = 0;
     loop.lastResolvedKind = null;
-    combat.motherLoadWindow = createMotherLoadWindowState();
+    state.party.motherLoadWindow = createMotherLoadWindowState();
   }
 
   if (loop.slotTimer > 0) {
@@ -200,8 +297,16 @@ export function updateAutoAttack(state: GameState, delta: number, events: GameEv
 }
 
 export function updateCooldowns(state: GameState, delta: number) {
-  activeWeaponSpecials(state).forEach((ability) => {
-    state.combat.cooldowns[ability.id] = Math.max(0, (state.combat.cooldowns[ability.id] ?? 0) - delta);
+  const pending = state.party.pendingTargetedSpecial;
+  if (pending) {
+    pending.timer -= delta;
+    if (pending.timer <= 0) state.party.pendingTargetedSpecial = null;
+  }
+
+  state.party.members.forEach((member) => {
+    activeWeaponSpecials(state, member.id).forEach((ability) => {
+      member.cooldowns[ability.id] = Math.max(0, (member.cooldowns[ability.id] ?? 0) - delta);
+    });
   });
 }
 
@@ -327,11 +432,30 @@ function dealBasicWeaponAttack(state: GameState, damage: number, source: string,
   if (state.selectedClassId === "mage") {
     player.attackFlash = magicMissileCastTiming.attackFlash;
     combat.pendingMagicMissileCast = {
+      ownerMemberId: player.id,
+      visual: "magicMissile",
+      impactLabel: "Magic Missile",
       damage: totalDamage,
       timer: magicMissileCastTiming.releaseDelay,
     };
     events.push(soundEvent("magicMissileCast"));
     if (fireDamage > 0) events.push(logEvent("Fire Modifier", `Next missile carries +${fireDamage} fire`));
+    return;
+  }
+
+  if (state.selectedClassId === "cleric") {
+    player.attackFlash = magicMissileCastTiming.attackFlash;
+    combat.pendingMagicMissileCast = {
+      ownerMemberId: player.id,
+      visual: "clericFireball",
+      impactLabel: fireDamage > 0 ? `${source} + Fire` : "Cleric Fireball",
+      chainTag: fireDamage > 0 ? "Fire" : undefined,
+      chainDuration: fireDamage > 0 ? 3 : undefined,
+      damage: totalDamage,
+      timer: magicMissileCastTiming.releaseDelay,
+    };
+    events.push(soundEvent("radiantBrand"));
+    if (fireDamage > 0) events.push(logEvent("Fire Modifier", `Next fireball carries +${fireDamage} fire`));
     return;
   }
 
@@ -359,12 +483,22 @@ function hasMotherLoadTag(special: SpecialAbility) {
   return special.tags?.includes("MotherLoad") ?? false;
 }
 
+function specialHandlesMotherLoad(specialId: string) {
+  return specialId === "motherslash"
+    || specialId === "motherspin"
+    || specialId === "motherload-breaker"
+    || specialId === "moonfall"
+    || specialId === "radiant-brand"
+    || specialId === "judgment";
+}
+
 function openMotherLoadWindow(state: GameState, special: SpecialAbility, events: GameEvent[]) {
-  state.combat.motherLoadWindow = {
+  state.party.motherLoadWindow = {
     isActive: true,
     sourceAbilityId: special.id,
     sourceAbilityName: special.name,
   };
+  state.combat.motherLoadWindow = state.party.motherLoadWindow;
   if (canUseAnySpecial(state)) {
     if (state.selectedClassId === "mage") {
       events.push(soundEvent("mageMoonAwaits"));
@@ -378,7 +512,7 @@ function openMotherLoadWindow(state: GameState, special: SpecialAbility, events:
 function canUseAnySpecial(state: GameState) {
   return activeWeaponSpecials(state).some((special) => {
     const cooldown = state.combat.cooldowns[special.id] ?? 0;
-    const isRangeGated = special.id !== "motherslash" && special.id !== "motherspin" && special.id !== "ward-pulse";
+    const isRangeGated = special.id !== "motherslash" && special.id !== "motherspin" && special.id !== "ward-pulse" && special.id !== "mothers-healing";
     return (
       cooldown <= 0
       && state.player.meter >= special.cost
@@ -388,18 +522,19 @@ function canUseAnySpecial(state: GameState) {
 }
 
 function consumeMotherLoadWindow(state: GameState, special: SpecialAbility, events: GameEvent[]): MotherLoadEffect | null {
-  const window = state.combat.motherLoadWindow;
+  const window = state.party.motherLoadWindow;
   if (!window.isActive) return null;
 
   const sourceName = window.sourceAbilityName ?? "Mother Load";
-  state.combat.motherLoadWindow = createMotherLoadWindowState();
+  state.party.motherLoadWindow = createMotherLoadWindowState();
+  state.combat.motherLoadWindow = state.party.motherLoadWindow;
   if (!hasMotherLoadTag(special)) return null;
 
   const effect = motherLoadEffectForSpecial(state, special.id);
-  if (state.selectedClassId === "warrior") {
+  if (special.id === "motherslash" || special.id === "motherspin" || special.id === "motherload-breaker") {
     spawnVerdantExplosion(state, motherLoadVisualDelayForSpecial(special.id));
   }
-  if (state.selectedClassId === "mage" && special.id === "moonfall") {
+  if (special.id === "moonfall") {
     spawnMoonwellBeam(state, moonwellBeamDelayForMoonfall());
   }
   if (effect.meterRefund > 0) {
@@ -428,6 +563,33 @@ function motherLoadEffectForSpecial(state: GameState, specialId: string): Mother
       invulnerableTime: 0.42,
       chainTag: "Mother Load",
       detail: "Mother Load erupts through the cyclone waves",
+    };
+  }
+  if (specialId === "moonfall") {
+    return {
+      damageBonus: 26 + Math.ceil(power * 0.7),
+      meterRefund: 6,
+      invulnerableTime: 0,
+      chainTag: "Mother Load",
+      detail: "Mother Load opens a moonwell beneath Moonfall",
+    };
+  }
+  if (specialId === "radiant-brand") {
+    return {
+      damageBonus: 16 + Math.ceil(power * 0.55),
+      meterRefund: 5,
+      invulnerableTime: 0,
+      chainTag: "Mother Load",
+      detail: "Mother Load burns inside the radiant brand",
+    };
+  }
+  if (specialId === "judgment") {
+    return {
+      damageBonus: 24 + Math.ceil(power * 0.65),
+      meterRefund: 7,
+      invulnerableTime: 0.18,
+      chainTag: "Mother Load",
+      detail: "Mother Load descends through Judgment",
     };
   }
 

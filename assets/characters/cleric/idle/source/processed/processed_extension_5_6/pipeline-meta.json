@@ -1,0 +1,91 @@
+{
+  "target": "player",
+  "mode": "idle",
+  "prompt": "Red-haired MotherSeed elder grove cleric south-facing idle continuation frames 5-6: settle to neutral loop.",
+  "role": "",
+  "input": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\idle\\raw\\cleric_idle_south_red_hair_raw_5_6_magenta.png",
+  "threshold": 180,
+  "edge_threshold": 230,
+  "duration": 220,
+  "rows": 1,
+  "cols": 2,
+  "cell_size": 384,
+  "fit_scale": 0.88,
+  "trim_border": 4,
+  "edge_clean_depth": 3,
+  "align": "feet",
+  "shared_scale": true,
+  "component_mode": "all",
+  "component_padding": 8,
+  "min_component_area": 1,
+  "edge_touch_margin": 3,
+  "frame_labels": [
+    "idle_south_ext-1",
+    "idle_south_ext-2"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        935,
+        841
+      ],
+      "component_mode": "all",
+      "component_count": 16,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        396,
+        201,
+        695,
+        655
+      ],
+      "edge_touch": false,
+      "output_size": [
+        222,
+        337
+      ],
+      "paste_position": [
+        81,
+        24
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        935,
+        0,
+        1870,
+        841
+      ],
+      "component_mode": "all",
+      "component_count": 17,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        268,
+        201,
+        574,
+        655
+      ],
+      "edge_touch": false,
+      "output_size": [
+        227,
+        337
+      ],
+      "paste_position": [
+        78,
+        24
+      ]
+    }
+  ],
+  "edge_touch_frames": []
+}

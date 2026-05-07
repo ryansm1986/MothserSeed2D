@@ -5,12 +5,15 @@ import {
   createAutoAttackLoopState,
   createMotherLoadWindowState,
   ensureCombatRuntimeState,
+  livingPartyMembers,
   livingEnemies,
   logEvent,
   promoteEnemy,
+  setActivePartyMember,
   type EnemyState,
   type GameEvent,
   type GameState,
+  type PartyMemberState,
 } from "../state";
 
 export function dealEnemyDamage(state: GameState, amount: number, source: string, events: GameEvent[]) {
@@ -60,6 +63,7 @@ export function dealSpecificEnemyDamage(state: GameState, enemy: EnemyState, amo
 
     if (remainingEnemies.length === 0) {
       state.combat.motherLoadWindow = createMotherLoadWindowState();
+      state.party.motherLoadWindow = createMotherLoadWindowState();
       state.combat.enemyRockThrows.length = 0;
       state.combat.shroomSporeClouds.length = 0;
       state.combat.shroomlings.length = 0;
@@ -142,19 +146,28 @@ export function updateBleed(state: GameState, delta: number, events: GameEvent[]
 
 export function defeatPlayer(state: GameState, events: GameEvent[]) {
   ensureCombatRuntimeState(state);
-  if (state.player.lifeState === "dead") return;
-  state.player.lifeState = "dead";
-  state.player.health = 0;
-  state.player.stamina = 0;
-  state.player.meter = 0;
-  state.player.dodgeTime = 0;
-  state.player.invulnerableTime = 0;
+  if (state.player.lifeState === "dead") {
+    const nextLiving = livingPartyMembers(state).find((member) => member.id !== state.player.id);
+    if (nextLiving) {
+      events.push(...setActivePartyMember(state, nextLiving.id));
+      return;
+    }
+    if (state.combat.playerRespawnTimer > 0) return;
+  } else {
+    downPartyMember(state, state.player, events);
+    const nextLiving = livingPartyMembers(state).find((member) => member.id !== state.player.id);
+    if (nextLiving) {
+      events.push(...setActivePartyMember(state, nextLiving.id));
+      return;
+    }
+  }
   state.combat.pendingMagicMissileCast = null;
   state.combat.pendingMoonfallCast = null;
   state.combat.motherslashWaves.length = 0;
   state.combat.verdantExplosions.length = 0;
   state.combat.moonwellBeams.length = 0;
   state.combat.moonBurstEffects.length = 0;
+  state.combat.clericHealEffects.length = 0;
   state.combat.rootbreakerShockwaves.length = 0;
   state.combat.thornwallCounters.length = 0;
   state.combat.motherloadBreakers.length = 0;
@@ -190,35 +203,76 @@ export function defeatPlayer(state: GameState, events: GameEvent[]) {
   state.combat.woundclockImpacts.length = 0;
   state.combat.autoLoop = createAutoAttackLoopState();
   state.combat.motherLoadWindow = createMotherLoadWindowState();
+  state.party.motherLoadWindow = createMotherLoadWindowState();
   state.combat.playerRespawnTimer = 3.2;
   events.push(logEvent("You fall", "Regrowing at the grove heart"));
 }
 
+export function dealPartyMemberDamage(
+  state: GameState,
+  member: PartyMemberState,
+  amount: number,
+  source: string,
+  events: GameEvent[],
+) {
+  if (member.lifeState !== "alive" || member.invulnerableTime > 0) return;
+  member.health = Math.max(0, member.health - amount);
+  member.anim = "damage";
+  events.push(logEvent(`${source}: ${amount}`, member.id === state.player.id ? "You were hit" : `${member.classId} was hit`));
+  const wasDowned = member.health <= 0;
+  if (wasDowned) downPartyMember(state, member, events);
+  if (member.id === state.player.id && wasDowned) {
+    const nextLiving = livingPartyMembers(state).find((candidate) => candidate.id !== member.id);
+    if (nextLiving) events.push(...setActivePartyMember(state, nextLiving.id));
+    else defeatPlayer(state, events);
+  }
+}
+
+function downPartyMember(state: GameState, member: PartyMemberState, events: GameEvent[]) {
+  if (member.lifeState === "dead") return;
+  member.lifeState = "dead";
+  member.health = 0;
+  member.stamina = 0;
+  member.meter = 0;
+  member.dodgeTime = 0;
+  member.invulnerableTime = 0;
+  member.aiMode = "downed";
+  member.anim = "damage";
+  events.push(logEvent(`${member.classId} downed`, member.id === state.player.id ? "Control is shifting" : "They will regrow after combat"));
+}
+
 export function respawnPlayer(state: GameState, events: GameEvent[]) {
   ensureCombatRuntimeState(state);
-  state.player.lifeState = "alive";
-  state.player.x = world.playerSpawn.x;
-  state.player.y = world.playerSpawn.y;
-  state.player.health = state.player.maxHealth;
-  state.player.stamina = state.player.maxStamina;
-  state.player.meter = 0;
-  state.player.dodgeTime = 0;
-  state.player.dodgeAnimTime = 0;
-  state.player.invulnerableTime = 1.2;
-  state.player.direction = "down";
-  state.player.facing = { x: 0, y: -1 };
-  state.player.anim = "idle";
-  state.player.animFrame = 0;
-  state.player.animTimer = 0;
+  state.party.members.forEach((member, index) => {
+    member.lifeState = "alive";
+    member.x = world.playerSpawn.x + index * 42;
+    member.y = world.playerSpawn.y + index * 36;
+    member.health = member.maxHealth;
+    member.stamina = member.maxStamina;
+    member.meter = 0;
+    member.dodgeTime = 0;
+    member.dodgeAnimTime = 0;
+    member.invulnerableTime = 1.2;
+    member.direction = "down";
+    member.facing = { x: 0, y: -1 };
+    member.anim = "idle";
+    member.animFrame = 0;
+    member.animTimer = 0;
+    member.aiMode = "follow";
+  });
+  state.party.activeMemberId = state.party.members[0].id;
+  setActivePartyMember(state, state.party.activeMemberId);
   state.combat.pendingMagicMissileCast = null;
   state.combat.pendingMoonfallCast = null;
   state.combat.cooldowns = {};
   state.combat.autoLoop = createAutoAttackLoopState();
   state.combat.motherLoadWindow = createMotherLoadWindowState();
+  state.party.motherLoadWindow = createMotherLoadWindowState();
   state.combat.motherslashWaves.length = 0;
   state.combat.verdantExplosions.length = 0;
   state.combat.moonwellBeams.length = 0;
   state.combat.moonBurstEffects.length = 0;
+  state.combat.clericHealEffects.length = 0;
   state.combat.rootbreakerShockwaves.length = 0;
   state.combat.thornwallCounters.length = 0;
   state.combat.motherloadBreakers.length = 0;

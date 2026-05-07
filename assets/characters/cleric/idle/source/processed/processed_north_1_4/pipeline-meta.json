@@ -1,0 +1,155 @@
+{
+  "target": "player",
+  "mode": "idle",
+  "prompt": "Red-haired MotherSeed elder grove cleric north-facing idle frames 1-4.",
+  "role": "",
+  "input": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\idle\\raw\\cleric_idle_north_red_hair_raw_1_4_magenta.png",
+  "threshold": 180,
+  "edge_threshold": 230,
+  "duration": 220,
+  "rows": 1,
+  "cols": 4,
+  "cell_size": 384,
+  "fit_scale": 0.88,
+  "trim_border": 4,
+  "edge_clean_depth": 3,
+  "align": "feet",
+  "shared_scale": true,
+  "component_mode": "all",
+  "component_padding": 8,
+  "min_component_area": 1,
+  "edge_touch_margin": 3,
+  "frame_labels": [
+    "idle_north-1",
+    "idle_north-2",
+    "idle_north-3",
+    "idle_north-4"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        543,
+        724
+      ],
+      "component_mode": "all",
+      "component_count": 44,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        179,
+        233,
+        424,
+        588
+      ],
+      "edge_touch": false,
+      "output_size": [
+        233,
+        337
+      ],
+      "paste_position": [
+        75,
+        24
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        543,
+        0,
+        1086,
+        724
+      ],
+      "component_mode": "all",
+      "component_count": 31,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        137,
+        233,
+        378,
+        588
+      ],
+      "edge_touch": false,
+      "output_size": [
+        229,
+        337
+      ],
+      "paste_position": [
+        77,
+        24
+      ]
+    },
+    {
+      "grid": [
+        0,
+        2
+      ],
+      "source_box": [
+        1086,
+        0,
+        1629,
+        724
+      ],
+      "component_mode": "all",
+      "component_count": 31,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        89,
+        234,
+        335,
+        588
+      ],
+      "edge_touch": false,
+      "output_size": [
+        234,
+        336
+      ],
+      "paste_position": [
+        75,
+        25
+      ]
+    },
+    {
+      "grid": [
+        0,
+        3
+      ],
+      "source_box": [
+        1629,
+        0,
+        2172,
+        724
+      ],
+      "component_mode": "all",
+      "component_count": 34,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        48,
+        234,
+        291,
+        588
+      ],
+      "edge_touch": false,
+      "output_size": [
+        231,
+        336
+      ],
+      "paste_position": [
+        76,
+        25
+      ]
+    }
+  ],
+  "edge_touch_frames": []
+}

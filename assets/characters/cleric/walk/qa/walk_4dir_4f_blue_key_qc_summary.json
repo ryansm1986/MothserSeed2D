@@ -1,0 +1,61 @@
+{
+  "directions": {
+    "south": {
+      "frames": 4,
+      "frame_size": [
+        384,
+        384
+      ],
+      "strip": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\walk\\cleric_walk_south_red_hair_4f_sheet.png",
+      "gif": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\walk\\preview\\cleric_walk_south_red_hair_4f.gif"
+    },
+    "west": {
+      "frames": 4,
+      "frame_size": [
+        384,
+        384
+      ],
+      "strip": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\walk\\cleric_walk_west_red_hair_4f_sheet.png",
+      "gif": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\walk\\preview\\cleric_walk_west_red_hair_4f.gif"
+    },
+    "east": {
+      "frames": 4,
+      "frame_size": [
+        384,
+        384
+      ],
+      "strip": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\walk\\cleric_walk_east_red_hair_4f_sheet.png",
+      "gif": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\walk\\preview\\cleric_walk_east_red_hair_4f.gif"
+    },
+    "north": {
+      "frames": 4,
+      "frame_size": [
+        384,
+        384
+      ],
+      "strip": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\walk\\cleric_walk_north_red_hair_4f_sheet.png",
+      "gif": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\walk\\preview\\cleric_walk_north_red_hair_4f.gif"
+    }
+  },
+  "row_order": [
+    "south",
+    "west",
+    "east",
+    "north"
+  ],
+  "frame_order": [
+    "left foot forward/right foot back",
+    "neutral step",
+    "right foot forward/left foot back",
+    "neutral step"
+  ],
+  "final_sheet": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\walk\\cleric_walk_4dir_red_hair_4f_sheet.png",
+  "final_contact": "D:\\projects\\MotherSeed2D\\assets\\characters\\cleric\\walk\\preview\\cleric_walk_4dir_red_hair_4f_contact.png",
+  "sheet_size": [
+    1536,
+    1536
+  ],
+  "opaque_pixels": 590192,
+  "blue_like_alpha_pixels": 0,
+  "edge_touch_frames": []
+}

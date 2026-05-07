@@ -1,0 +1,469 @@
+{
+  "frame_count_per_direction": 6,
+  "cell_size": 256,
+  "preview_background": "#0060FF",
+  "alternating_pattern": "contact, middle-foot passing pose, opposite contact, middle-foot passing pose, contact, middle-foot passing pose",
+  "cleanup": "magenta key, largest connected character component, remove alpha islands under 80 pixels",
+  "directions": {
+    "south": {
+      "strip": "assets\\characters\\cleric\\sprint\\cleric_sprint_south_red_hair_6f_sheet.png",
+      "gif": "assets\\characters\\cleric\\sprint\\preview\\cleric_sprint_south_red_hair_6f_blue.gif",
+      "removed_small_alpha_pixels": [
+        2,
+        0,
+        13,
+        1,
+        4,
+        11
+      ],
+      "runtime_bboxes": [
+        [
+          55,
+          20,
+          203,
+          237
+        ],
+        [
+          52,
+          21,
+          203,
+          237
+        ],
+        [
+          53,
+          20,
+          203,
+          237
+        ],
+        [
+          51,
+          24,
+          200,
+          237
+        ],
+        [
+          48,
+          19,
+          207,
+          238
+        ],
+        [
+          47,
+          36,
+          207,
+          238
+        ]
+      ],
+      "runtime_edge_alpha_max": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "processor_edge_touch_frames_1_4": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "processor_edge_touch_frames_5_6": [],
+      "output_sizes_1_4": [
+        [
+          154,
+          225
+        ],
+        [
+          159,
+          224
+        ],
+        [
+          158,
+          225
+        ],
+        [
+          153,
+          221
+        ]
+      ],
+      "output_sizes_5_6": [
+        [
+          165,
+          225
+        ],
+        [
+          167,
+          210
+        ]
+      ]
+    },
+    "west": {
+      "strip": "assets\\characters\\cleric\\sprint\\cleric_sprint_west_red_hair_6f_sheet.png",
+      "gif": "assets\\characters\\cleric\\sprint\\preview\\cleric_sprint_west_red_hair_6f_blue.gif",
+      "removed_small_alpha_pixels": [
+        30,
+        56,
+        28,
+        12,
+        16,
+        5
+      ],
+      "runtime_bboxes": [
+        [
+          44,
+          22,
+          216,
+          236
+        ],
+        [
+          37,
+          22,
+          214,
+          236
+        ],
+        [
+          40,
+          21,
+          211,
+          234
+        ],
+        [
+          42,
+          23,
+          208,
+          236
+        ],
+        [
+          24,
+          22,
+          231,
+          238
+        ],
+        [
+          37,
+          19,
+          218,
+          238
+        ]
+      ],
+      "runtime_edge_alpha_max": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "processor_edge_touch_frames_1_4": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "processor_edge_touch_frames_5_6": [],
+      "output_sizes_1_4": [
+        [
+          177,
+          224
+        ],
+        [
+          183,
+          224
+        ],
+        [
+          176,
+          225
+        ],
+        [
+          171,
+          223
+        ]
+      ],
+      "output_sizes_5_6": [
+        [
+          213,
+          222
+        ],
+        [
+          187,
+          225
+        ]
+      ]
+    },
+    "east": {
+      "strip": "assets\\characters\\cleric\\sprint\\cleric_sprint_east_red_hair_6f_sheet.png",
+      "gif": "assets\\characters\\cleric\\sprint\\preview\\cleric_sprint_east_red_hair_6f_blue.gif",
+      "removed_small_alpha_pixels": [
+        11,
+        27,
+        47,
+        3,
+        8,
+        4
+      ],
+      "runtime_bboxes": [
+        [
+          36,
+          23,
+          223,
+          236
+        ],
+        [
+          43,
+          21,
+          213,
+          236
+        ],
+        [
+          39,
+          27,
+          212,
+          236
+        ],
+        [
+          45,
+          21,
+          206,
+          236
+        ],
+        [
+          24,
+          23,
+          231,
+          238
+        ],
+        [
+          24,
+          19,
+          228,
+          238
+        ]
+      ],
+      "runtime_edge_alpha_max": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "processor_edge_touch_frames_1_4": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "processor_edge_touch_frames_5_6": [
+        [
+          0,
+          1
+        ]
+      ],
+      "output_sizes_1_4": [
+        [
+          193,
+          223
+        ],
+        [
+          180,
+          225
+        ],
+        [
+          178,
+          219
+        ],
+        [
+          166,
+          225
+        ]
+      ],
+      "output_sizes_5_6": [
+        [
+          213,
+          221
+        ],
+        [
+          207,
+          225
+        ]
+      ]
+    },
+    "north": {
+      "strip": "assets\\characters\\cleric\\sprint\\cleric_sprint_north_red_hair_6f_sheet.png",
+      "gif": "assets\\characters\\cleric\\sprint\\preview\\cleric_sprint_north_red_hair_6f_blue.gif",
+      "removed_small_alpha_pixels": [
+        2,
+        21,
+        4,
+        17,
+        3,
+        3
+      ],
+      "runtime_bboxes": [
+        [
+          66,
+          19,
+          189,
+          238
+        ],
+        [
+          64,
+          22,
+          192,
+          238
+        ],
+        [
+          66,
+          21,
+          190,
+          238
+        ],
+        [
+          68,
+          22,
+          185,
+          236
+        ],
+        [
+          62,
+          19,
+          193,
+          238
+        ],
+        [
+          64,
+          22,
+          191,
+          239
+        ]
+      ],
+      "runtime_edge_alpha_max": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "processor_edge_touch_frames_1_4": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "processor_edge_touch_frames_5_6": [],
+      "output_sizes_1_4": [
+        [
+          129,
+          225
+        ],
+        [
+          134,
+          222
+        ],
+        [
+          130,
+          223
+        ],
+        [
+          120,
+          223
+        ]
+      ],
+      "output_sizes_5_6": [
+        [
+          135,
+          225
+        ],
+        [
+          131,
+          224
+        ]
+      ]
+    }
+  },
+  "final_sheet": "assets\\characters\\cleric\\sprint\\cleric_sprint_4dir_red_hair_6f_sheet.png",
+  "final_contact": "assets\\characters\\cleric\\sprint\\preview\\cleric_sprint_4dir_red_hair_6f_contact_blue.png",
+  "final_magenta_artifact_pixels_removed": {
+    "sprint_east_01.png": 212,
+    "sprint_east_02.png": 204,
+    "sprint_east_03.png": 196,
+    "sprint_east_04.png": 214,
+    "sprint_east_05.png": 211,
+    "sprint_east_06.png": 179,
+    "sprint_north_01.png": 117,
+    "sprint_north_02.png": 144,
+    "sprint_north_03.png": 162,
+    "sprint_north_04.png": 151,
+    "sprint_north_05.png": 90,
+    "sprint_north_06.png": 109,
+    "sprint_south_01.png": 144,
+    "sprint_south_02.png": 151,
+    "sprint_south_03.png": 173,
+    "sprint_south_04.png": 159,
+    "sprint_south_05.png": 122,
+    "sprint_south_06.png": 160,
+    "sprint_west_01.png": 206,
+    "sprint_west_02.png": 186,
+    "sprint_west_03.png": 215,
+    "sprint_west_04.png": 212,
+    "sprint_west_05.png": 204,
+    "sprint_west_06.png": 147
+  },
+  "final_validation_errors": [],
+  "final_pink_spill_pixels_removed": {
+    "sprint_east_01.png": 342,
+    "sprint_east_02.png": 341,
+    "sprint_east_03.png": 314,
+    "sprint_east_04.png": 337,
+    "sprint_east_05.png": 261,
+    "sprint_east_06.png": 268,
+    "sprint_north_01.png": 249,
+    "sprint_north_02.png": 246,
+    "sprint_north_03.png": 274,
+    "sprint_north_04.png": 290,
+    "sprint_north_05.png": 253,
+    "sprint_north_06.png": 235,
+    "sprint_south_01.png": 241,
+    "sprint_south_02.png": 263,
+    "sprint_south_03.png": 260,
+    "sprint_south_04.png": 237,
+    "sprint_south_05.png": 183,
+    "sprint_south_06.png": 188,
+    "sprint_west_01.png": 308,
+    "sprint_west_02.png": 332,
+    "sprint_west_03.png": 347,
+    "sprint_west_04.png": 333,
+    "sprint_west_05.png": 296,
+    "sprint_west_06.png": 233
+  }
+}

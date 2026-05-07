@@ -1,6 +1,6 @@
 import { movementFromActions, type InputState } from "../input-actions";
 import { directionFromVector, distance, lengthSq, normalize } from "../math";
-import { livingEnemies, logEvent, promoteEnemy, soundEvent, type GameEvent, type GameState } from "../state";
+import { livingEnemies, logEvent, promoteEnemy, soundEvent, type GameEvent, type GameState, type PartyMemberState } from "../state";
 import type { AnimationName, Vec2 } from "../types";
 import { clampToArena, resolveObstacleCollision } from "../world/collision";
 
@@ -144,6 +144,15 @@ export function isEnemyAtWorldPoint(state: GameState, point: Vec2) {
   if (!clickedEnemy) return false;
   promoteEnemy(state, clickedEnemy);
   return true;
+}
+
+export function partyMemberAtWorldPoint(state: GameState, point: Vec2): PartyMemberState | null {
+  return state.party.members.find((member) => {
+    if (member.lifeState !== "alive") return false;
+    const dx = (point.x - member.x) / 58;
+    const dy = (point.y - (member.y - 18)) / 76;
+    return dx * dx + dy * dy <= 1;
+  }) ?? null;
 }
 
 export function setPlayerAnimation(state: GameState, nextAnim: AnimationName) {
