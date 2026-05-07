@@ -26,6 +26,8 @@ The game is a custom Canvas 2D and TypeScript prototype. Character select and HU
   Stores character portraits, sprites, generated frames, projectiles, spells, previews, and QA files.
 - `docs/SPRITE_GIF_FRAME_EXTRACTION.md`
   Documents the reusable GIF-to-PNG frame extraction and normalization tool.
+- `docs/CHARACTER_SPRITE_STANDARDS.md`
+  Defines the asset standards for animation agents, including source resolution, transparent runtime PNGs, stable bottom-center anchors, and practical padding rules for normal versus wide special frames.
 
 ## Current Runtime Shape
 
@@ -124,8 +126,8 @@ For the warrior, frame names are in gameplay direction form:
 
 ```text
 idle_down_01.png
-walk_down_right_01.png
-attack_up_left_01.png
+walk_right_01.png
+attack_left_01.png
 ```
 
 For the purple mage, frame names are in compass direction form:
@@ -133,11 +135,11 @@ For the purple mage, frame names are in compass direction form:
 ```text
 down-idle.gif
 walk_south_01.png
-walk_southeast_01.png
-attack_northwest_01.png
+walk_east_01.png
+attack_west_01.png
 sprint_east_01.png
 idle_south_01.png
-special_cast_northeast_01.png
+special_cast_north_01.png
 ```
 
 If a character uses compass names, add a direction mapping like `purpleMageDirectionAssets` in `src/render/canvas2d/character-sprites.ts`. GIFs can be useful as source exports, but runtime animations should be extracted into normalized PNG frame sequences so the game loop controls timing and each animation family has a consistent canvas and baseline. Use `tools/extract_gif_frames.py`; the workflow is documented in `docs/SPRITE_GIF_FRAME_EXTRACTION.md`.
@@ -177,7 +179,7 @@ Add a loader that returns a complete `PlayerSpriteSet`. Every direction should p
 - `damage`
 - `victory`
 
-Fallbacks are fine during prototyping. For example, the purple mage currently uses normalized cardinal idle frames, `walk_v2/frames` for walking, dedicated dodge frames for dodge rolls, sprint frames for sprint/run, `attack/frames` for Magic Missile, `staff_point_cast/frames` as the alternate basic attack cast, `spin_cast/frames` for Moonveil Flourish, and `special_cast/frames` for Moonfall casting. If one sprint direction is missing during asset production, prefer an explicit fallback such as mirroring the opposite diagonal over silently dropping back to walk frames.
+Fallbacks are fine during prototyping. For example, the purple mage currently uses normalized cardinal idle frames, `walk_v2/frames` for walking, dedicated dodge frames for dodge rolls, sprint frames for sprint/run, `attack/frames` for Magic Missile, `staff_point_cast/frames` as the alternate basic attack cast, `spin_cast/frames` for Moonveil Flourish, and `special_cast/frames` for Moonfall casting. The cleric uses `spell_cast_2/frames` for the red basic spell cast, `special_cast/frames` for Mother's Healing, `projectiles/fireball/frames` for the fireball projectile, and `special_effects/heal_envelope/frames` for the heal envelope. If one cardinal sprint direction is missing during asset production, prefer an explicit fallback such as mirroring the opposite side direction over silently dropping back to walk frames.
 
 Register the sprite set in `loadPlayerSprites()`:
 
@@ -233,10 +235,10 @@ dealEnemyDamage(damage, "Sword Slash");
 For ranged classes, use a longer range and spawn a projectile:
 
 ```ts
-const isMage = selectedClassId === "mage";
-const autoRange = isMage ? 520 : 120;
+const isCaster = selectedClassId === "mage" || selectedClassId === "cleric";
+const autoRange = isCaster ? 520 : 120;
 
-if (isMage) {
+if (isCaster) {
   player.autoTimer = defaultAttackCooldown;
   player.attackFlash = magicMissileCastTiming.attackFlash;
   pendingMagicMissileCast = {
@@ -247,7 +249,7 @@ if (isMage) {
 }
 ```
 
-When a projectile should leave the character during an attack animation, queue the cast instead of spawning immediately. Tune `releaseDelay` to the frame where the staff, hand, or weapon visually releases the attack. The purple mage uses the `attack/frames` sequence for Magic Missile, then releases the projectile after a short delay so the shot lines up with the cast pose.
+When a projectile should leave the character during an attack animation, queue the cast instead of spawning immediately. Tune `releaseDelay` to the frame where the staff, hand, or weapon visually releases the attack. The purple mage uses the `attack/frames` sequence for Magic Missile, then releases the projectile after a short delay so the shot lines up with the cast pose. The cleric follows the same queued cast path but maps `attack1` to the red `spell_cast_2/frames` animation and marks the projectile visual as `clericFireball`.
 
 Projectile behavior should be split into three small functions:
 
@@ -305,6 +307,8 @@ if (ability.id === "moonfall") {
 ```
 
 For delayed effects, use a state object and update it each frame. Apply damage once at a clear impact point, then remove the effect after its visual recovery. Moonfall uses `attack2` as the special animation state, maps the purple mage to `special_cast/frames`, and queues the falling moon after `moonfallCastTiming.releaseDelay` so the spell effect lines up with the cast pose. Motherslash uses the warrior `special/frames` spin animation, then updates `motherslashWaves` so pulse damage follows the outward cyclone rings. Warrior Mother Load also spawns `verdantExplosions`, a delayed Canvas-only visual effect loaded from `assets/characters/green_warrior/special_effects/verdant_explosion/frames` and drawn low in the render order behind actors and projectiles. When the delayed explosion activates, `updateVerdantExplosions()` emits the `warriorVerdantExplosionVoice` and `verdantExplosion` sound events for the Green Warrior voice line in `assets/characters/green_warrior/sounds/voice/` and the impact SFX in `assets/characters/green_warrior/sounds/motherload/`.
+
+Support Specials that target party members can use `state.party.pendingTargetedSpecial` to stage a single-tap targeting window. Mother's Healing uses `attack2`, maps the cleric to `special_cast/frames`, spawns `clericHealEffects` around the healed member, and supports two input paths: single tap the Special then click an in-world party member or party portrait, or double tap the Special to auto-heal the living party member with the lowest health percentage.
 
 ### 8. Add Effect Assets
 
@@ -392,10 +396,12 @@ Balance changes should usually be made in one pass, then verified with a short f
 
 ## Asset Quality Checklist
 
+Use `docs/CHARACTER_SPRITE_STANDARDS.md` as the source-of-truth handoff before requesting or approving new animation frames.
+
 Before marking a character implemented:
 
 - Portrait exists and loads in character select.
-- Every required direction has at least one valid frame for idle, movement, and casting or attack.
+- Every required cardinal direction has at least one valid frame for idle, movement, and casting or attack.
 - Frames are transparent or use a known cleanup path.
 - Sprite scale matches the arena and enemy size.
 - Feet stay anchored during idle and movement.
@@ -426,7 +432,7 @@ Manual smoke test:
 3. Select the character.
 4. Confirm the portrait, class name, stats, and ability list.
 5. Enter the grove.
-6. Move in all directions.
+6. Move in the four cardinal directions.
 7. Sprint and dodge.
 8. Let the default attack fire.
 9. Use each implemented special.

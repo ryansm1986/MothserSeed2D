@@ -1,6 +1,6 @@
 import "./style.css";
 import { createAudioManager } from "./app/audio";
-import { castSpecial } from "./game/combat/abilities";
+import { castPartySpecial, castPendingPartyTargetedSpecial, castSpecial } from "./game/combat/abilities";
 import {
   canEquipDropToSlot,
   canEquipInventoryItemToSlot,
@@ -12,7 +12,7 @@ import {
   takeDropToInventory,
   unequipGearSlot,
 } from "./game/combat/gear";
-import { clearTarget, isEnemyAtWorldPoint, lockTarget } from "./game/combat/player";
+import { clearTarget, isEnemyAtWorldPoint, lockTarget, partyMemberAtWorldPoint } from "./game/combat/player";
 import { characterClasses, characterOrder } from "./game/content/classes";
 import { debugEncounterOptions, teleportToDebugEncounter } from "./game/debug";
 import { clearInputState, createInputState, gameplayActionForCode } from "./game/input-actions";
@@ -38,8 +38,16 @@ import {
   isGameplayActive,
   isGameplayVisible,
   logEvent,
+  selectInventoryPartyMember,
+  selectLatticePartyMember,
+  setActivePartyMember,
   selectedClass,
+  selectedInventoryPartyMember,
+  selectedLatticePartyMember,
+  syncActiveMemberFromCombat,
+  togglePartyClassSelection,
   type GameEvent,
+  withPartyMemberAliases,
 } from "./game/state";
 import type { ClassId, GearEquipSlot } from "./game/types";
 import type { Vec2 } from "./game/types";
@@ -151,6 +159,7 @@ applyDebugEncounterOptions({
 }, debugOptions);
 
 function updateInventory() {
+  const inventoryMemberId = selectedInventoryPartyMember(state).id;
   applyInventory({
     hero: shell.inventoryHero,
     equipment: shell.inventoryEquipment,
@@ -158,8 +167,8 @@ function updateInventory() {
   }, renderInventory(state), {
     canPlaceItem: (payload, slot) =>
       canPlaceInventoryItem(state, payload.width, payload.height, slot, payload.kind === "inventory" ? payload.itemId : null),
-    canEquipItem: (itemId, equipSlot) => canEquipInventoryItemToSlot(state, itemId, equipSlot),
-    canEquipLoot: (equipSlot) => canEquipDropToSlot(state, equipSlot),
+    canEquipItem: (itemId, equipSlot) => withPartyMemberAliases(state, inventoryMemberId, () => canEquipInventoryItemToSlot(state, itemId, equipSlot)),
+    canEquipLoot: (equipSlot) => withPartyMemberAliases(state, inventoryMemberId, () => canEquipDropToSlot(state, equipSlot)),
     onMoveInventoryItem: (itemId, slot) => {
       handleEvents(moveInventoryItem(state, itemId, slot));
       updateInventory();
@@ -172,14 +181,14 @@ function updateInventory() {
       if (!state.combat.droppedGear) closeLootMenu();
     },
     onEquipInventoryItem: (itemId, equipSlot = null) => {
-      handleEvents(equipInventoryItem(state, itemId, equipSlot));
+      handleEvents(withPartyMemberAliases(state, inventoryMemberId, () => equipInventoryItem(state, itemId, equipSlot)));
       syncCodgerAmuletTutorial();
       updateInventory();
       updateHud();
       if (state.ui.isBranchLatticeOpen) updateBranchLattice();
     },
     onEquipLoot: (equipSlot) => {
-      handleEvents(equipDropToSlot(state, equipSlot));
+      handleEvents(withPartyMemberAliases(state, inventoryMemberId, () => equipDropToSlot(state, equipSlot)));
       syncCodgerAmuletTutorial();
       updateInventory();
       updateLootScreen();
@@ -188,12 +197,28 @@ function updateInventory() {
       if (!state.combat.droppedGear) closeLootMenu();
     },
     onUnequipItem: (equipSlot, slot) => {
-      handleEvents(unequipGearSlot(state, equipSlot, slot ?? null));
+      handleEvents(withPartyMemberAliases(state, inventoryMemberId, () => unequipGearSlot(state, equipSlot, slot ?? null)));
       updateInventory();
       updateHud();
       if (state.ui.isBranchLatticeOpen) updateBranchLattice();
     },
   });
+}
+
+function handleInventoryClick(event: MouseEvent) {
+  const target = event.target as HTMLElement;
+  const tab = target.closest<HTMLElement>("[data-party-inventory-member]");
+  if (!tab?.dataset.partyInventoryMember) return;
+  selectInventoryPartyMember(state, tab.dataset.partyInventoryMember);
+  updateInventory();
+}
+
+function handleInventoryChange(event: Event) {
+  const target = event.target as HTMLElement;
+  const select = target.closest<HTMLSelectElement>("[data-party-inventory-member-select]");
+  if (!select?.value) return;
+  selectInventoryPartyMember(state, select.value);
+  updateInventory();
 }
 
 function updateLootScreen() {
@@ -220,6 +245,15 @@ function updateBranchLattice() {
     details: shell.branchLatticeDetails,
   }, renderBranchLattice(state));
   updateCodgerTutorial();
+}
+
+function handleBranchLatticeTabClick(event: MouseEvent) {
+  const target = event.target as HTMLElement;
+  const tab = target.closest<HTMLElement>("[data-party-lattice-member]");
+  if (!tab?.dataset.partyLatticeMember) return false;
+  selectLatticePartyMember(state, tab.dataset.partyLatticeMember);
+  updateBranchLattice();
+  return true;
 }
 
 function updateCodgerTutorial() {
@@ -261,7 +295,28 @@ function renderCharacterSelectScreen() {
     characterGrid: shell.characterGrid,
     characterDetail: shell.characterDetail,
     continueButton: shell.continueButton,
-  }, renderCharacterSelect(state.selectedClassId));
+  }, renderCharacterSelect(state));
+}
+
+function handleHudClick(event: MouseEvent) {
+  const target = event.target as HTMLElement;
+  const partySwitch = target.closest<HTMLElement>("[data-party-switch-member]");
+  if (partySwitch?.dataset.partySwitchMember) {
+    if (state.party.pendingTargetedSpecial) {
+      handleEvents(castPendingPartyTargetedSpecial(state, partySwitch.dataset.partySwitchMember));
+    } else {
+      handleEvents(setActivePartyMember(state, partySwitch.dataset.partySwitchMember));
+    }
+    updateHud();
+    return;
+  }
+
+  const partySpecial = target.closest<HTMLElement>("[data-party-special-member]");
+  const memberId = partySpecial?.dataset.partySpecialMember;
+  const specialIndex = Number(partySpecial?.dataset.partySpecialIndex);
+  if (!memberId || !Number.isFinite(specialIndex)) return;
+  handleEvents(castPartySpecial(state, memberId, specialIndex));
+  updateHud();
 }
 
 function refreshSaveControls() {
@@ -584,40 +639,44 @@ function firstOpenSlot(slots: Array<string | null>) {
 }
 
 function branchSlots(kind: BranchDragKind) {
+  const member = selectedLatticePartyMember(state);
   return kind === "ability"
-    ? state.combat.branchLattice.abilitySlotIds
-    : state.combat.branchLattice.modifierSlotIds;
+    ? member.branchLattice.abilitySlotIds
+    : member.branchLattice.modifierSlotIds;
 }
 
 function hasBranchOption(kind: BranchDragKind, optionId: string) {
-  const frame = branchLatticeFrame(state);
+  const frame = branchLatticeFrame(state, selectedLatticePartyMember(state).id);
   return kind === "ability"
     ? frame.latticeAbilityOptions.some((option) => option.id === optionId)
     : frame.modifierOptions.some((option) => option.id === optionId);
 }
 
 function selectBranchSlot(kind: BranchDragKind, slotIndex: number) {
+  const branchLattice = selectedLatticePartyMember(state).branchLattice;
   if (kind === "ability") {
-    state.combat.branchLattice.selectedAbilitySlot = slotIndex;
-    state.combat.branchLattice.selectedModifierSlot = null;
+    branchLattice.selectedAbilitySlot = slotIndex;
+    branchLattice.selectedModifierSlot = null;
   } else {
-    state.combat.branchLattice.selectedModifierSlot = slotIndex;
-    state.combat.branchLattice.selectedAbilitySlot = null;
+    branchLattice.selectedModifierSlot = slotIndex;
+    branchLattice.selectedAbilitySlot = null;
   }
 }
 
 function commitBranchLatticeChange() {
-  state.combat.autoLoop = createAutoAttackLoopState();
+  selectedLatticePartyMember(state).autoLoop = createAutoAttackLoopState();
+  syncActiveMemberFromCombat(state);
   updateBranchLattice();
   updateHud();
 }
 
 function assignBranchOption(kind: BranchDragKind, optionId: string, targetSlot?: number) {
   if (!hasBranchOption(kind, optionId)) return;
+  const branchLattice = selectedLatticePartyMember(state).branchLattice;
   const slots = branchSlots(kind);
   const selectedSlot = kind === "ability"
-    ? state.combat.branchLattice.selectedAbilitySlot
-    : state.combat.branchLattice.selectedModifierSlot;
+    ? branchLattice.selectedAbilitySlot
+    : branchLattice.selectedModifierSlot;
   const slotIndex = targetSlot ?? selectedSlot ?? firstOpenSlot(slots);
   slots.forEach((slotOptionId, index) => {
     if (index !== slotIndex && slotOptionId === optionId) slots[index] = null;
@@ -656,15 +715,17 @@ function assignBranchModifier(optionId: string) {
 }
 
 function clearSelectedBranchModifier() {
-  const selectedSlot = state.combat.branchLattice.selectedModifierSlot;
+  const selectedSlot = selectedLatticePartyMember(state).branchLattice.selectedModifierSlot;
   if (selectedSlot === null) return;
   clearBranchSlot("modifier", selectedSlot);
 }
 
 function clearBranchLatticeAssignments() {
-  state.combat.branchLattice.abilitySlotIds = state.combat.branchLattice.abilitySlotIds.map(() => null);
-  state.combat.branchLattice.modifierSlotIds = state.combat.branchLattice.modifierSlotIds.map(() => null);
-  state.combat.autoLoop = createAutoAttackLoopState();
+  const member = selectedLatticePartyMember(state);
+  member.branchLattice.abilitySlotIds = member.branchLattice.abilitySlotIds.map(() => null);
+  member.branchLattice.modifierSlotIds = member.branchLattice.modifierSlotIds.map(() => null);
+  member.autoLoop = createAutoAttackLoopState();
+  syncActiveMemberFromCombat(state);
   updateBranchLattice();
   updateHud();
 }
@@ -750,7 +811,7 @@ function handleClassCardClick(event: Event) {
   const card = (event.target as HTMLElement).closest<HTMLButtonElement>(".character-card");
   const classId = card?.dataset.classId as ClassId | undefined;
   if (!classId || !characterClasses[classId]) return;
-  state.selectedClassId = classId;
+  togglePartyClassSelection(state, classId);
   renderCharacterSelectScreen();
 }
 
@@ -784,7 +845,8 @@ function handleKeyDown(event: KeyboardEvent) {
     if (event.code === "KeyP") {
       event.preventDefault();
       if (!event.repeat) {
-        state.combat.branchLattice.isPreviewOpen = !state.combat.branchLattice.isPreviewOpen;
+        const branchLattice = selectedLatticePartyMember(state).branchLattice;
+        branchLattice.isPreviewOpen = !branchLattice.isPreviewOpen;
         updateBranchLattice();
       }
       return;
@@ -867,6 +929,17 @@ function handleKeyDown(event: KeyboardEvent) {
   }
 
   if (state.ui.isPaused) return;
+
+  if (/^F[1-4]$/.test(event.code) && isGameplayVisible(state)) {
+    event.preventDefault();
+    const index = Number(event.code.slice(1)) - 1;
+    const member = state.party.members[index];
+    if (member) {
+      handleEvents(setActivePartyMember(state, member.id));
+      updateHud();
+    }
+    return;
+  }
 
   if (event.code === "KeyI" && isGameplayVisible(state)) {
     event.preventDefault();
@@ -1009,7 +1082,7 @@ function handleBranchDragStart(event: DragEvent) {
   const abilitySlot = target.closest<HTMLElement>("[data-branch-ability-slot]");
   if (abilitySlot?.dataset.branchAbilitySlot) {
     const fromSlot = Number(abilitySlot.dataset.branchAbilitySlot);
-    const optionId = state.combat.branchLattice.abilitySlotIds[fromSlot];
+    const optionId = selectedLatticePartyMember(state).branchLattice.abilitySlotIds[fromSlot];
     if (!optionId) return;
     setBranchDragPayload(event, { kind: "ability", optionId, source: "slot", fromSlot });
     setBranchDragImage(event, abilitySlot);
@@ -1020,7 +1093,7 @@ function handleBranchDragStart(event: DragEvent) {
   const modifierSlot = target.closest<HTMLElement>("[data-branch-modifier-slot]");
   if (modifierSlot?.dataset.branchModifierSlot) {
     const fromSlot = Number(modifierSlot.dataset.branchModifierSlot);
-    const optionId = state.combat.branchLattice.modifierSlotIds[fromSlot];
+    const optionId = selectedLatticePartyMember(state).branchLattice.modifierSlotIds[fromSlot];
     if (!optionId) return;
     setBranchDragPayload(event, { kind: "modifier", optionId, source: "slot", fromSlot });
     setBranchDragImage(event, modifierSlot);
@@ -1115,6 +1188,8 @@ shell.saveGameButton.addEventListener("click", saveCurrentGame);
 shell.debugTeleportButton.addEventListener("click", teleportToSelectedDebugEncounter);
 shell.debugStarterGearButton.addEventListener("click", equipDebugStarterGear);
 shell.inventoryCloseButton.addEventListener("click", closeInventory);
+shell.inventoryMenu.addEventListener("click", handleInventoryClick);
+shell.inventoryMenu.addEventListener("change", handleInventoryChange);
 shell.lootCloseButton.addEventListener("click", closeLootMenu);
 shell.lootTakeAllButton.addEventListener("click", takeAllLoot);
 shell.branchLatticeCloseButton.addEventListener("click", () => closeBranchLattice());
@@ -1122,6 +1197,7 @@ shell.codgerTutorialPrimaryButton.addEventListener("click", advanceCodgerTutoria
 shell.codgerTutorialSecondaryButton.addEventListener("click", skipCurrentCodgerTutorial);
 initializePauseTabs(shell, (tabName) => selectPauseTab(shell, tabName));
 shell.characterGrid.addEventListener("click", handleClassCardClick);
+shell.hud.addEventListener("click", handleHudClick);
 shell.branchLatticeMenu.addEventListener("dragstart", handleBranchDragStart);
 shell.branchLatticeMenu.addEventListener("dragover", handleBranchDragOver);
 shell.branchLatticeMenu.addEventListener("dragleave", (event) => {
@@ -1130,6 +1206,7 @@ shell.branchLatticeMenu.addEventListener("dragleave", (event) => {
 shell.branchLatticeMenu.addEventListener("drop", handleBranchDrop);
 shell.branchLatticeMenu.addEventListener("dragend", handleBranchDragEnd);
 shell.branchLatticeMenu.addEventListener("click", (event) => {
+  if (handleBranchLatticeTabClick(event)) return;
   if (suppressBranchClick) {
     event.preventDefault();
     return;
@@ -1147,15 +1224,17 @@ shell.branchLatticeMenu.addEventListener("click", (event) => {
   }
   const abilitySlot = target.closest<HTMLElement>("[data-branch-ability-slot]");
   if (abilitySlot?.dataset.branchAbilitySlot) {
-    state.combat.branchLattice.selectedAbilitySlot = Number(abilitySlot.dataset.branchAbilitySlot);
-    state.combat.branchLattice.selectedModifierSlot = null;
+    const branchLattice = selectedLatticePartyMember(state).branchLattice;
+    branchLattice.selectedAbilitySlot = Number(abilitySlot.dataset.branchAbilitySlot);
+    branchLattice.selectedModifierSlot = null;
     updateBranchLattice();
     return;
   }
   const modifierSlot = target.closest<HTMLElement>("[data-branch-modifier-slot]");
   if (modifierSlot?.dataset.branchModifierSlot) {
-    state.combat.branchLattice.selectedModifierSlot = Number(modifierSlot.dataset.branchModifierSlot);
-    state.combat.branchLattice.selectedAbilitySlot = null;
+    const branchLattice = selectedLatticePartyMember(state).branchLattice;
+    branchLattice.selectedModifierSlot = Number(modifierSlot.dataset.branchModifierSlot);
+    branchLattice.selectedAbilitySlot = null;
     updateBranchLattice();
   }
 });
@@ -1174,6 +1253,14 @@ const renderAssetsReady = loadRenderAssets().then((assets) => {
     if (lootCorpseAtWorldPoint(worldPoint)) {
       openLootMenu();
       return;
+    }
+    if (state.party.pendingTargetedSpecial) {
+      const clickedMember = partyMemberAtWorldPoint(state, worldPoint);
+      if (clickedMember) {
+        handleEvents(castPendingPartyTargetedSpecial(state, clickedMember.id));
+        updateHud();
+        return;
+      }
     }
     handleEvents(isEnemyAtWorldPoint(state, worldPoint) ? lockTarget(state) : clearTarget(state));
   });

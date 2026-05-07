@@ -1,4 +1,5 @@
-import { castSpecial, updateAutoAttack } from "../src/game/combat/abilities";
+import { castPartySpecial, castPendingPartyTargetedSpecial, castSpecial, updateAutoAttack } from "../src/game/combat/abilities";
+import { updatePartyCompanions } from "../src/game/combat/party-ai";
 import {
   canEquipDropToSlot,
   canEquipInventoryItemToSlot,
@@ -11,7 +12,7 @@ import {
   unequipGearSlot,
 } from "../src/game/combat/gear";
 import { debugEncounterOptions, teleportToDebugEncounter } from "../src/game/debug";
-import { dealEnemyDamage, defeatPlayer } from "../src/game/combat/damage";
+import { dealEnemyDamage, dealPartyMemberDamage, defeatPlayer } from "../src/game/combat/damage";
 import { clampToArena } from "../src/game/world/collision";
 import { world } from "../src/game/world/arena";
 import { distance } from "../src/game/math";
@@ -36,6 +37,9 @@ import {
   createFrameGear,
   createInitialGameState,
   createStartingAmulet,
+  setActivePartyMember,
+  togglePartyClassSelection,
+  withPartyMemberAliases,
   type GameEvent,
 } from "../src/game/state";
 
@@ -62,6 +66,125 @@ assert(state.combat.equippedItems.helmet, "debug starter gear should equip a hel
 assert(state.combat.equippedItems.ringOne && state.combat.equippedItems.ringTwo, "debug starter gear should equip both rings");
 assert(state.combat.equippedItems.amulet?.frame.weaponSpecials.some((special) => special.id === "motherspin"), "debug starter gear amulet should grant Motherspin as a special");
 assert(activeWeaponSpecials(state).some((special) => special.id === "motherspin"), "active specials should include specials granted by non-weapon gear");
+
+const partyState = createInitialGameState("warrior");
+assert(togglePartyClassSelection(partyState, "mage"), "implemented mage should be addable to the party");
+assert(togglePartyClassSelection(partyState, "cleric"), "implemented cleric should be addable to the party");
+assert(!togglePartyClassSelection(partyState, "ranger"), "planned ranger should not be addable to the v1 party");
+assert(partyState.party.members.length === 3, "party picker should keep implemented unique members");
+const mageMember = partyState.party.members.find((member) => member.classId === "mage");
+const clericMember = partyState.party.members.find((member) => member.classId === "cleric");
+assert(mageMember && clericMember, "party should contain mage and cleric members");
+setActivePartyMember(partyState, mageMember.id);
+assert(partyState.player.classId === "mage", "switching party members should update the active player alias");
+withPartyMemberAliases(partyState, clericMember.id, () => {
+  grantFullStarterGear(partyState);
+});
+assert(clericMember.equippedItems.weapon?.name.includes("Charm"), "gear edits through member aliases should apply to that member");
+partyState.enemy.visible = true;
+partyState.enemy.state = "idle";
+partyState.enemy.health = partyState.enemy.maxHealth;
+partyState.enemy.x = partyState.player.x + 120;
+partyState.enemy.y = partyState.player.y;
+partyState.combat.targetLocked = true;
+partyState.player.meter = partyState.player.maxMeter;
+castSpecial(partyState, 0);
+assert(partyState.party.motherLoadWindow.isActive, "active member special should prime party Mother Load");
+clericMember.meter = clericMember.maxMeter;
+clericMember.x = partyState.enemy.x - 80;
+clericMember.y = partyState.enemy.y;
+mageMember.health = Math.max(1, mageMember.maxHealth - 44);
+const mageHealthBeforeClericHeal = mageMember.health;
+const clericReadiedEvents = withPartyMemberAliases(partyState, clericMember.id, () => castSpecial(partyState, 0));
+assert(partyState.party.pendingTargetedSpecial?.casterMemberId === clericMember.id, "cleric special should open a pending party-target window");
+assert(clericReadiedEvents.some((event) => event.kind === "log" && event.message === "Mother's Healing readied"), "first cleric heal tap should ask for a party target");
+const clericAutoHealEvents = withPartyMemberAliases(partyState, clericMember.id, () => castSpecial(partyState, 0));
+assert(mageMember.health > mageHealthBeforeClericHeal, "double-tapped cleric heal should restore the lowest-percent party member");
+assert(!partyState.party.pendingTargetedSpecial, "double-tapped cleric heal should clear the pending target window");
+assert(!partyState.party.motherLoadWindow.isActive, "cleric support healing should clear a primed Mother Load without triggering it");
+assert(clericAutoHealEvents.some((event) => event.kind === "log" && event.message === "Mother's Healing"), "cleric heal should emit a heal log");
+setActivePartyMember(partyState, mageMember.id);
+defeatPlayer(partyState, []);
+assert(partyState.player.lifeState === "alive", "downing the active member should auto-swap to another living party member");
+assert(partyState.party.members.some((member) => member.lifeState === "dead"), "the downed party member should remain down until combat recovery");
+
+const crossMemberMotherLoadState = createInitialGameState("warrior");
+assert(togglePartyClassSelection(crossMemberMotherLoadState, "mage"), "cross-member Mother Load smoke should create a mage companion");
+const crossMageMember = crossMemberMotherLoadState.party.members.find((member) => member.classId === "mage");
+assert(crossMageMember, "cross-member Mother Load smoke should find the mage companion");
+crossMemberMotherLoadState.enemy.visible = true;
+crossMemberMotherLoadState.enemy.state = "idle";
+crossMemberMotherLoadState.enemy.health = crossMemberMotherLoadState.enemy.maxHealth;
+crossMemberMotherLoadState.enemy.x = crossMemberMotherLoadState.player.x + 120;
+crossMemberMotherLoadState.enemy.y = crossMemberMotherLoadState.player.y;
+crossMemberMotherLoadState.combat.targetLocked = true;
+crossMemberMotherLoadState.player.meter = crossMemberMotherLoadState.player.maxMeter;
+castPartySpecial(crossMemberMotherLoadState, crossMemberMotherLoadState.player.id, 0);
+assert(crossMemberMotherLoadState.party.motherLoadWindow.isActive, "first character should prime a party-wide Mother Load");
+crossMageMember.x = crossMemberMotherLoadState.enemy.x - 92;
+crossMageMember.y = crossMemberMotherLoadState.enemy.y;
+crossMageMember.meter = crossMageMember.maxMeter;
+const moonfallBaseDamage = 48 + Math.ceil(crossMageMember.equippedGear.power * 0.75);
+const crossMoonfallEvents = castPartySpecial(crossMemberMotherLoadState, crossMageMember.id, 0);
+assert(
+  crossMoonfallEvents.some((event) => event.kind === "log" && event.message === "Mother Load triggered" && event.detail.includes("Moonfall")),
+  "second character's MotherLoad-tagged special should consume the party window",
+);
+assert(crossMemberMotherLoadState.combat.moonwellBeams.length === 1, "cross-character Moonfall should trigger the mage Mother Load moonwell");
+assert(crossMemberMotherLoadState.combat.verdantExplosions.length === 0, "cross-character Moonfall should not trigger the first character's warrior Mother Load visual");
+assert(crossMemberMotherLoadState.combat.pendingMoonfallCast?.ownerMemberId === crossMageMember.id, "cross-character Moonfall should be owned by the second caster");
+assert(crossMemberMotherLoadState.combat.pendingMoonfallCast.damage > moonfallBaseDamage, "cross-character Moonfall should receive its own Mother Load damage");
+assert(crossMemberMotherLoadState.party.motherLoadWindow.sourceAbilityName === "Moonfall", "second character's special should open the next Mother Load window");
+
+const partyAnimState = createInitialGameState("warrior");
+assert(togglePartyClassSelection(partyAnimState, "cleric"), "party animation smoke should create a companion");
+const aiClericMember = partyAnimState.party.members.find((member) => member.classId === "cleric");
+assert(aiClericMember, "party animation smoke should find the AI companion");
+aiClericMember.attackFlash = 0.4;
+aiClericMember.anim = "idle";
+updatePartyCompanions(partyAnimState, 0.016, []);
+assert(aiClericMember.anim === "attack1", "AI party members should resolve attack flashes into visible attack animations");
+updateSimulation(partyAnimState, createInputState(), 0.25, {
+  playerFrameCount: () => 4,
+  monsterFrameCount: () => 4,
+  moonfallFrameCount: () => 4,
+  codgerFrameCount: () => 4,
+});
+assert(aiClericMember.animFrame > 0, "AI party member animation frames should advance");
+
+const clericAiLatticeState = createInitialGameState("warrior");
+assert(togglePartyClassSelection(clericAiLatticeState, "cleric"), "cleric lattice AI smoke should create a companion");
+const latticeClericMember = clericAiLatticeState.party.members.find((member) => member.classId === "cleric");
+assert(latticeClericMember, "cleric lattice AI smoke should find the cleric companion");
+const clericBasicSlot = activeLatticeSequence(clericAiLatticeState, latticeClericMember.id)[0];
+assert(clericBasicSlot?.kind === "basic_attack_1", "cleric AI should default to the Basic Attack lattice slot");
+assert(clericBasicSlot.range >= 500, "cleric Basic Attack lattice slot should use ranged fireball distance");
+clericAiLatticeState.enemy.visible = true;
+clericAiLatticeState.enemy.state = "idle";
+clericAiLatticeState.enemy.health = clericAiLatticeState.enemy.maxHealth;
+clericAiLatticeState.combat.targetLocked = true;
+clericAiLatticeState.enemy.x = latticeClericMember.x + 360;
+clericAiLatticeState.enemy.y = latticeClericMember.y;
+const clericAiLatticeEvents: GameEvent[] = [];
+updatePartyCompanions(clericAiLatticeState, 0.016, clericAiLatticeEvents);
+assert(
+  clericAiLatticeState.combat.pendingMagicMissileCast?.ownerMemberId === latticeClericMember.id,
+  "cleric AI should execute its auto-ability lattice chain and queue a fireball",
+);
+assert(
+  clericAiLatticeState.combat.pendingMagicMissileCast?.visual === "clericFireball",
+  "cleric AI lattice attack should use the cleric fireball visual",
+);
+
+const partyWipeState = createInitialGameState("warrior");
+assert(togglePartyClassSelection(partyWipeState, "mage"), "party wipe smoke should create a two-member party");
+const partyWipeCompanion = partyWipeState.party.members.find((member) => member.id !== partyWipeState.player.id);
+assert(partyWipeCompanion, "party wipe smoke should have a companion");
+partyWipeCompanion.lifeState = "dead";
+partyWipeCompanion.health = 0;
+dealPartyMemberDamage(partyWipeState, partyWipeState.player, partyWipeState.player.maxHealth, "Smoke wipe", []);
+assert(partyWipeState.combat.playerRespawnTimer > 0, "damage helper should trigger the party wipe respawn flow when all members are downed");
+
 const debugOptions = debugEncounterOptions();
 assert(debugOptions.length >= 5, "debug menu should expose authored encounters");
 teleportToDebugEncounter(state, debugOptions[2].encounterIndex);
@@ -662,44 +785,22 @@ assert(
   "Mother Load special consumption should emit a log event",
 );
 
-const clericMotherLoadState = createInitialGameState("cleric");
-clericMotherLoadState.player.lifeState = "alive";
-clericMotherLoadState.player.meter = clericMotherLoadState.player.maxMeter;
-clericMotherLoadState.enemy.state = "idle";
-clericMotherLoadState.enemy.visible = true;
-clericMotherLoadState.enemy.health = clericMotherLoadState.enemy.maxHealth;
-clericMotherLoadState.enemy.x = clericMotherLoadState.player.x + 80;
-clericMotherLoadState.enemy.y = clericMotherLoadState.player.y;
-const clericRadiantEvents = castSpecial(clericMotherLoadState, 0);
-assert(clericMotherLoadState.combat.motherLoadWindow.isActive, "Radiant Brand should prime Mother Load");
-assert(
-  clericRadiantEvents.some((event) => event.kind === "log" && event.message === "Radiant Brand Mother Load"),
-  "MotherLoad-tagged cleric special should log the primed window",
-);
-const clericWardEvents = castSpecial(clericMotherLoadState, 1);
-assert(!clericMotherLoadState.combat.motherLoadWindow.isActive, "Ward Pulse should clear Mother Load without triggering it");
-assert(
-  !clericWardEvents.some((event) => event.kind === "log" && event.message === "Mother Load triggered"),
-  "untagged Ward Pulse should not trigger Mother Load",
-);
-clericMotherLoadState.player.meter = clericMotherLoadState.player.maxMeter;
-const unprimedJudgmentEvents = castSpecial(clericMotherLoadState, 2);
-assert(clericMotherLoadState.combat.motherLoadWindow.isActive, "Judgment should prime Mother Load when no window is active");
-assert(
-  !unprimedJudgmentEvents.some((event) => event.kind === "log" && event.message === "Mother Load triggered"),
-  "Judgment should not trigger Mother Load without a previous tagged special",
-);
-clericMotherLoadState.combat.cooldowns["radiant-brand"] = 0;
-clericMotherLoadState.player.meter = clericMotherLoadState.player.maxMeter;
-castSpecial(clericMotherLoadState, 0);
-clericMotherLoadState.combat.cooldowns.judgment = 0;
-clericMotherLoadState.player.meter = clericMotherLoadState.player.maxMeter;
-const primedJudgmentEvents = castSpecial(clericMotherLoadState, 2);
-assert(clericMotherLoadState.combat.motherLoadWindow.isActive, "empowered Judgment should prime the next Mother Load window");
-assert(
-  primedJudgmentEvents.some((event) => event.kind === "log" && event.message === "Mother Load triggered"),
-  "Judgment should trigger Mother Load when preceded by a tagged special",
-);
+const clericHealState = createInitialGameState("cleric");
+assert(activeWeaponSpecials(clericHealState).length === 1, "cleric starting weapon should expose Mother's Healing as its default special");
+assert(activeWeaponSpecials(clericHealState)[0].id === "mothers-healing", "cleric starting special should be Mother's Healing");
+assert(togglePartyClassSelection(clericHealState, "mage"), "cleric heal smoke should create a mage companion");
+const clericHealMage = clericHealState.party.members.find((member) => member.classId === "mage");
+assert(clericHealMage, "cleric heal smoke should find the mage companion");
+clericHealState.player.meter = clericHealState.player.maxMeter;
+clericHealMage.health = Math.max(1, clericHealMage.maxHealth - 28);
+const clericTargetReadiedEvents = castSpecial(clericHealState, 0);
+assert(clericHealState.party.pendingTargetedSpecial?.casterMemberId === clericHealState.player.id, "single-tap Mother's Healing should wait for a selected party target");
+assert(clericTargetReadiedEvents.some((event) => event.kind === "log" && event.message === "Mother's Healing readied"), "single-tap Mother's Healing should log the targeting prompt");
+const clericMageHealthBeforeTargetedHeal = clericHealMage.health;
+const clericTargetedHealEvents = castPendingPartyTargetedSpecial(clericHealState, clericHealMage.id);
+assert(clericHealMage.health > clericMageHealthBeforeTargetedHeal, "targeted Mother's Healing should heal the selected party member");
+assert(clericHealState.combat.clericHealEffects.some((effect) => effect.targetMemberId === clericHealMage.id), "targeted Mother's Healing should spawn a heal envelope effect");
+assert(clericTargetedHealEvents.some((event) => event.kind === "log" && event.message === "Mother's Healing"), "targeted Mother's Healing should emit a heal log");
 
 const ringState = createInitialGameState("warrior");
 let ringDrop = generateGear("warrior");

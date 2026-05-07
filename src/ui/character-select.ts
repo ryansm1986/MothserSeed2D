@@ -1,4 +1,5 @@
 import { characterClasses, characterOrder } from "../game/content/classes";
+import type { GameState } from "../game/state";
 import type { ClassId } from "../game/types";
 
 export type CharacterSelectViewModel = {
@@ -8,11 +9,14 @@ export type CharacterSelectViewModel = {
   canContinue: boolean;
 };
 
-export function renderCharacterSelect(selectedClassId: ClassId): CharacterSelectViewModel {
+export function renderCharacterSelect(selectedClassIdOrState: ClassId | GameState): CharacterSelectViewModel {
+  const state = typeof selectedClassIdOrState === "string" ? null : selectedClassIdOrState;
+  const selectedClassId = typeof selectedClassIdOrState === "string" ? selectedClassIdOrState : selectedClassIdOrState.selectedClassId;
+  const selectedPartyClassIds = new Set(state?.party.members.map((member) => member.classId) ?? [selectedClassId]);
   const gridHtml = characterOrder
     .map((id) => {
       const option = characterClasses[id];
-      const selected = option.id === selectedClassId;
+      const selected = selectedPartyClassIds.has(option.id);
       const portrait = option.portraitUrl
         ? `<img src="${option.portraitUrl}" alt="" />`
         : `<span>${option.glyph}</span>`;
@@ -28,6 +32,7 @@ export function renderCharacterSelect(selectedClassId: ClassId): CharacterSelect
           <div class="card-copy">
             <span>${option.status}</span>
             <strong>${option.name}</strong>
+            ${selected ? `<em>In Party</em>` : ""}
           </div>
         </button>
       `;
@@ -55,7 +60,9 @@ export function renderCharacterSelect(selectedClassId: ClassId): CharacterSelect
         .join("")}
     </div>
     <div class="detail-note">
-      ${currentClass.implemented ? "Ready for the current prototype." : "Class slot planned; combat kit is a placeholder."}
+      ${state
+        ? `Party ${state.party.members.length} / 4. Select implemented paths to add or remove them.`
+        : currentClass.implemented ? "Ready for the current prototype." : "Class slot planned; combat kit is a placeholder."}
     </div>
   `;
 
@@ -63,7 +70,7 @@ export function renderCharacterSelect(selectedClassId: ClassId): CharacterSelect
     gridHtml,
     detailHtml,
     detailAccent: currentClass.accent,
-    canContinue: currentClass.implemented,
+    canContinue: state ? state.party.members.length > 0 : currentClass.implemented,
   };
 }
 

@@ -13,7 +13,7 @@ FFMPEG = os.path.join(KRITA_BIN, "ffmpeg.exe")
 
 SOURCE_DIR = os.path.join(ROOT, "assets", "characters", "green_warrior")
 OUTPUT_DIR = os.path.join(ROOT, "dist", "sprite-previews", "warrior")
-GAME_OUTPUT_DIR = os.path.join(ROOT, "assets", "characters", "warrior", "animated")
+GAME_OUTPUT_DIR = os.path.join(OUTPUT_DIR, "runtime_frames")
 LOG_PATH = os.path.join(ROOT, "dist", "sprite-previews", "kritarunner.log")
 
 DIRECTIONS = ("down", "left", "right", "up")
@@ -202,7 +202,7 @@ def main():
         print(f"Wrote {len(written)} preview animations to {OUTPUT_DIR}")
     else:
         print("Skipped preview animation export because ffmpeg was unavailable")
-    print(f"Wrote game frames to {GAME_OUTPUT_DIR}")
+    print(f"Wrote preview frame copies to {GAME_OUTPUT_DIR}")
     print(f"Manifest: {manifest_path}")
     log(f"wrote {len(written)} preview animations from green_warrior")
 

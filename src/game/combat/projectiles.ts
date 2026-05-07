@@ -4,8 +4,8 @@ import { obsidianReliquaryFight } from "../content/monster-fights/obsidian-reliq
 import { abyssalBellwraithFight } from "../content/monster-fights/abyssal-bellwraith.fight";
 import { briarheartSovereignFight } from "../content/monster-fights/briarheart-sovereign.fight";
 import { woundclockArbiterFight } from "../content/monster-fights/woundclock-arbiter.fight";
-import { applyEnemyChain, dealEnemyDamage, dealSpecificEnemyDamage, defeatPlayer } from "./damage";
-import { allEnemies, livingEnemies, logEvent, soundEvent, type EnemyState, type GameEvent, type GameState } from "../state";
+import { applyChain, applyEnemyChain, dealEnemyDamage, dealPartyMemberDamage, dealSpecificEnemyDamage } from "./damage";
+import { allEnemies, getPartyMember, livingEnemies, logEvent, soundEvent, type EnemyState, type GameEvent, type GameState, type PartyMemberState } from "../state";
 import type { CardinalDirectionName, Vec2 } from "../types";
 
 export const magicMissileCastTiming = {
@@ -60,6 +60,9 @@ export const moonveilFlourishTiming = {
 export const moonBurstAnimationRate = 0.075;
 export const moonBurstDuration = 0.78;
 export const moonBurstFrameScale = 0.78;
+export const clericHealAnimationRate = 0.085;
+export const clericHealEffectDuration = 0.72;
+export const clericHealFrameScale = 0.56;
 export const warriorSkillAnimationRate = 0.095;
 export const rootbreakerShockwaveDuration = 0.58;
 export const thornwallCounterDuration = 0.62;
@@ -84,19 +87,66 @@ export function updatePendingMagicMissileCast(state: GameState, delta: number) {
 
   if (pendingCast.timer > 0) return;
 
-  const { damage } = pendingCast;
+  const { chainDuration, chainTag, damage, impactLabel, visual } = pendingCast;
   state.combat.pendingMagicMissileCast = null;
-  if (!state.combat.targetLocked || state.player.lifeState !== "alive" || state.enemy.health <= 0 || state.enemy.state === "dead") return;
-  spawnMagicMissile(state, damage);
+  const owner = getPartyMember(state, pendingCast.ownerMemberId) ?? state.player;
+  if (!state.combat.targetLocked || owner.lifeState !== "alive" || state.enemy.health <= 0 || state.enemy.state === "dead") return;
+  spawnMagicMissile(state, damage, owner, visual, impactLabel, chainTag, chainDuration);
 }
 
-export function spawnMagicMissile(state: GameState, damage: number) {
-  const castDirection = { x: state.enemy.x - state.player.x, y: state.enemy.y - state.player.y };
+function firstPartyMemberHit(state: GameState, source: Vec2, radius: number) {
+  return state.party.members.find((member) =>
+    member.lifeState === "alive"
+    && member.invulnerableTime <= 0
+    && distance(source, member) <= member.radius + radius,
+  ) ?? null;
+}
+
+function firstPartyMemberInRadiusBand(state: GameState, source: Vec2, minRadius: number, radius: number) {
+  return state.party.members.find((member) => {
+    if (member.lifeState !== "alive" || member.invulnerableTime > 0) return false;
+    const memberDistance = distance(source, member);
+    return memberDistance >= minRadius - member.radius && memberDistance <= radius + member.radius;
+  }) ?? null;
+}
+
+function firstPartyMemberOnRing(state: GameState, source: Vec2, radius: number, band: number) {
+  return state.party.members.find((member) =>
+    member.lifeState === "alive"
+    && member.invulnerableTime <= 0
+    && Math.abs(distance(source, member) - radius) <= member.radius + band,
+  ) ?? null;
+}
+
+function hitPartyMemberWithCircle(
+  state: GameState,
+  source: Vec2,
+  radius: number,
+  damage: number,
+  label: string,
+  events: GameEvent[],
+) {
+  const hitMember = firstPartyMemberHit(state, source, radius);
+  if (!hitMember) return false;
+  dealPartyMemberDamage(state, hitMember, damage, label, events);
+  return true;
+}
+
+export function spawnMagicMissile(
+  state: GameState,
+  damage: number,
+  owner: PartyMemberState = state.player,
+  visual: "magicMissile" | "clericFireball" = "magicMissile",
+  impactLabel = "Magic Missile",
+  chainTag?: string,
+  chainDuration?: number,
+) {
+  const castDirection = { x: state.enemy.x - owner.x, y: state.enemy.y - owner.y };
   if (lengthSq(castDirection) > 0.001) {
     normalize(castDirection);
   } else {
-    castDirection.x = state.player.facing.x;
-    castDirection.y = state.player.facing.y;
+    castDirection.x = owner.facing.x;
+    castDirection.y = owner.facing.y;
   }
   const castOffset = {
     x: castDirection.x * 24,
@@ -104,8 +154,13 @@ export function spawnMagicMissile(state: GameState, damage: number) {
   };
 
   state.combat.magicMissiles.push({
-    x: state.player.x + castOffset.x,
-    y: state.player.y + castOffset.y,
+    ownerMemberId: owner.id,
+    visual,
+    impactLabel,
+    chainTag,
+    chainDuration,
+    x: owner.x + castOffset.x,
+    y: owner.y + castOffset.y,
     rotation: Math.atan2(castDirection.y, castDirection.x),
     speed: 640,
     damage,
@@ -129,14 +184,41 @@ export function updateMagicMissiles(state: GameState, delta: number, events: Gam
 
       if (distance(missile, state.enemy) <= state.enemy.radius + 18) {
         state.combat.magicMissiles.splice(index, 1);
-        dealEnemyDamage(state, missile.damage, "Magic Missile", events);
-        state.player.meter = Math.min(state.player.maxMeter, state.player.meter + 7);
+        dealEnemyDamage(state, missile.damage, missile.impactLabel ?? "Magic Missile", events);
+        if (missile.chainTag) applyChain(state, missile.chainTag, missile.chainDuration ?? 3);
+        const owner = getPartyMember(state, missile.ownerMemberId) ?? state.player;
+        owner.meter = Math.min(owner.maxMeter, owner.meter + 7);
         continue;
       }
     }
 
     if (missile.ttl <= 0) {
       state.combat.magicMissiles.splice(index, 1);
+    }
+  }
+}
+
+export function spawnClericHealEffect(state: GameState, target: PartyMemberState) {
+  state.combat.clericHealEffects.push({
+    targetMemberId: target.id,
+    x: target.x,
+    y: target.y,
+    timer: 0,
+    duration: clericHealEffectDuration,
+  });
+}
+
+export function updateClericHealEffects(state: GameState, delta: number) {
+  for (let index = state.combat.clericHealEffects.length - 1; index >= 0; index -= 1) {
+    const effect = state.combat.clericHealEffects[index];
+    effect.timer += delta;
+    const target = getPartyMember(state, effect.targetMemberId);
+    if (target) {
+      effect.x = target.x;
+      effect.y = target.y;
+    }
+    if (effect.timer >= effect.duration) {
+      state.combat.clericHealEffects.splice(index, 1);
     }
   }
 }
@@ -185,17 +267,12 @@ export function updateEnemyRockThrows(state: GameState, delta: number, events: G
     projectile.y += projectile.vy * delta;
     projectile.rotation += projectile.spin * delta;
 
-    if (
-      state.player.lifeState === "alive"
-      && state.player.invulnerableTime <= 0
-      && distance(projectile, state.player) <= state.player.radius + projectile.radius
-    ) {
+    const hitMember = firstPartyMemberHit(state, projectile, projectile.radius);
+    if (hitMember) {
       state.combat.enemyRockThrows.splice(index, 1);
-      state.player.health = Math.max(0, state.player.health - projectile.damage);
-      state.player.anim = "damage";
       if (projectile.ownerMonsterId === "moss_golem") events.push(soundEvent("mossGolemRockImpact"));
       events.push(logEvent(`Rock throw: ${projectile.damage}`, "The boulder found its mark"));
-      if (state.player.health <= 0) defeatPlayer(state, events);
+      dealPartyMemberDamage(state, hitMember, projectile.damage, "Rock throw", events);
       continue;
     }
 
@@ -238,18 +315,12 @@ export function updateShroomSporeClouds(state: GameState, delta: number, events:
       cloud.y += toPlayer.y * shroomSporeCloudSpeed * delta;
     }
 
-    if (
-      state.player.lifeState === "alive"
-      && state.player.invulnerableTime <= 0
-      && cloud.hitTimer <= 0
-      && distance(cloud, state.player) <= state.player.radius + cloud.radius * 0.72
-    ) {
+    const hitMember = cloud.hitTimer <= 0 ? firstPartyMemberHit(state, cloud, cloud.radius * 0.72) : null;
+    if (hitMember) {
       cloud.hitTimer = 0.8;
-      state.player.health = Math.max(0, state.player.health - cloud.damage);
-      state.player.anim = "damage";
       events.push(soundEvent("shroomSporeCloud"));
       events.push(logEvent(`Poison spores: ${cloud.damage}`, "The cloud clings to you"));
-      if (state.player.health <= 0) defeatPlayer(state, events);
+      dealPartyMemberDamage(state, hitMember, cloud.damage, "Poison spores", events);
     }
 
     if (cloud.timer >= cloud.duration) {
@@ -305,7 +376,8 @@ export function updateShroomlings(state: GameState, delta: number, events: GameE
       shroomling.y += shroomling.vy * delta;
       shroomling.direction = cardinalDirectionFromVector({ x: shroomling.vx, y: shroomling.vy });
     } else {
-      const toPlayer = { x: state.player.x - shroomling.x, y: state.player.y - shroomling.y };
+      const chaseTarget = state.player.lifeState === "alive" ? state.player : state.party.members.find((member) => member.lifeState === "alive") ?? state.player;
+      const toPlayer = { x: chaseTarget.x - shroomling.x, y: chaseTarget.y - shroomling.y };
       const playerDistance = Math.hypot(toPlayer.x, toPlayer.y);
       if (lengthSq(toPlayer) > 0.001) {
         normalize(toPlayer);
@@ -314,8 +386,8 @@ export function updateShroomlings(state: GameState, delta: number, events: GameE
         shroomling.direction = cardinalDirectionFromVector(toPlayer);
       }
       if (
-        state.player.lifeState === "alive"
-        && playerDistance > state.player.radius + shroomling.radius + 18
+        chaseTarget.lifeState === "alive"
+        && playerDistance > chaseTarget.radius + shroomling.radius + 18
         && shroomling.chaseChompTimer <= 0
       ) {
         shroomling.chaseChompTimer = shroomlingChaseChompInterval;
@@ -323,19 +395,13 @@ export function updateShroomlings(state: GameState, delta: number, events: GameE
       }
     }
 
-    if (
-      state.player.lifeState === "alive"
-      && state.player.invulnerableTime <= 0
-      && shroomling.attackTimer <= 0
-      && distance(shroomling, state.player) <= state.player.radius + shroomling.radius
-    ) {
+    const hitMember = shroomling.attackTimer <= 0 ? firstPartyMemberHit(state, shroomling, shroomling.radius) : null;
+    if (hitMember) {
       shroomling.attackTimer = 0.7;
       shroomling.chaseChompTimer = shroomlingChaseChompInterval;
-      state.player.health = Math.max(0, state.player.health - shroomling.damage);
-      state.player.anim = "damage";
       events.push(soundEvent("shroomlingChomp"));
       events.push(logEvent(`Shroomling bite: ${shroomling.damage}`, "The tossed cap snaps at your heels"));
-      if (state.player.health <= 0) defeatPlayer(state, events);
+      dealPartyMemberDamage(state, hitMember, shroomling.damage, "Shroomling bite", events);
     }
 
     if (shroomling.timer >= shroomling.duration) {
@@ -420,19 +486,13 @@ export function updateTreeGoblinHeads(state: GameState, delta: number, events: G
       head.y = orbitPoint.y + (owner.y - 48 - orbitPoint.y) * eased;
     }
 
-    if (
-      head.timer < treeGoblinHeadReturnStart
-      && state.player.lifeState === "alive"
-      && state.player.invulnerableTime <= 0
-      && head.hitTimer <= 0
-      && distance(head, state.player) <= state.player.radius + head.radius
-    ) {
+    const hitMember = head.timer < treeGoblinHeadReturnStart && head.hitTimer <= 0
+      ? firstPartyMemberHit(state, head, head.radius)
+      : null;
+    if (hitMember) {
       head.hitTimer = 0.52;
-      state.player.health = Math.max(0, state.player.health - head.damage);
-      state.player.anim = "damage";
       events.push(soundEvent("treeGoblinHeadHit"));
-      events.push(logEvent(`Flying head: ${head.damage}`, "The spinning head clips you"));
-      if (state.player.health <= 0) defeatPlayer(state, events);
+      dealPartyMemberDamage(state, hitMember, head.damage, "Flying head", events);
     }
 
     if (head.timer >= head.duration) {
@@ -586,17 +646,11 @@ function updateNightbloomProjectileArray(
     projectile.x += projectile.vx * delta;
     projectile.y += projectile.vy * delta;
 
-    if (
-      state.player.lifeState === "alive"
-      && state.player.invulnerableTime <= 0
-      && distance(projectile, state.player) <= state.player.radius + projectile.radius
-    ) {
+    const hitMember = firstPartyMemberHit(state, projectile, projectile.radius);
+    if (hitMember) {
       spawnNightbloomPetalImpact(state, projectile.x, projectile.y, projectile.rotation);
       projectiles.splice(index, 1);
-      state.player.health = Math.max(0, state.player.health - projectile.damage);
-      state.player.anim = "damage";
-      events.push(logEvent(`${label}: ${projectile.damage}`, "Nightbloom magic cuts through the arena"));
-      if (state.player.health <= 0) defeatPlayer(state, events);
+      dealPartyMemberDamage(state, hitMember, projectile.damage, label, events);
       continue;
     }
 
@@ -614,16 +668,10 @@ function updateNightbloomRootBursts(state: GameState, delta: number, events: Gam
 
     if (!burst.hasHit && burst.timer >= hitTime) {
       burst.hasHit = true;
-      if (
-        state.player.lifeState === "alive"
-        && state.player.invulnerableTime <= 0
-        && distance(burst, state.player) <= state.player.radius + burst.radius
-      ) {
-        state.player.health = Math.max(0, state.player.health - burst.damage);
-        state.player.anim = "damage";
+      const hitMember = firstPartyMemberHit(state, burst, burst.radius);
+      if (hitMember) {
         events.push(soundEvent("nightbloomRootBurst"));
-        events.push(logEvent(`Root snare: ${burst.damage}`, "The roots erupt where you stood"));
-        if (state.player.health <= 0) defeatPlayer(state, events);
+        dealPartyMemberDamage(state, hitMember, burst.damage, "Root snare", events);
       }
     }
 
@@ -642,14 +690,8 @@ function updateNightbloomNovaWaves(state: GameState, delta: number, events: Game
 
     if (!wave.hasHit && progress >= 0.48) {
       wave.hasHit = true;
-      const playerDistance = distance(wave, state.player);
-      const inRing = playerDistance >= wave.minRadius - state.player.radius && playerDistance <= radius + state.player.radius;
-      if (state.player.lifeState === "alive" && state.player.invulnerableTime <= 0 && inRing) {
-        state.player.health = Math.max(0, state.player.health - wave.damage);
-        state.player.anim = "damage";
-        events.push(logEvent(`Nightbloom nova: ${wave.damage}`, "The blooming ring catches you"));
-        if (state.player.health <= 0) defeatPlayer(state, events);
-      }
+      const hitMember = firstPartyMemberInRadiusBand(state, wave, wave.minRadius, radius);
+      if (hitMember) dealPartyMemberDamage(state, hitMember, wave.damage, "Nightbloom nova", events);
     }
 
     if (wave.timer >= wave.duration) {
@@ -788,17 +830,11 @@ function updateObsidianProjectileArray(
     projectile.x += projectile.vx * delta;
     projectile.y += projectile.vy * delta;
 
-    if (
-      state.player.lifeState === "alive"
-      && state.player.invulnerableTime <= 0
-      && distance(projectile, state.player) <= state.player.radius + projectile.radius
-    ) {
+    const hitMember = firstPartyMemberHit(state, projectile, projectile.radius);
+    if (hitMember) {
       spawnObsidianImpact(state, projectile.x, projectile.y, projectile.rotation);
       projectiles.splice(index, 1);
-      state.player.health = Math.max(0, state.player.health - projectile.damage);
-      state.player.anim = "damage";
-      events.push(logEvent(`${label}: ${projectile.damage}`, "Black glass tears through the arena"));
-      if (state.player.health <= 0) defeatPlayer(state, events);
+      dealPartyMemberDamage(state, hitMember, projectile.damage, label, events);
       continue;
     }
 
@@ -814,16 +850,8 @@ function updateObsidianSmites(state: GameState, delta: number, events: GameEvent
 
     if (!smite.hasHit && smite.timer >= hitTime) {
       smite.hasHit = true;
-      if (
-        state.player.lifeState === "alive"
-        && state.player.invulnerableTime <= 0
-        && distance(smite, state.player) <= state.player.radius + smite.radius
-      ) {
-        state.player.health = Math.max(0, state.player.health - smite.damage);
-        state.player.anim = "damage";
-        events.push(logEvent(`Reliquary smite: ${smite.damage}`, "The sigil erupts underfoot"));
-        if (state.player.health <= 0) defeatPlayer(state, events);
-      }
+      const hitMember = firstPartyMemberHit(state, smite, smite.radius);
+      if (hitMember) dealPartyMemberDamage(state, hitMember, smite.damage, "Reliquary smite", events);
     }
 
     if (smite.timer >= smite.delay + smite.duration) state.combat.obsidianSmites.splice(index, 1);
@@ -836,17 +864,11 @@ function updateObsidianWheels(state: GameState, delta: number, events: GameEvent
     wheel.timer += delta;
     const progress = Math.min(Math.max(wheel.timer / wheel.duration, 0), 1);
     const radius = wheel.minRadius + (wheel.maxRadius - wheel.minRadius) * progress;
-    const playerDistance = distance(wheel, state.player);
-    const inRing = Math.abs(playerDistance - radius) <= state.player.radius + 34;
+    const hitMember = firstPartyMemberOnRing(state, wheel, radius, 34);
 
-    if (!wheel.hasHit && progress > 0.18 && inRing) {
+    if (!wheel.hasHit && progress > 0.18 && hitMember) {
       wheel.hasHit = true;
-      if (state.player.lifeState === "alive" && state.player.invulnerableTime <= 0) {
-        state.player.health = Math.max(0, state.player.health - wheel.damage);
-        state.player.anim = "damage";
-        events.push(logEvent(`Penitent wheel: ${wheel.damage}`, "The glass wheel catches you on the rim"));
-        if (state.player.health <= 0) defeatPlayer(state, events);
-      }
+      dealPartyMemberDamage(state, hitMember, wheel.damage, "Penitent wheel", events);
     }
 
     if (wheel.timer >= wheel.duration) state.combat.obsidianWheels.splice(index, 1);
@@ -977,17 +999,11 @@ function updateAbyssalProjectileArray(
     projectile.x += projectile.vx * delta;
     projectile.y += projectile.vy * delta;
 
-    if (
-      state.player.lifeState === "alive"
-      && state.player.invulnerableTime <= 0
-      && distance(projectile, state.player) <= state.player.radius + projectile.radius
-    ) {
+    const hitMember = firstPartyMemberHit(state, projectile, projectile.radius);
+    if (hitMember) {
       spawnAbyssalImpact(state, projectile.x, projectile.y, projectile.rotation);
       projectiles.splice(index, 1);
-      state.player.health = Math.max(0, state.player.health - projectile.damage);
-      state.player.anim = "damage";
-      events.push(logEvent(`${label}: ${projectile.damage}`, "Ghost-fire bell metal bites through the arena"));
-      if (state.player.health <= 0) defeatPlayer(state, events);
+      dealPartyMemberDamage(state, hitMember, projectile.damage, label, events);
       continue;
     }
 
@@ -1003,16 +1019,8 @@ function updateAbyssalGraveMarks(state: GameState, delta: number, events: GameEv
 
     if (!mark.hasHit && mark.timer >= hitTime) {
       mark.hasHit = true;
-      if (
-        state.player.lifeState === "alive"
-        && state.player.invulnerableTime <= 0
-        && distance(mark, state.player) <= state.player.radius + mark.radius
-      ) {
-        state.player.health = Math.max(0, state.player.health - mark.damage);
-        state.player.anim = "damage";
-        events.push(logEvent(`Grave mark: ${mark.damage}`, "The toll circle erupts underfoot"));
-        if (state.player.health <= 0) defeatPlayer(state, events);
-      }
+      const hitMember = firstPartyMemberHit(state, mark, mark.radius);
+      if (hitMember) dealPartyMemberDamage(state, hitMember, mark.damage, "Grave mark", events);
     }
 
     if (mark.timer >= mark.delay + mark.duration) state.combat.abyssalGraveMarks.splice(index, 1);
@@ -1028,17 +1036,11 @@ function updateAbyssalNovas(state: GameState, delta: number, events: GameEvent[]
     const localTimer = nova.timer - nova.delay;
     const progress = Math.min(Math.max(localTimer / nova.duration, 0), 1);
     const radius = nova.minRadius + (nova.maxRadius - nova.minRadius) * progress;
-    const playerDistance = distance(nova, state.player);
-    const inRing = Math.abs(playerDistance - radius) <= state.player.radius + 36;
+    const hitMember = firstPartyMemberOnRing(state, nova, radius, 36);
 
-    if (!nova.hasHit && progress > 0.18 && inRing) {
+    if (!nova.hasHit && progress > 0.18 && hitMember) {
       nova.hasHit = true;
-      if (state.player.lifeState === "alive" && state.player.invulnerableTime <= 0) {
-        state.player.health = Math.max(0, state.player.health - nova.damage);
-        state.player.anim = "damage";
-        events.push(logEvent(`Dirge nova: ${nova.damage}`, "The bell ring catches you on the rim"));
-        if (state.player.health <= 0) defeatPlayer(state, events);
-      }
+      dealPartyMemberDamage(state, hitMember, nova.damage, "Dirge nova", events);
     }
 
     if (localTimer >= nova.duration) state.combat.abyssalNovas.splice(index, 1);
@@ -1170,17 +1172,11 @@ function updateBriarheartProjectileArray(
     projectile.x += projectile.vx * delta;
     projectile.y += projectile.vy * delta;
 
-    if (
-      state.player.lifeState === "alive"
-      && state.player.invulnerableTime <= 0
-      && distance(projectile, state.player) <= state.player.radius + projectile.radius
-    ) {
+    const hitMember = firstPartyMemberHit(state, projectile, projectile.radius);
+    if (hitMember) {
       spawnBriarheartImpact(state, projectile.x, projectile.y, projectile.rotation);
       projectiles.splice(index, 1);
-      state.player.health = Math.max(0, state.player.health - projectile.damage);
-      state.player.anim = "damage";
-      events.push(logEvent(`${label}: ${projectile.damage}`, "Thorned plant magic snaps across the arena"));
-      if (state.player.health <= 0) defeatPlayer(state, events);
+      dealPartyMemberDamage(state, hitMember, projectile.damage, label, events);
       continue;
     }
 
@@ -1196,16 +1192,8 @@ function updateBriarheartVineEruptions(state: GameState, delta: number, events: 
 
     if (!eruption.hasHit && eruption.timer >= hitTime) {
       eruption.hasHit = true;
-      if (
-        state.player.lifeState === "alive"
-        && state.player.invulnerableTime <= 0
-        && distance(eruption, state.player) <= state.player.radius + eruption.radius
-      ) {
-        state.player.health = Math.max(0, state.player.health - eruption.damage);
-        state.player.anim = "damage";
-        events.push(logEvent(`Strangler grove: ${eruption.damage}`, "The vines erupt from the locked ground"));
-        if (state.player.health <= 0) defeatPlayer(state, events);
-      }
+      const hitMember = firstPartyMemberHit(state, eruption, eruption.radius);
+      if (hitMember) dealPartyMemberDamage(state, hitMember, eruption.damage, "Strangler grove", events);
     }
 
     if (eruption.timer >= eruption.delay + eruption.duration) {
@@ -1220,17 +1208,11 @@ function updateBriarheartPollenNovas(state: GameState, delta: number, events: Ga
     nova.timer += delta;
     const progress = Math.min(Math.max(nova.timer / nova.duration, 0), 1);
     const radius = nova.minRadius + (nova.maxRadius - nova.minRadius) * progress;
-    const playerDistance = distance(nova, state.player);
-    const inRing = Math.abs(playerDistance - radius) <= state.player.radius + 38;
+    const hitMember = firstPartyMemberOnRing(state, nova, radius, 38);
 
-    if (!nova.hasHit && progress > 0.2 && inRing) {
+    if (!nova.hasHit && progress > 0.2 && hitMember) {
       nova.hasHit = true;
-      if (state.player.lifeState === "alive" && state.player.invulnerableTime <= 0) {
-        state.player.health = Math.max(0, state.player.health - nova.damage);
-        state.player.anim = "damage";
-        events.push(logEvent(`Pollen nova: ${nova.damage}`, "The hollow bloom catches you on the rim"));
-        if (state.player.health <= 0) defeatPlayer(state, events);
-      }
+      dealPartyMemberDamage(state, hitMember, nova.damage, "Pollen nova", events);
     }
 
     if (nova.timer >= nova.duration) state.combat.briarheartPollenNovas.splice(index, 1);
@@ -1368,7 +1350,7 @@ function updateWoundclockBolts(state: GameState, delta: number, events: GameEven
     bolt.x += bolt.vx * delta;
     bolt.y += bolt.vy * delta;
 
-    if (hitPlayerWithCircle(state, bolt, bolt.radius, bolt.damage, "Chrono lance", events)) {
+    if (hitPartyMemberWithCircle(state, bolt, bolt.radius, bolt.damage, "Chrono lance", events)) {
       spawnWoundclockImpact(state, bolt.x, bolt.y, bolt.rotation);
       state.combat.woundclockBolts.splice(index, 1);
       continue;
@@ -1400,7 +1382,7 @@ function updateWoundclockGearOrbs(state: GameState, delta: number, events: GameE
       orb.y += orb.vy * delta;
     }
 
-    if (hitPlayerWithCircle(state, orb, orb.radius, orb.damage, "Gear orbit", events)) {
+    if (hitPartyMemberWithCircle(state, orb, orb.radius, orb.damage, "Gear orbit", events)) {
       spawnWoundclockImpact(state, orb.x, orb.y, orb.rotation);
       state.combat.woundclockGearOrbs.splice(index, 1);
       continue;
@@ -1417,18 +1399,19 @@ function updateWoundclockSweeps(state: GameState, delta: number, events: GameEve
     const progress = Math.min(Math.max(sweep.timer / sweep.duration, 0), 1);
     const angle = sweep.startAngle + (sweep.endAngle - sweep.startAngle) * progress;
 
-    if (!sweep.hasHit && progress > 0.08 && state.player.lifeState === "alive" && state.player.invulnerableTime <= 0) {
+    if (!sweep.hasHit && progress > 0.08) {
       const end = {
         x: sweep.x + Math.cos(angle) * sweep.length,
         y: sweep.y + Math.sin(angle) * sweep.length,
       };
-      const distanceToBlade = distanceToSegment(state.player, sweep, end);
-      if (distanceToBlade <= state.player.radius + sweep.width) {
+      const hitMember = state.party.members.find((member) =>
+        member.lifeState === "alive"
+        && member.invulnerableTime <= 0
+        && distanceToSegment(member, sweep, end) <= member.radius + sweep.width,
+      );
+      if (hitMember) {
         sweep.hasHit = true;
-        state.player.health = Math.max(0, state.player.health - sweep.damage);
-        state.player.anim = "damage";
-        events.push(logEvent(`Clockhand sweep: ${sweep.damage}`, "The rotating hand clips you"));
-        if (state.player.health <= 0) defeatPlayer(state, events);
+        dealPartyMemberDamage(state, hitMember, sweep.damage, "Clockhand sweep", events);
       }
     }
 
@@ -1445,7 +1428,7 @@ function updateWoundclockRifts(state: GameState, delta: number, events: GameEven
     if (!rift.hasHit && rift.timer >= hitTime) {
       rift.hasHit = true;
       spawnWoundclockImpact(state, rift.x, rift.y, 0);
-      if (hitPlayerWithCircle(state, rift, rift.radius, rift.damage, "Time rift", events)) {
+      if (hitPartyMemberWithCircle(state, rift, rift.radius, rift.damage, "Time rift", events)) {
         continue;
       }
     }
@@ -1459,29 +1442,6 @@ function updateWoundclockImpacts(state: GameState, delta: number) {
     impact.timer += delta;
   });
   state.combat.woundclockImpacts = state.combat.woundclockImpacts.filter((impact) => impact.timer < impact.duration);
-}
-
-function hitPlayerWithCircle(
-  state: GameState,
-  source: Vec2,
-  radius: number,
-  damage: number,
-  label: string,
-  events: GameEvent[],
-) {
-  if (
-    state.player.lifeState !== "alive"
-    || state.player.invulnerableTime > 0
-    || distance(source, state.player) > state.player.radius + radius
-  ) {
-    return false;
-  }
-
-  state.player.health = Math.max(0, state.player.health - damage);
-  state.player.anim = "damage";
-  events.push(logEvent(`${label}: ${damage}`, "Time magic snaps shut"));
-  if (state.player.health <= 0) defeatPlayer(state, events);
-  return true;
 }
 
 function spawnWoundclockImpact(state: GameState, x: number, y: number, rotation: number) {

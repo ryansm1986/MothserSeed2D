@@ -28,6 +28,7 @@ Run `npm run build` after code changes.
 - `src/game/world/`: arena data and gameplay collision.
 - `src/render/canvas2d/`: Canvas-only sprite loading, camera, render assets, draw profiles, and drawing.
 - `src/ui/`: DOM shell, HUD, character select, pause menu, event log rendering, inventory, Branch Lattice, and phone touch controls.
+- `docs/CHARACTER_SPRITE_STANDARDS.md`: animation-agent standards for high-resolution character sprites, padding, anchors, naming, transparency, and QA.
 - `assets/`: source and generated art/audio. Do not reorganize asset churn while doing code refactors.
 - `tools/`: asset pipeline scripts.
 

@@ -28,6 +28,12 @@ const magicMissileFrameUrls = import.meta.glob("../../../assets/characters/purpl
   query: "?url",
 }) as Record<string, string>;
 
+const clericFireballFrameUrls = import.meta.glob("../../../assets/characters/cleric/projectiles/fireball/frames/cleric_fireball_[0-9][0-9].png", {
+  eager: true,
+  import: "default",
+  query: "?url",
+}) as Record<string, string>;
+
 const moonfallFrameUrls = import.meta.glob("../../../assets/characters/purple_mage/spells/moonfall/frames/moonfall_[0-9][0-9].png", {
   eager: true,
   import: "default",
@@ -220,6 +226,15 @@ const moonBurstFrameUrls = import.meta.glob(
   },
 ) as Record<string, string>;
 
+const clericHealFrameUrls = import.meta.glob(
+  "../../../assets/characters/cleric/special_effects/heal_envelope/frames/heal_envelope_[0-9][0-9].png",
+  {
+    eager: true,
+    import: "default",
+    query: "?url",
+  },
+) as Record<string, string>;
+
 const rootbreakerShockwaveFrameUrls = import.meta.glob(
   "../../../assets/characters/green_warrior/abilities/rootbreaker_cleave/shockwave/frames/{down,left,right,up}/rootbreaker_shockwave_*_[0-9][0-9].png",
   {
@@ -321,6 +336,8 @@ async function loadWorldAndEffectAssets(): Promise<Omit<RenderAssets, "playerSpr
   );
   const magicMissileEntries = Object.entries(magicMissileFrameUrls)
     .sort(([left], [right]) => left.localeCompare(right));
+  const clericFireballEntries = Object.entries(clericFireballFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
   const moonfallEntries = Object.entries(moonfallFrameUrls)
     .sort(([left], [right]) => left.localeCompare(right));
   const enemyRockThrowEntries = Object.entries(enemyRockThrowFrameUrls)
@@ -381,6 +398,8 @@ async function loadWorldAndEffectAssets(): Promise<Omit<RenderAssets, "playerSpr
     .sort(([left], [right]) => left.localeCompare(right));
   const moonBurstEntries = Object.entries(moonBurstFrameUrls)
     .sort(([left], [right]) => frameNumberFromPath(left) - frameNumberFromPath(right));
+  const clericHealEntries = Object.entries(clericHealFrameUrls)
+    .sort(([left], [right]) => left.localeCompare(right));
   const rootbreakerShockwaveEntries = Object.entries(rootbreakerShockwaveFrameUrls)
     .sort(([left], [right]) => left.localeCompare(right));
   const thornwallCounterEntries = Object.entries(thornwallCounterFrameUrls)
@@ -392,10 +411,11 @@ async function loadWorldAndEffectAssets(): Promise<Omit<RenderAssets, "playerSpr
   const codgerIdleEntries = Object.entries(codgerIdleFrameUrls)
     .sort(([left], [right]) => frameNumberFromPath(left) - frameNumberFromPath(right));
 
-  const [magicMissileFrames, moonfallFrames, enemyRockThrowFrames, poisonCloudFrames, shroomlingFrames, spinningHeadFrames, nightbloomThornFrames, nightbloomPetalFrames, nightbloomRootBurstFrames, nightbloomNovaFrames, nightbloomPetalImpactFrames, obsidianLanceFrames, obsidianShardFrames, obsidianSmiteFrames, obsidianWheelFrames, abyssalBellShardFrames, abyssalTollImpactFrames, abyssalNovaFrames, briarheartSkewerFrames, briarheartSeedFrames, briarheartVineFrames, briarheartNovaFrames, briarheartImpactFrames, woundclockBoltFrames, woundclockGearOrbFrames, woundclockImpactFrames, woundclockRiftFrames, motherslashWaveFrames, verdantExplosionFrames, moonwellBeamFrames, moonBurstFrames, rootbreakerShockwaveFrames, thornwallCounterFrames, motherloadBreakerFrames, verdantGuillotineFrames, codgerIdleFrames] = await Promise.all([
+  const [magicMissileFrames, clericFireballFrames, moonfallFrames, enemyRockThrowFrames, poisonCloudFrames, shroomlingFrames, spinningHeadFrames, nightbloomThornFrames, nightbloomPetalFrames, nightbloomRootBurstFrames, nightbloomNovaFrames, nightbloomPetalImpactFrames, obsidianLanceFrames, obsidianShardFrames, obsidianSmiteFrames, obsidianWheelFrames, abyssalBellShardFrames, abyssalTollImpactFrames, abyssalNovaFrames, briarheartSkewerFrames, briarheartSeedFrames, briarheartVineFrames, briarheartNovaFrames, briarheartImpactFrames, woundclockBoltFrames, woundclockGearOrbFrames, woundclockImpactFrames, woundclockRiftFrames, motherslashWaveFrames, verdantExplosionFrames, moonwellBeamFrames, moonBurstFrames, clericHealFrames, rootbreakerShockwaveFrames, thornwallCounterFrames, motherloadBreakerFrames, verdantGuillotineFrames, codgerIdleFrames] = await Promise.all([
     magicMissileEntries.length > 0
       ? Promise.all(magicMissileEntries.map(([, url]) => loadImage(url).then(makeImageFrame)))
       : loadImage(magicMissileUrl).then(makeGreenScreenFrame).then((frame) => [frame]),
+    Promise.all(clericFireballEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
     moonfallEntries.length > 0
       ? Promise.all(moonfallEntries.map(([, url]) => loadImage(url).then(makeMoonfallFrame)))
       : loadImage(moonfallUrl).then(makeGreenScreenFrame).then((frame) => [frame]),
@@ -428,6 +448,7 @@ async function loadWorldAndEffectAssets(): Promise<Omit<RenderAssets, "playerSpr
     Promise.all(verdantExplosionEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
     Promise.all(moonwellBeamEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
     Promise.all(moonBurstEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
+    Promise.all(clericHealEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
     loadCardinalFrameMap(rootbreakerShockwaveEntries),
     loadCardinalFrameMap(thornwallCounterEntries),
     loadCardinalFrameMap(motherloadBreakerEntries),
@@ -444,6 +465,7 @@ async function loadWorldAndEffectAssets(): Promise<Omit<RenderAssets, "playerSpr
     grassTerrainProps,
     animatedGrassFrames,
     magicMissileFrames,
+    clericFireballFrames,
     enemyRockThrowFrames,
     poisonCloudFrames,
     shroomlingFrames,
@@ -478,6 +500,7 @@ async function loadWorldAndEffectAssets(): Promise<Omit<RenderAssets, "playerSpr
     verdantGuillotineFrames,
     moonwellBeamFrames,
     moonBurstFrames,
+    clericHealFrames,
     codgerIdleFrames,
   };
 }

@@ -1,29 +1,22 @@
 # Purple Mage Special Cast QA
 
-- Organized asset type: 8-direction special cast animation
-- Frames per direction: 8
-- Frame size: 320x320
-- Row order: south, southeast, east, northeast, north, northwest, west, southwest
-- Output sheet: `assembled/purple_mage_special_cast_8dir_8f_320.png`
-- Preview: `assembled/purple_mage_special_cast_8dir_8f_320_preview_2x.png`
-- Near-transparent green specks cleaned: 528
-- Imported loose files archived under `raw/imported_original_files/`
+- Animation: `special_cast_staff_raised_high`
+- Directions: `south`, `east`, `north`, `west`
+- Frames per direction: 4
+- Runtime frame size: 384 x 384 px
+- Processing: shared scale, feet alignment, transparent output, edge-touch rejection enabled
 
-## Validation
-- Frame dimensions checked
-- Transparent frame backgrounds checked
-- Visible chroma green pixels checked
-- Edge cropping checked
+## Visual Check
 
-## Bounding Boxes
-- south: [(108, 115, 211, 298), (104, 68, 216, 298), (103, 47, 216, 298), (97, 23, 223, 298), (88, 107, 232, 298), (88, 107, 232, 298), (82, 105, 237, 298), (108, 115, 212, 298)]
-- southeast: [(108, 128, 211, 298), (120, 68, 201, 298), (121, 43, 199, 298), (105, 23, 216, 298), (96, 154, 224, 298), (96, 154, 224, 298), (94, 120, 226, 298), (109, 128, 211, 298)]
-- east: [(118, 135, 202, 298), (120, 68, 201, 298), (121, 43, 199, 298), (105, 23, 216, 298), (96, 154, 224, 298), (96, 154, 224, 298), (94, 120, 226, 298), (119, 135, 202, 298)]
-- northeast: [(107, 125, 213, 298), (108, 81, 212, 298), (116, 46, 205, 298), (116, 23, 205, 298), (85, 152, 236, 298), (85, 152, 236, 298), (89, 104, 232, 298), (106, 124, 213, 298)]
-- north: [(114, 129, 205, 298), (108, 81, 212, 298), (115, 46, 204, 298), (115, 23, 204, 298), (84, 152, 235, 298), (84, 152, 235, 298), (88, 104, 231, 298), (115, 129, 205, 298)]
-- northwest: [(107, 125, 213, 298), (108, 81, 212, 298), (115, 46, 204, 298), (115, 23, 204, 298), (84, 152, 235, 298), (84, 152, 235, 298), (88, 104, 231, 298), (107, 124, 214, 298)]
-- west: [(118, 135, 202, 298), (119, 68, 200, 298), (121, 43, 199, 298), (104, 23, 215, 298), (96, 154, 224, 298), (96, 154, 224, 298), (94, 120, 226, 298), (118, 135, 201, 298)]
-- southwest: [(109, 128, 212, 298), (119, 68, 200, 298), (121, 43, 199, 298), (104, 23, 215, 298), (96, 154, 224, 298), (96, 154, 224, 298), (94, 120, 226, 298), (109, 128, 211, 298)]
+- Staff raises clearly above the head in every direction.
+- Cyan and gold spell effects stay attached to the staff area and do not cover the character body.
+- Feet/bottom anchor remains stable enough for an action cast.
+- East faces right and west faces left after swapping the mirrored side-view raw strips before final processing.
+- Preview sheet: `assets/characters/purple_mage/special_cast/assembled/purple_mage_special_cast_4dir_4f_384_preview.png`
 
-## Issues
-- None found
+## Files
+
+- Final frames: `assets/characters/purple_mage/special_cast/frames/`
+- Direction GIFs: `assets/characters/purple_mage/special_cast/preview/`
+- Transparent 4-direction sheet: `assets/characters/purple_mage/special_cast/assembled/purple_mage_special_cast_4dir_4f_384.png`
+- Assembly metadata: `assets/characters/purple_mage/special_cast/assembled/purple_mage_special_cast_4dir_4f_384.json`

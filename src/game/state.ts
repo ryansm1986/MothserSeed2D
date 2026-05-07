@@ -1,4 +1,4 @@
-import { characterClasses } from "./content/classes";
+import { characterClasses, characterOrder } from "./content/classes";
 import { world } from "./world/arena";
 import type {
   AnimationName,
@@ -87,6 +87,11 @@ export type EnemyState = Vec2 & {
 };
 
 export type MagicMissileProjectile = Vec2 & {
+  ownerMemberId: PartyMemberId | null;
+  visual?: "magicMissile" | "clericFireball";
+  impactLabel?: string;
+  chainTag?: string;
+  chainDuration?: number;
   rotation: number;
   speed: number;
   damage: number;
@@ -351,11 +356,17 @@ export type WoundclockImpact = Vec2 & {
 };
 
 export type PendingMagicMissileCast = {
+  ownerMemberId: string | null;
+  visual?: "magicMissile" | "clericFireball";
+  impactLabel?: string;
+  chainTag?: string;
+  chainDuration?: number;
   damage: number;
   timer: number;
 };
 
 export type PendingMoonfallCast = {
+  ownerMemberId: string | null;
   x: number;
   y: number;
   damage: number;
@@ -387,6 +398,12 @@ export type MoonBurstEffect = Vec2 & {
   damage: number;
   radius: number;
   hasHit: boolean;
+};
+
+export type ClericHealEffect = Vec2 & {
+  targetMemberId: PartyMemberId;
+  timer: number;
+  duration: number;
 };
 
 export type WarriorDirectionalEffect = Vec2 & {
@@ -444,6 +461,7 @@ export type CombatRuntimeState = {
   verdantExplosions: VerdantExplosionEffect[];
   moonwellBeams: MoonwellBeamEffect[];
   moonBurstEffects: MoonBurstEffect[];
+  clericHealEffects: ClericHealEffect[];
   rootbreakerShockwaves: RootbreakerShockwave[];
   thornwallCounters: ThornwallCounterEffect[];
   motherloadBreakers: MotherloadBreakerEffect[];
@@ -506,6 +524,40 @@ export type InventoryBagItem = {
   slot: number;
   width: number;
   height: number;
+};
+
+export type PartyMemberId = string;
+
+export type PartyMemberAiMode = "follow" | "engage" | "downed";
+
+export type PartyMemberState = PlayerState & {
+  id: PartyMemberId;
+  classId: ClassId;
+  partyIndex: number;
+  aiMode: PartyMemberAiMode;
+  aiThinkTimer: number;
+  cooldowns: Record<string, number>;
+  equippedItems: Partial<Record<GearEquipSlot, GearDrop>>;
+  equippedGear: GearDrop;
+  branchLattice: BranchLatticeState;
+  autoLoop: AutoAttackLoopState;
+  motherLoadWindow: MotherLoadWindowState;
+};
+
+export type PartyState = {
+  members: PartyMemberState[];
+  activeMemberId: PartyMemberId;
+  selectedInventoryMemberId: PartyMemberId;
+  selectedLatticeMemberId: PartyMemberId;
+  motherLoadWindow: MotherLoadWindowState;
+  pendingTargetedSpecial: PendingPartyTargetedSpecial | null;
+};
+
+export type PendingPartyTargetedSpecial = {
+  casterMemberId: PartyMemberId;
+  abilityIndex: number;
+  abilityId: string;
+  timer: number;
 };
 
 export type UiFlowState = {
@@ -593,11 +645,12 @@ export type GameEvent =
 
 export type GameState = {
   selectedClassId: ClassId;
-  player: PlayerState;
+  player: PartyMemberState;
   enemy: EnemyState;
   extraEnemies: EnemyState[];
   obstacles: Obstacle[];
   combat: CombatRuntimeState;
+  party: PartyState;
   intro: IntroRoomState;
   ui: UiFlowState;
 };
@@ -613,6 +666,7 @@ const combatArrayKeys = [
   "verdantExplosions",
   "moonwellBeams",
   "moonBurstEffects",
+  "clericHealEffects",
   "rootbreakerShockwaves",
   "thornwallCounters",
   "motherloadBreakers",
@@ -665,6 +719,46 @@ export function ensureCombatRuntimeState(state: GameState) {
   if (!Number.isFinite(combat.respawnTimer)) combat.respawnTimer = 0;
   if (!Number.isFinite(combat.roomTransitionCooldown)) combat.roomTransitionCooldown = 0;
   if (!Array.isArray(state.extraEnemies)) state.extraEnemies = [];
+  if (!state.party || !Array.isArray(state.party.members) || state.party.members.length === 0) {
+    const member = createPartyMember(state.selectedClassId, 0, state.player.x, state.player.y);
+    member.health = state.player.health;
+    member.maxHealth = state.player.maxHealth;
+    member.stamina = state.player.stamina;
+    member.maxStamina = state.player.maxStamina;
+    member.meter = state.player.meter;
+    member.maxMeter = state.player.maxMeter;
+    member.cooldowns = combat.cooldowns;
+    member.equippedItems = combat.equippedItems;
+    member.equippedGear = combat.equippedGear;
+    member.branchLattice = combat.branchLattice;
+    member.autoLoop = combat.autoLoop;
+    member.motherLoadWindow = combat.motherLoadWindow;
+    state.party = {
+      members: [member],
+      activeMemberId: member.id,
+      selectedInventoryMemberId: member.id,
+      selectedLatticeMemberId: member.id,
+      motherLoadWindow: combat.motherLoadWindow,
+      pendingTargetedSpecial: null,
+    };
+  }
+  if (!state.party.motherLoadWindow) state.party.motherLoadWindow = combat.motherLoadWindow ?? createMotherLoadWindowState();
+  state.party.pendingTargetedSpecial ??= null;
+  state.party.members.forEach((member, index) => {
+    member.partyIndex = index;
+    if (!member.cooldowns) member.cooldowns = {};
+    if (!member.equippedItems) member.equippedItems = {};
+    if (!member.equippedGear) member.equippedGear = member.equippedItems.weapon ?? createStartingWeapon(member.classId);
+    if (!member.branchLattice) member.branchLattice = createBranchLatticeState(member.classId, member.equippedGear.rarity);
+    if (!member.autoLoop) member.autoLoop = createAutoAttackLoopState();
+    if (!member.motherLoadWindow) member.motherLoadWindow = createMotherLoadWindowState();
+    if (!member.aiMode) member.aiMode = member.lifeState === "dead" ? "downed" : "follow";
+    if (!Number.isFinite(member.aiThinkTimer)) member.aiThinkTimer = 0;
+  });
+  if (!getPartyMember(state, state.party.activeMemberId)) state.party.activeMemberId = state.party.members[0].id;
+  if (!getPartyMember(state, state.party.selectedInventoryMemberId)) state.party.selectedInventoryMemberId = state.party.activeMemberId;
+  if (!getPartyMember(state, state.party.selectedLatticeMemberId)) state.party.selectedLatticeMemberId = state.party.activeMemberId;
+  bindActiveMemberAliases(state);
 }
 
 export type IntroRoomState = {
@@ -702,43 +796,11 @@ export type CodgerTutorialState = {
 };
 
 export function createInitialGameState(selectedClassId: ClassId = "warrior"): GameState {
-  const initialWeapon = createStartingWeapon(selectedClassId);
-  const equippedItems: Partial<Record<GearEquipSlot, GearDrop>> = { weapon: initialWeapon };
-  const branchLattice = createBranchLatticeState(selectedClassId, "Common");
+  const initialMember = createPartyMember(selectedClassId, 0, world.playerSpawn.x, world.playerSpawn.y);
 
-  return {
+  const state: GameState = {
     selectedClassId,
-    player: {
-      lifeState: "alive",
-      x: world.playerSpawn.x,
-      y: world.playerSpawn.y,
-      radius: 26,
-      health: 140,
-      maxHealth: 140,
-      stamina: 100,
-      maxStamina: 100,
-      meter: 0,
-      maxMeter: 100,
-      speed: 235,
-      sprintSpeed: 345,
-      sprintStaminaCost: 22,
-      staminaRegen: 18,
-      dodgeSpeed: 680,
-      dodgeTime: 0,
-      dodgeAnimTime: 0,
-      invulnerableTime: 0,
-      facing: { x: 0, y: -1 },
-      anim: "idle",
-      direction: "down",
-      animTimer: 0,
-      animFrame: 0,
-      attackFlash: 0,
-      specialFlash: 0,
-      specialAnim: null,
-      frontFlipSlashTime: 0,
-      autoTimer: 0,
-      autoCount: 0,
-    },
+    player: initialMember,
     enemy: {
       instanceId: "room-0-enemy-0",
       monsterId: "shroom_boy",
@@ -779,6 +841,7 @@ export function createInitialGameState(selectedClassId: ClassId = "warrior"): Ga
       verdantExplosions: [],
       moonwellBeams: [],
       moonBurstEffects: [],
+      clericHealEffects: [],
       rootbreakerShockwaves: [],
       thornwallCounters: [],
       motherloadBreakers: [],
@@ -816,7 +879,7 @@ export function createInitialGameState(selectedClassId: ClassId = "warrior"): Ga
       nextFloatingCombatTextId: 1,
       pendingMagicMissileCast: null,
       pendingMoonfallCast: null,
-      motherLoadWindow: createMotherLoadWindowState(),
+      motherLoadWindow: initialMember.motherLoadWindow,
       targetLocked: false,
       droppedGear: null,
       droppedGearSourceLabel: null,
@@ -824,14 +887,22 @@ export function createInitialGameState(selectedClassId: ClassId = "warrior"): Ga
       hoveredLootCorpseId: null,
       inventoryItems: [],
       nextInventoryItemId: 1,
-      equippedGear: initialWeapon,
-      equippedItems,
-      branchLattice,
-      autoLoop: createAutoAttackLoopState(),
+      equippedGear: initialMember.equippedGear,
+      equippedItems: initialMember.equippedItems,
+      branchLattice: initialMember.branchLattice,
+      autoLoop: initialMember.autoLoop,
       playerRespawnTimer: 0,
       respawnTimer: 0,
       roomIndex: 0,
       roomTransitionCooldown: 0,
+    },
+    party: {
+      members: [initialMember],
+      activeMemberId: initialMember.id,
+      selectedInventoryMemberId: initialMember.id,
+      selectedLatticeMemberId: initialMember.id,
+      motherLoadWindow: initialMember.motherLoadWindow,
+      pendingTargetedSpecial: null,
     },
     intro: createIntroRoomState(),
     ui: {
@@ -844,33 +915,227 @@ export function createInitialGameState(selectedClassId: ClassId = "warrior"): Ga
       pauseMenuSource: null,
     },
   };
+  bindActiveMemberAliases(state);
+  return state;
+}
+
+export function createPartyMember(classId: ClassId, partyIndex: number, x: number, y: number): PartyMemberState {
+  const currentClass = characterClasses[classId];
+  const startingWeapon = createStartingWeapon(classId);
+  return {
+    id: partyMemberId(classId),
+    classId,
+    partyIndex,
+    aiMode: partyIndex === 0 ? "follow" : "follow",
+    aiThinkTimer: 0,
+    lifeState: "alive",
+    x,
+    y,
+    radius: 26,
+    health: currentClass.stats.health,
+    maxHealth: currentClass.stats.health,
+    stamina: currentClass.stats.stamina,
+    maxStamina: currentClass.stats.stamina,
+    meter: 0,
+    maxMeter: currentClass.stats.meter,
+    speed: 235,
+    sprintSpeed: 345,
+    sprintStaminaCost: 22,
+    staminaRegen: 18,
+    dodgeSpeed: 680,
+    dodgeTime: 0,
+    dodgeAnimTime: 0,
+    invulnerableTime: 0,
+    facing: { x: 0, y: -1 },
+    anim: "idle",
+    direction: "down",
+    animTimer: 0,
+    animFrame: 0,
+    attackFlash: 0,
+    specialFlash: 0,
+    specialAnim: null,
+    frontFlipSlashTime: 0,
+    autoTimer: 0,
+    autoCount: 0,
+    cooldowns: {},
+    equippedItems: { weapon: startingWeapon },
+    equippedGear: startingWeapon,
+    branchLattice: createBranchLatticeState(classId, startingWeapon.rarity),
+    autoLoop: createAutoAttackLoopState(),
+    motherLoadWindow: createMotherLoadWindowState(),
+  };
+}
+
+function partyMemberId(classId: ClassId): PartyMemberId {
+  return `party-${classId}`;
+}
+
+export function implementedPartyClassIds() {
+  return characterOrder.filter((classId) => characterClasses[classId].implemented);
+}
+
+export function getPartyMember(state: GameState, memberId: PartyMemberId | null | undefined) {
+  return state.party.members.find((member) => member.id === memberId) ?? null;
+}
+
+export function activePartyMember(state: GameState) {
+  return getPartyMember(state, state.party.activeMemberId) ?? state.party.members[0];
+}
+
+export function selectedInventoryPartyMember(state: GameState) {
+  return getPartyMember(state, state.party.selectedInventoryMemberId) ?? activePartyMember(state);
+}
+
+export function selectedLatticePartyMember(state: GameState) {
+  return getPartyMember(state, state.party.selectedLatticeMemberId) ?? activePartyMember(state);
+}
+
+export function livingPartyMembers(state: GameState) {
+  return state.party.members.filter((member) => member.lifeState === "alive" && member.health > 0);
+}
+
+export function partyMemberClass(state: GameState, memberId: PartyMemberId | null | undefined = state.party.activeMemberId) {
+  const member = getPartyMember(state, memberId);
+  return characterClasses[member?.classId ?? state.selectedClassId];
 }
 
 export function selectedClass(state: GameState) {
-  return characterClasses[state.selectedClassId];
+  return partyMemberClass(state);
+}
+
+export function syncActiveMemberFromCombat(state: GameState) {
+  const member = activePartyMember(state);
+  if (!member) return;
+  member.cooldowns = state.combat.cooldowns;
+  member.equippedItems = state.combat.equippedItems;
+  member.equippedGear = state.combat.equippedGear;
+  member.branchLattice = state.combat.branchLattice;
+  member.autoLoop = state.combat.autoLoop;
+  state.party.motherLoadWindow = state.combat.motherLoadWindow;
+  member.motherLoadWindow = state.party.motherLoadWindow;
+}
+
+export function bindActiveMemberAliases(state: GameState) {
+  const member = activePartyMember(state);
+  state.party.activeMemberId = member.id;
+  state.player = member;
+  state.selectedClassId = member.classId;
+  state.combat.cooldowns = member.cooldowns;
+  state.combat.equippedItems = member.equippedItems;
+  state.combat.equippedGear = member.equippedGear;
+  state.combat.branchLattice = member.branchLattice;
+  state.combat.autoLoop = member.autoLoop;
+  member.motherLoadWindow = state.party.motherLoadWindow;
+  state.combat.motherLoadWindow = state.party.motherLoadWindow;
+}
+
+export function setActivePartyMember(state: GameState, memberId: PartyMemberId): GameEvent[] {
+  syncActiveMemberFromCombat(state);
+  const nextMember = getPartyMember(state, memberId);
+  if (!nextMember || nextMember.lifeState !== "alive") return [];
+  if (state.party.activeMemberId === nextMember.id) {
+    bindActiveMemberAliases(state);
+    return [];
+  }
+
+  state.party.activeMemberId = nextMember.id;
+  bindActiveMemberAliases(state);
+  return [logEvent(`${partyMemberClass(state, nextMember.id).name} takes point`, "Party control switched")];
+}
+
+export function withPartyMemberAliases<T>(state: GameState, memberId: PartyMemberId, fn: () => T): T {
+  syncActiveMemberFromCombat(state);
+  const originalMemberId = state.party.activeMemberId;
+  const targetMember = getPartyMember(state, memberId);
+  if (!targetMember) return fn();
+  state.party.activeMemberId = targetMember.id;
+  bindActiveMemberAliases(state);
+  try {
+    return fn();
+  } finally {
+    syncActiveMemberFromCombat(state);
+    state.party.activeMemberId = originalMemberId;
+    bindActiveMemberAliases(state);
+  }
+}
+
+export function selectInventoryPartyMember(state: GameState, memberId: PartyMemberId) {
+  if (!getPartyMember(state, memberId)) return;
+  state.party.selectedInventoryMemberId = memberId;
+}
+
+export function selectLatticePartyMember(state: GameState, memberId: PartyMemberId) {
+  if (!getPartyMember(state, memberId)) return;
+  state.party.selectedLatticeMemberId = memberId;
+}
+
+export function togglePartyClassSelection(state: GameState, classId: ClassId) {
+  const currentClass = characterClasses[classId];
+  if (!currentClass.implemented) return false;
+  const existingIndex = state.party.members.findIndex((member) => member.classId === classId);
+  if (existingIndex >= 0) {
+    if (state.party.members.length <= 1) return false;
+    const [removed] = state.party.members.splice(existingIndex, 1);
+    if (state.party.activeMemberId === removed.id) state.party.activeMemberId = state.party.members[0].id;
+    if (state.party.selectedInventoryMemberId === removed.id) state.party.selectedInventoryMemberId = state.party.activeMemberId;
+    if (state.party.selectedLatticeMemberId === removed.id) state.party.selectedLatticeMemberId = state.party.activeMemberId;
+  } else {
+    if (state.party.members.length >= 4) return false;
+    const index = state.party.members.length;
+    const offsetX = (index % 2 === 0 ? -1 : 1) * (44 + index * 10);
+    const offsetY = 54 + index * 28;
+    state.party.members.push(createPartyMember(classId, index, state.player.x + offsetX, state.player.y + offsetY));
+  }
+  normalizePartyMemberIndexes(state);
+  bindActiveMemberAliases(state);
+  return true;
+}
+
+export function setPartyFromClassIds(state: GameState, classIds: ClassId[]) {
+  const uniqueImplemented = classIds.filter((classId, index) =>
+    characterClasses[classId]?.implemented && classIds.indexOf(classId) === index,
+  ).slice(0, 4);
+  const selected = uniqueImplemented.length > 0 ? uniqueImplemented : [state.selectedClassId];
+  state.party.members = selected.map((classId, index) =>
+    createPartyMember(classId, index, world.playerSpawn.x + index * 42, world.playerSpawn.y + index * 36),
+  );
+  state.party.activeMemberId = state.party.members[0].id;
+  state.party.selectedInventoryMemberId = state.party.activeMemberId;
+  state.party.selectedLatticeMemberId = state.party.activeMemberId;
+  state.party.pendingTargetedSpecial = null;
+  bindActiveMemberAliases(state);
+}
+
+export function normalizePartyMemberIndexes(state: GameState) {
+  state.party.members.forEach((member, index) => {
+    member.partyIndex = index;
+  });
 }
 
 const equippedSpecialSlotOrder: GearEquipSlot[] = ["weapon", "helmet", "bodyArmour", "gloves", "ringOne", "ringTwo", "amulet", "pants", "boots"];
 
-export function activeWeaponSpecials(state: GameState) {
-  const specials = equippedSpecialSlotOrder.flatMap((slot) => state.combat.equippedItems[slot]?.frame.weaponSpecials ?? []);
-  const activeSpecials = specials.length > 0 ? specials : selectedClass(state).abilities;
+export function activeWeaponSpecials(state: GameState, memberId: PartyMemberId = state.party.activeMemberId) {
+  const member = getPartyMember(state, memberId) ?? activePartyMember(state);
+  const specials = equippedSpecialSlotOrder.flatMap((slot) => member.equippedItems[slot]?.frame.weaponSpecials ?? []);
+  const activeSpecials = specials.length > 0 ? specials : partyMemberClass(state, member.id).abilities;
 
-  return filterBloomSpecials(state.selectedClassId, hydrateWeaponSpecials(state.selectedClassId, activeSpecials))
+  return filterBloomSpecials(member.classId, hydrateWeaponSpecials(member.classId, activeSpecials))
     .slice(0, 3)
     .map((special, index) => ({ ...special, key: String(index + 1) }));
 }
 
-export function activeLatticeSequence(state: GameState) {
-  const options = branchLatticeFrame(state).latticeAbilityOptions;
-  return state.combat.branchLattice.abilitySlotIds.map((optionId) =>
+export function activeLatticeSequence(state: GameState, memberId: PartyMemberId = state.party.activeMemberId) {
+  const member = getPartyMember(state, memberId) ?? activePartyMember(state);
+  const options = branchLatticeFrame(state, member.id).latticeAbilityOptions;
+  return member.branchLattice.abilitySlotIds.map((optionId) =>
     optionId ? options.find((candidate) => candidate.id === optionId) ?? null : null,
   );
 }
 
-export function branchLatticeFrame(state: GameState): FrameGear {
-  const weaponSpecials = activeWeaponSpecials(state);
-  const baselineFrame = createFrameGear(state.selectedClassId, "Common");
+export function branchLatticeFrame(state: GameState, memberId: PartyMemberId = state.party.activeMemberId): FrameGear {
+  const member = getPartyMember(state, memberId) ?? activePartyMember(state);
+  const weaponSpecials = activeWeaponSpecials(state, member.id);
+  const baselineFrame = createFrameGear(member.classId, "Common");
   const abilityOptions: FrameGear["latticeAbilityOptions"] = baselineFrame.latticeAbilityOptions.filter(
     (option) => option.source === "class",
   );
@@ -878,7 +1143,7 @@ export function branchLatticeFrame(state: GameState): FrameGear {
   const usedAbilityIds = new Set(abilityOptions.map((option) => option.id));
   const usedModifierIds = new Set<string>();
 
-  Object.entries(state.combat.equippedItems).forEach(([slot, gear]) => {
+  Object.entries(member.equippedItems).forEach(([slot, gear]) => {
     if (!gear || slot === "weapon") return;
 
     gear.frame.latticeAbilityOptions.forEach((option) => {
@@ -997,10 +1262,13 @@ export function isGameplayVisible(state: GameState) {
 export function applySelectedClass(state: GameState, classId: ClassId = state.selectedClassId) {
   const currentClass = characterClasses[classId];
   if (!currentClass.implemented) return false;
-  const startingWeapon = createStartingWeapon(classId);
-  const branchLattice = createBranchLatticeState(classId, startingWeapon.rarity);
-
-  state.selectedClassId = classId;
+  if (!state.party.members.some((member) => member.classId === classId)) {
+    setPartyFromClassIds(state, [classId]);
+  }
+  state.party.activeMemberId = partyMemberId(classId);
+  state.party.selectedInventoryMemberId = state.party.activeMemberId;
+  state.party.selectedLatticeMemberId = state.party.activeMemberId;
+  bindActiveMemberAliases(state);
   state.player.maxHealth = currentClass.stats.health;
   state.player.health = currentClass.stats.health;
   state.player.maxStamina = currentClass.stats.stamina;
@@ -1011,12 +1279,7 @@ export function applySelectedClass(state: GameState, classId: ClassId = state.se
   state.player.specialFlash = 0;
   state.player.specialAnim = null;
   state.player.frontFlipSlashTime = 0;
-  state.combat.cooldowns = {};
-  state.combat.equippedGear = startingWeapon;
-  state.combat.equippedItems = { weapon: startingWeapon };
-  state.combat.branchLattice = branchLattice;
-  state.combat.autoLoop = createAutoAttackLoopState();
-  state.combat.motherLoadWindow = createMotherLoadWindowState();
+  syncActiveMemberFromCombat(state);
   return true;
 }
 
@@ -1083,9 +1346,16 @@ export function createStartingWeapon(classId: ClassId): GearDrop {
   const frame = createFrameGear(classId, "Common");
   frame.latticeAbilityOptions = [];
   frame.modifierOptions = [];
+  const weaponNames: Record<ClassId, string> = {
+    warrior: "Recruit's Greatsword",
+    ranger: "Recruit's Bow",
+    mage: "Recruit's Staff",
+    thief: "Recruit's Daggers",
+    cleric: "Recruit's Charm",
+  };
 
   return {
-    name: "Recruit's Greatsword",
+    name: weaponNames[classId],
     slot: "weapon",
     rarity: "Common",
     power: 0,
@@ -1145,8 +1415,8 @@ function createStarterFinisherAbility(classId: ClassId): LatticeAbilityOption {
 
 export function createFrameGear(classId: ClassId, rarity: GearDrop["rarity"]) {
   const weaponSpecials = characterClasses[classId].abilities.map((ability, index) => ({ ...ability, key: String(index + 1) }));
-  const isMage = classId === "mage";
-  const weaponRange = isMage ? 520 : classId === "warrior" ? 150 : 120;
+  const isCaster = classId === "mage" || classId === "cleric";
+  const weaponRange = isCaster ? 520 : classId === "warrior" ? 150 : 120;
   const latticeAbilityOptions: FrameGear["latticeAbilityOptions"] = [
     {
       id: "lattice:basic-attack-1",

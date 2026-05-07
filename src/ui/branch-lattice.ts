@@ -1,4 +1,4 @@
-import { activeLatticeSequence, branchLatticeFrame, selectedClass, type GameState } from "../game/state";
+import { activeLatticeSequence, branchLatticeFrame, partyMemberClass, selectedLatticePartyMember, type GameState } from "../game/state";
 import type { FrameModifierOption, LatticeAbilityOption } from "../game/types";
 import { branchOptionIconUrl } from "./branch-lattice-icons";
 
@@ -73,10 +73,11 @@ const latticeSocketLayout: LatticeSocketLayout[] = [
 ];
 
 export function renderBranchLattice(state: GameState): BranchLatticeViewModel {
-  const currentClass = selectedClass(state);
-  const gear = state.combat.equippedGear;
-  const frame = branchLatticeFrame(state);
-  const { branchLattice } = state.combat;
+  const member = selectedLatticePartyMember(state);
+  const currentClass = partyMemberClass(state, member.id);
+  const gear = member.equippedGear;
+  const frame = branchLatticeFrame(state, member.id);
+  const { branchLattice } = member;
   const abilityOptions = frame.latticeAbilityOptions;
   const modifierOptions = frame.modifierOptions;
   const assignedAbilityIds = new Set(branchLattice.abilitySlotIds.filter(Boolean));
@@ -115,7 +116,7 @@ export function renderBranchLattice(state: GameState): BranchLatticeViewModel {
   });
 
   const latticeHtml = rows.join("");
-  const active = activeLatticeSequence(state).filter((ability): ability is LatticeAbilityOption => Boolean(ability));
+  const active = activeLatticeSequence(state, member.id).filter((ability): ability is LatticeAbilityOption => Boolean(ability));
   const selectedAbilityId =
     branchLattice.selectedAbilitySlot === null ? null : branchLattice.abilitySlotIds[branchLattice.selectedAbilitySlot];
   const selectedModifierId =
@@ -128,6 +129,13 @@ export function renderBranchLattice(state: GameState): BranchLatticeViewModel {
     : null;
 
   const detailsHtml = `
+    <div class="party-tabs" role="tablist" aria-label="Party Branch Lattice">
+      ${state.party.members.map((partyMember) => {
+        const tabClass = partyMember.id === member.id ? "is-selected" : "";
+        const partyClass = partyMemberClass(state, partyMember.id);
+        return `<button class="party-tab ${tabClass}" type="button" data-party-lattice-member="${escapeHtml(partyMember.id)}" style="--class-accent:${partyClass.accent}">${escapeHtml(partyClass.name)}</button>`;
+      }).join("")}
+    </div>
     <span>${escapeHtml(gear.rarity)} Frame Gear</span>
     <strong>${escapeHtml(gear.name)}</strong>
     <p>${escapeHtml(gear.ability)}</p>

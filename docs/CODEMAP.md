@@ -59,6 +59,9 @@
 ## Design Docs
 
 - `docs/game_design/ITEMS_AND_AFFIXES.md` defines the planned equipment slots, core stats, affix types, and how gear contributes Abilities and Modifiers to the Branch Lattice.
+- `docs/PLAYABLE_CHARACTERS.md` explains how playable classes, abilities, sprite loading, draw profiles, and UI metadata are wired.
+- `docs/CHARACTER_SPRITE_STANDARDS.md` is the animation-agent handoff for high-resolution character sprites, source padding, anchors, naming, transparency, and QA.
+- `docs/SPRITE_GIF_FRAME_EXTRACTION.md` documents the GIF-to-PNG extraction and normalization workflow.
 
 ## Refactor Guardrails
 

@@ -5,6 +5,7 @@ import { allEnemies, ensureCombatRuntimeState, livingEnemies, soundEvent, type E
 import { respawnPlayer, updateBleed, updateFloatingCombatTexts } from "./combat/damage";
 import { updateEnemy } from "./combat/enemy-ai";
 import { updateAutoAttack, updateCooldowns } from "./combat/abilities";
+import { updatePartyCompanions } from "./combat/party-ai";
 import { updatePlayer } from "./combat/player";
 import { updateRoomTransition } from "./world/rooms";
 import { updateIntroRoom } from "./world/intro-room";
@@ -14,6 +15,7 @@ import {
   updateMotherslashWaves,
   updateMoonfallStrikes,
   updateMoonBurstEffects,
+  updateClericHealEffects,
   updateMoonwellBeams,
   updatePendingMagicMissileCast,
   updatePendingMoonfallCast,
@@ -48,6 +50,7 @@ export function updateSimulation(
   updateFloatingCombatTexts(state, delta);
   updateIntroRoom(state, delta, frameLookup?.codgerFrameCount() ?? 1);
   updatePlayer(state, inputState, delta, events);
+  updatePartyCompanions(state, delta, events);
   updateRoomTransition(state, delta, events);
   updateCombat(state, delta, events, frameLookup);
   updateAnimations(state, delta, frameLookup, events);
@@ -63,6 +66,7 @@ function updateCombat(state: GameState, delta: number, events: GameEvent[], fram
     state.combat.verdantExplosions.length = 0;
     state.combat.moonwellBeams.length = 0;
     state.combat.moonBurstEffects.length = 0;
+    state.combat.clericHealEffects.length = 0;
     clearWarriorSkillEffects(state);
     state.combat.enemyRockThrows.length = 0;
     state.combat.shroomSporeClouds.length = 0;
@@ -82,6 +86,7 @@ function updateCombat(state: GameState, delta: number, events: GameEvent[], fram
   updateMoonwellBeams(state, delta, events);
   updateMotherslashWaves(state, delta, events);
   updateMoonBurstEffects(state, delta, events);
+  updateClericHealEffects(state, delta);
   updateWarriorSkillEffects(state, delta, events);
   updateMoonfallStrikes(state, delta, events, frameLookup?.moonfallFrameCount() ?? 1);
 
@@ -117,40 +122,43 @@ function updateCombat(state: GameState, delta: number, events: GameEvent[], fram
 }
 
 function updateAnimations(state: GameState, delta: number, frameLookup: AnimationFrameLookup | undefined, events: GameEvent[]) {
-  state.player.animTimer += delta;
-  const isWarrior = state.selectedClassId === "warrior";
-  const isWarriorSkillAnim = state.player.anim === "rootbreaker_cleave"
-    || state.player.anim === "thornwall_counter"
-    || state.player.anim === "motherload_breaker"
-    || state.player.anim === "verdant_guillotine";
+  state.party.members.forEach((member) => updatePartyMemberAnimation(member, delta, frameLookup));
+  allEnemies(state).forEach((enemy) => updateEnemyAnimation(enemy, delta, frameLookup, events));
+}
+
+function updatePartyMemberAnimation(member: GameState["player"], delta: number, frameLookup: AnimationFrameLookup | undefined) {
+  member.animTimer += delta;
+  const isWarrior = member.classId === "warrior";
+  const isWarriorSkillAnim = member.anim === "rootbreaker_cleave"
+    || member.anim === "thornwall_counter"
+    || member.anim === "motherload_breaker"
+    || member.anim === "verdant_guillotine";
   const playerRate =
-    state.player.anim === "idle"
+    member.anim === "idle"
       ? 0.22
       : isWarriorSkillAnim
         ? 0.115
-        : state.player.anim === "attack1" || state.player.anim === "attack1_side_slash" || state.player.anim === "front_flip_slash"
+        : member.anim === "attack1" || member.anim === "attack1_side_slash" || member.anim === "front_flip_slash"
         ? isWarrior ? 0.16 : 0.24
-        : state.player.anim === "attack2"
+        : member.anim === "attack2"
           ? isWarrior ? 0.2 : 0.26
-          : state.player.anim === "dodge_roll"
+          : member.anim === "dodge_roll"
             ? 0.125
-            : state.player.anim === "sprint"
+            : member.anim === "sprint"
               ? 0.075
               : 0.105;
-  const playerFrameCount = frameLookup?.playerFrameCount(state.selectedClassId, state.player.direction, state.player.anim) ?? 1;
-  if (state.player.animTimer >= playerRate) {
-    state.player.animTimer = 0;
-    const oneShot = state.player.anim === "attack1"
-      || state.player.anim === "attack1_side_slash"
-      || state.player.anim === "front_flip_slash"
+  const playerFrameCount = frameLookup?.playerFrameCount(member.classId, member.direction, member.anim) ?? 1;
+  if (member.animTimer >= playerRate) {
+    member.animTimer = 0;
+    const oneShot = member.anim === "attack1"
+      || member.anim === "attack1_side_slash"
+      || member.anim === "front_flip_slash"
       || isWarriorSkillAnim
-      || state.player.anim === "attack2"
-      || state.player.anim === "dodge_roll";
-    const nextFrame = state.player.animFrame + 1;
-    state.player.animFrame = oneShot && nextFrame >= playerFrameCount ? playerFrameCount - 1 : nextFrame % playerFrameCount;
+      || member.anim === "attack2"
+      || member.anim === "dodge_roll";
+    const nextFrame = member.animFrame + 1;
+    member.animFrame = oneShot && nextFrame >= playerFrameCount ? playerFrameCount - 1 : nextFrame % playerFrameCount;
   }
-
-  allEnemies(state).forEach((enemy) => updateEnemyAnimation(enemy, delta, frameLookup, events));
 }
 
 function updateEnemyAnimation(enemy: EnemyState, delta: number, frameLookup: AnimationFrameLookup | undefined, events: GameEvent[]) {

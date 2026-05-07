@@ -22,6 +22,8 @@ import {
   moonfallImpactDuration,
   moonBurstAnimationRate,
   moonBurstFrameScale,
+  clericHealAnimationRate,
+  clericHealFrameScale,
   shroomlingAnimationRate,
   treeGoblinHeadAnimationRate,
   verdantExplosionAnimationRate,
@@ -101,6 +103,30 @@ const purpleMageSpriteDraw = {
   },
 };
 
+const clericSpriteDraw = {
+  standard: {
+    scale: 0.98,
+    anchorX: 192,
+    anchorY: 361,
+    baselineOffset: 28,
+    targetContentHeight: 120,
+  },
+  dodge: {
+    scale: 0.98,
+    anchorX: 192,
+    anchorY: 361,
+    baselineOffset: 28,
+    targetContentHeight: 116,
+  },
+  cast: {
+    scale: 0.82,
+    anchorX: 192,
+    anchorY: 361,
+    baselineOffset: 28,
+    targetContentHeight: 136,
+  },
+};
+
 const codgerSpriteDraw = {
   targetContentHeight: 128,
   baselineOffset: 28,
@@ -149,10 +175,14 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement, assets: RenderAs
         y: enemy.y,
         draw: () => drawEnemy(ctx, state, enemy, assets, state.enemy === enemy),
       })),
-      { y: state.player.y, draw: () => drawPlayer(ctx, state, assets) },
+      ...state.party.members.map((member) => ({
+        y: member.y,
+        draw: () => drawPlayer(ctx, state, assets, member),
+      })),
     ].sort((a, b) => a.y - b.y);
 
     drawables.forEach((item) => item.draw());
+    drawClericHealEffects(ctx, state, assets);
     drawEnemyRockThrows(ctx, state, assets);
     drawNightbloomProjectiles(ctx, state, assets);
     drawObsidianProjectiles(ctx, state, assets);
@@ -799,21 +829,53 @@ function drawMagicMissiles(ctx: CanvasRenderingContext2D, state: GameState, asse
     ctx.rotate(missile.rotation + magicMissileForwardRotation);
 
     const animationAge = magicMissileLifetime - missile.ttl;
-    const frame = assets.magicMissileFrames[Math.floor(animationAge / magicMissileAnimationRate) % assets.magicMissileFrames.length];
+    const isClericFireball = missile.visual === "clericFireball";
+    const frames = isClericFireball ? assets.clericFireballFrames : assets.magicMissileFrames;
+    const frame = frames.length > 0 ? frames[Math.floor(animationAge / magicMissileAnimationRate) % frames.length] : null;
     if (frame) {
-      const scale = 58 / Math.max(frame.w, 1);
-      const width = frame.w * scale;
-      const height = frame.h * scale;
-      ctx.shadowColor = "rgba(127, 200, 255, 0.72)";
-      ctx.shadowBlur = 18;
-      ctx.drawImage(frame.canvas, -width * 0.5, -height * 0.5, width, height);
+      const bounds = frame.bounds ?? { x: 0, y: 0, w: frame.w, h: frame.h };
+      const scale = (isClericFireball ? 72 : 58) / Math.max(bounds.w, 1);
+      const anchorX = bounds.x + bounds.w / 2;
+      const anchorY = bounds.y + bounds.h / 2;
+      ctx.shadowColor = isClericFireball ? "rgba(255, 83, 34, 0.72)" : "rgba(127, 200, 255, 0.72)";
+      ctx.shadowBlur = isClericFireball ? 24 : 18;
+      ctx.drawImage(frame.canvas, -anchorX * scale, -anchorY * scale, frame.w * scale, frame.h * scale);
     } else {
-      ctx.fillStyle = "#7fc8ff";
+      ctx.fillStyle = isClericFireball ? "#ff4e2b" : "#7fc8ff";
       ctx.beginPath();
       ctx.ellipse(0, 0, 18, 7, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
+    ctx.restore();
+  });
+}
+
+function drawClericHealEffects(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets) {
+  state.combat.clericHealEffects.forEach((effect) => {
+    const progress = Math.min(effect.timer / effect.duration, 1);
+    const frame = assets.clericHealFrames[
+      Math.floor(effect.timer / clericHealAnimationRate) % Math.max(assets.clericHealFrames.length, 1)
+    ];
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - Math.max(0, progress - 0.72) / 0.28);
+    ctx.translate(effect.x, effect.y - 54);
+    if (frame) {
+      const bounds = frame.bounds ?? { x: 0, y: 0, w: frame.w, h: frame.h };
+      const scale = clericHealFrameScale;
+      const anchorX = bounds.x + bounds.w / 2;
+      const anchorY = bounds.y + bounds.h * 0.62;
+      ctx.shadowColor = "rgba(126, 231, 95, 0.62)";
+      ctx.shadowBlur = 22;
+      ctx.drawImage(frame.canvas, -anchorX * scale, -anchorY * scale, frame.w * scale, frame.h * scale);
+    } else {
+      ctx.strokeStyle = "rgba(126, 231, 95, 0.82)";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.ellipse(0, 8, 48, 82, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.restore();
   });
 }
@@ -1760,23 +1822,23 @@ function drawMoonfallStrikes(ctx: CanvasRenderingContext2D, state: GameState, as
   });
 }
 
-function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets) {
-  const visualLift = getPlayerVisualLift(state);
+function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets, player = state.player) {
+  const visualLift = getPlayerVisualLift(player);
   drawShadow(
     ctx,
-    state.player.x,
-    state.player.y + 18,
+    player.x,
+    player.y + 18,
     Math.max(32, 52 - visualLift * 0.22),
     Math.max(10, 20 - visualLift * 0.08),
     Math.max(0.18, 0.34 - visualLift * 0.003),
   );
 
-  const frames = activePlayerSpriteSet(state, assets)?.[state.player.direction][state.player.anim];
-  const frame = frames?.[state.player.animFrame % frames.length];
+  const frames = activePlayerSpriteSet(player.classId, assets)?.[player.direction][player.anim];
+  const frame = frames?.[player.animFrame % frames.length];
   if (!frame) return;
 
-  const drawProfile = getPlayerDrawProfile(state, state.player.anim);
-  const directionScale = getPlayerDirectionScale(state, state.player.anim, state.player.direction);
+  const drawProfile = getPlayerDrawProfile(player.classId, player.anim);
+  const directionScale = getPlayerDirectionScale(player.classId, player.anim, player.direction);
   const bounds = frame.bounds ?? { x: 0, y: 0, w: frame.w, h: frame.h };
   const normalizedScale = drawProfile.targetContentHeight
     ? drawProfile.targetContentHeight / Math.max(bounds.h, 1)
@@ -1784,27 +1846,35 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState, assets: Ren
   const scale = Math.max(normalizedScale, drawProfile.minScale ?? 0) * directionScale;
   const width = frame.w * scale;
   const height = frame.h * scale;
-  const flash = state.player.invulnerableTime > 0 && Math.floor(performance.now() / 75) % 2 === 0;
+  const isActive = player.id === state.player.id;
+  const flash = player.invulnerableTime > 0 && Math.floor(performance.now() / 75) % 2 === 0;
   const anchorX = drawProfile.targetContentHeight ? bounds.x + bounds.w / 2 : drawProfile.anchorX;
   const anchorY = drawProfile.targetContentHeight ? bounds.y + bounds.h : drawProfile.anchorY;
-  const drawX = state.player.x - anchorX * scale;
-  const drawY = state.player.y + drawProfile.baselineOffset - anchorY * scale - visualLift;
+  const drawX = player.x - anchorX * scale;
+  const drawY = player.y + drawProfile.baselineOffset - anchorY * scale - visualLift;
 
   ctx.save();
-  ctx.globalAlpha = flash ? 0.54 : 1;
+  ctx.globalAlpha = player.lifeState === "dead" ? 0.42 : flash ? 0.54 : 1;
+  if (isActive) {
+    ctx.strokeStyle = "rgba(242, 211, 107, 0.72)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(player.x, player.y + 18, 42, 16, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
   ctx.drawImage(frame.canvas, drawX, drawY, width, height);
   ctx.restore();
 }
 
-function getPlayerVisualLift(state: GameState) {
-  if (state.selectedClassId !== "warrior") return 0;
-  if (state.player.anim === "verdant_guillotine") {
+function getPlayerVisualLift(player: GameState["player"]) {
+  if (player.classId !== "warrior") return 0;
+  if (player.anim === "verdant_guillotine") {
     const liftByFrame = [0, 46, 76, 0];
-    return liftByFrame[state.player.animFrame] ?? 0;
+    return liftByFrame[player.animFrame] ?? 0;
   }
-  if (state.player.anim !== "front_flip_slash") return 0;
+  if (player.anim !== "front_flip_slash") return 0;
   const liftByFrame = [0, 24, 48, 64, 48, 26, 0, 0, 0];
-  return liftByFrame[state.player.animFrame] ?? 0;
+  return liftByFrame[player.animFrame] ?? 0;
 }
 
 function drawCodger(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets) {
@@ -1933,16 +2003,22 @@ function wrapCanvasText(ctx: CanvasRenderingContext2D, text: string, maxWidth: n
   return lines;
 }
 
-function activePlayerSpriteSet(state: GameState, assets: RenderAssets) {
-  return assets.playerSprites[state.selectedClassId] ?? assets.playerSprites.warrior ?? null;
+function activePlayerSpriteSet(classId: GameState["player"]["classId"], assets: RenderAssets) {
+  return assets.playerSprites[classId] ?? assets.playerSprites.warrior ?? null;
 }
 
-function getPlayerDrawProfile(state: GameState, animation: AnimationName): DrawProfile {
-  if (state.selectedClassId === "mage") {
+function getPlayerDrawProfile(classId: GameState["player"]["classId"], animation: AnimationName): DrawProfile {
+  if (classId === "mage") {
     if (animation === "dodge_roll") return purpleMageSpriteDraw.dodge;
     if (animation === "attack2") return purpleMageSpriteDraw.spinCast;
     if (animation === "attack1" || animation === "attack1_side_slash" || animation === "front_flip_slash") return purpleMageSpriteDraw.wideAction;
     return purpleMageSpriteDraw.standard;
+  }
+
+  if (classId === "cleric") {
+    if (animation === "dodge_roll") return clericSpriteDraw.dodge;
+    if (animation === "attack1" || animation === "attack1_side_slash" || animation === "attack2") return clericSpriteDraw.cast;
+    return clericSpriteDraw.standard;
   }
 
   return animation === "attack1" || animation === "attack1_side_slash" || animation === "front_flip_slash"
@@ -1952,8 +2028,8 @@ function getPlayerDrawProfile(state: GameState, animation: AnimationName): DrawP
     : warriorSpriteDraw.standard;
 }
 
-function getPlayerDirectionScale(state: GameState, animation: AnimationName, direction: DirectionName) {
-  if (state.selectedClassId === "mage") return 1;
+function getPlayerDirectionScale(classId: GameState["player"]["classId"], animation: AnimationName, direction: DirectionName) {
+  if (classId === "mage") return 1;
   return 1;
 }
 

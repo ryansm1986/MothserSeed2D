@@ -31,6 +31,7 @@ export type RenderAssets = {
   grassTerrainProps: Record<string, SpriteFrame>;
   animatedGrassFrames: SpriteFrame[];
   magicMissileFrames: SpriteFrame[];
+  clericFireballFrames: SpriteFrame[];
   enemyRockThrowFrames: SpriteFrame[];
   poisonCloudFrames: SpriteFrame[];
   shroomlingFrames: Partial<Record<CardinalDirectionName, SpriteFrame[]>>;
@@ -65,6 +66,7 @@ export type RenderAssets = {
   verdantGuillotineFrames: Partial<Record<CardinalDirectionName, SpriteFrame[]>>;
   moonwellBeamFrames: SpriteFrame[];
   moonBurstFrames: SpriteFrame[];
+  clericHealFrames: SpriteFrame[];
   codgerIdleFrames: SpriteFrame[];
 };
 

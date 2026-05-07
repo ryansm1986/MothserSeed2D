@@ -74,16 +74,14 @@ export const characterClasses: Record<ClassId, CharacterClass> = {
     name: "Cleric",
     title: "Dawnroot Keeper",
     weapon: "Mace and Focus",
-    role: "Apply radiant chains, recover through mistakes, protect long fights.",
+    role: "Cast red fireballs between targeted healing windows for the party.",
     status: "Implemented",
     implemented: true,
     accent: "#fff0a8",
     glyph: "C",
     stats: { health: 125, stamina: 95, meter: 110 },
     abilities: [
-      { key: "1", id: "radiant-brand", name: "Radiant Brand", cost: 25, cooldown: 3.8, range: 190, tags: ["MotherLoad"] },
-      { key: "2", id: "ward-pulse", name: "Ward Pulse", cost: 35, cooldown: 6.2, range: 220 },
-      { key: "3", id: "judgment", name: "Judgment", cost: 55, cooldown: 7.8, range: 230, tags: ["MotherLoad"] },
+      { key: "1", id: "mothers-healing", name: "Mother's Healing", cost: 30, cooldown: 5.8, range: 520 },
     ],
   },
 };
