@@ -281,6 +281,10 @@ const codgerIdleFrameUrls = import.meta.glob(
 ) as Record<string, string>;
 
 const pendingImages = new Set<HTMLImageElement>();
+const imageLoadPromises = new Map<string, Promise<HTMLImageElement>>();
+const imageFrameCache = new WeakMap<HTMLImageElement, SpriteFrame>();
+const imageLoadQueue: Array<() => void> = [];
+let activeImageLoads = 0;
 
 export async function loadRenderAssets(): Promise<RenderAssets> {
   const [playerSprites, monsterSprites, worldFrames] = await Promise.all([
@@ -530,27 +534,61 @@ function frameNumberFromPath(path: string) {
 }
 
 export function loadImage(url: string, attempt = 0): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    pendingImages.add(image);
-    image.onload = () => {
-      pendingImages.delete(image);
-      resolve(image);
-    };
-    image.onerror = () => {
-      pendingImages.delete(image);
-      if (attempt < 1) {
-        resolve(loadImage(withImageRetryToken(url, attempt + 1)));
-        return;
-      }
-      reject(new Error(`Failed to load ${url}`));
-    };
-    image.src = url;
-  });
+  const cached = imageLoadPromises.get(url);
+  if (cached) return cached;
+
+  const promise = enqueueImageLoad(() =>
+    new Promise<HTMLImageElement>((resolve, reject) => {
+      const image = new Image();
+      pendingImages.add(image);
+      image.onload = () => {
+        pendingImages.delete(image);
+        resolve(image);
+      };
+      image.onerror = () => {
+        pendingImages.delete(image);
+        imageLoadPromises.delete(url);
+        if (attempt < 1) {
+          resolve(loadImage(withImageRetryToken(url, attempt + 1)));
+          return;
+        }
+        reject(new Error(`Failed to load ${url}`));
+      };
+      image.src = url;
+    }),
+  );
+  imageLoadPromises.set(url, promise);
+  return promise;
 }
 
 function withImageRetryToken(url: string, attempt: number) {
   return `${url}${url.includes("?") ? "&" : "?"}retry=${attempt}`;
+}
+
+function enqueueImageLoad<T>(loader: () => Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    imageLoadQueue.push(() => {
+      activeImageLoads += 1;
+      loader()
+        .then(resolve, reject)
+        .finally(() => {
+          activeImageLoads = Math.max(0, activeImageLoads - 1);
+          pumpImageLoadQueue();
+        });
+    });
+    pumpImageLoadQueue();
+  });
+}
+
+function pumpImageLoadQueue() {
+  while (activeImageLoads < maxConcurrentImageLoads() && imageLoadQueue.length > 0) {
+    imageLoadQueue.shift()?.();
+  }
+}
+
+function maxConcurrentImageLoads() {
+  if (navigator.maxTouchPoints > 0 && window.matchMedia("(max-width: 900px)").matches) return 2;
+  return 6;
 }
 
 export function makeTransparentFrame(image: HTMLImageElement, frame: FrameRect): SpriteFrame {
@@ -651,6 +689,14 @@ export function makeGreenScreenFrame(image: HTMLImageElement): SpriteFrame {
 }
 
 export function makeImageFrame(image: HTMLImageElement): SpriteFrame {
+  const cached = imageFrameCache.get(image);
+  if (cached) return cached;
+  const frame = createImageFrame(image);
+  imageFrameCache.set(image, frame);
+  return frame;
+}
+
+function createImageFrame(image: HTMLImageElement): SpriteFrame {
   const canvas = document.createElement("canvas");
   canvas.width = image.naturalWidth;
   canvas.height = image.naturalHeight;
@@ -688,7 +734,7 @@ export function measureOpaqueBounds(canvas: HTMLCanvasElement, alphaThreshold = 
 }
 
 export function makeMoonfallFrame(image: HTMLImageElement): SpriteFrame {
-  const frame = makeImageFrame(image);
+  const frame = createImageFrame(image);
   const frameCtx = frame.canvas.getContext("2d")!;
 
   const pixels = frameCtx.getImageData(0, 0, frame.w, frame.h);

@@ -111,6 +111,7 @@ const mobileControls = createMobileControls({
 
 let renderer: CanvasRenderer | null = null;
 let frameLookup: AnimationFrameLookup | undefined;
+let renderAssetsReady: Promise<void> | null = null;
 let lastFrame = performance.now();
 let isStartingGame = false;
 const branchDragMime = "application/x-motherseed-branch-lattice";
@@ -743,7 +744,7 @@ async function startGame() {
   shell.loadingScreen.classList.remove("is-hidden");
   shell.characterSelect.classList.add("is-hidden");
   await Promise.all([
-    renderAssetsReady,
+    ensureRenderAssetsReady(),
     new Promise((resolve) => window.setTimeout(resolve, 650)),
   ]);
 
@@ -765,7 +766,7 @@ async function loadGameFromTitle() {
   shell.loadingScreen.classList.remove("is-hidden");
   shell.titleScreen.classList.add("is-hidden");
   await Promise.all([
-    renderAssetsReady,
+    ensureRenderAssetsReady(),
     new Promise((resolve) => window.setTimeout(resolve, 450)),
   ]);
 
@@ -1241,40 +1242,43 @@ shell.branchLatticeMenu.addEventListener("click", (event) => {
 window.addEventListener("keydown", handleKeyDown);
 window.addEventListener("keyup", handleKeyUp);
 
-const renderAssetsReady = loadRenderAssets().then((assets) => {
-  renderer = createCanvasRenderer(shell.canvas, assets);
-  frameLookup = createAnimationFrameLookup(assets);
-  renderer.resize();
-  window.addEventListener("resize", () => renderer?.resize());
+function ensureRenderAssetsReady() {
+  renderAssetsReady ??= loadRenderAssets().then((assets) => {
+    renderer = createCanvasRenderer(shell.canvas, assets);
+    frameLookup = createAnimationFrameLookup(assets);
+    renderer.resize();
+    window.addEventListener("resize", () => renderer?.resize());
 
-  shell.canvas.addEventListener("click", (event) => {
-    if (event.button !== 0 || !renderer || !isGameplayActive(state)) return;
-    const worldPoint = screenToWorld(shell.canvas, renderer.camera, event.clientX, event.clientY);
-    if (lootCorpseAtWorldPoint(worldPoint)) {
-      openLootMenu();
-      return;
-    }
-    if (state.party.pendingTargetedSpecial) {
-      const clickedMember = partyMemberAtWorldPoint(state, worldPoint);
-      if (clickedMember) {
-        handleEvents(castPendingPartyTargetedSpecial(state, clickedMember.id));
-        updateHud();
+    shell.canvas.addEventListener("click", (event) => {
+      if (event.button !== 0 || !renderer || !isGameplayActive(state)) return;
+      const worldPoint = screenToWorld(shell.canvas, renderer.camera, event.clientX, event.clientY);
+      if (lootCorpseAtWorldPoint(worldPoint)) {
+        openLootMenu();
         return;
       }
-    }
-    handleEvents(isEnemyAtWorldPoint(state, worldPoint) ? lockTarget(state) : clearTarget(state));
-  });
-  shell.canvas.addEventListener("pointermove", (event) => {
-    updateLootCorpseHover(event.clientX, event.clientY);
-  });
-  shell.canvas.addEventListener("pointerleave", () => {
-    state.combat.hoveredLootCorpseId = null;
-    shell.canvas.style.cursor = "";
-  });
+      if (state.party.pendingTargetedSpecial) {
+        const clickedMember = partyMemberAtWorldPoint(state, worldPoint);
+        if (clickedMember) {
+          handleEvents(castPendingPartyTargetedSpecial(state, clickedMember.id));
+          updateHud();
+          return;
+        }
+      }
+      handleEvents(isEnemyAtWorldPoint(state, worldPoint) ? lockTarget(state) : clearTarget(state));
+    });
+    shell.canvas.addEventListener("pointermove", (event) => {
+      updateLootCorpseHover(event.clientX, event.clientY);
+    });
+    shell.canvas.addEventListener("pointerleave", () => {
+      state.combat.hoveredLootCorpseId = null;
+      shell.canvas.style.cursor = "";
+    });
 
-  pushLog(shell.eventLog, "MotherSeed prototype ready", "Close for melee, dodge the red telegraphs");
-  requestAnimationFrame((now) => {
-    lastFrame = now;
-    animate(now);
+    pushLog(shell.eventLog, "MotherSeed prototype ready", "Close for melee, dodge the red telegraphs");
+    requestAnimationFrame((now) => {
+      lastFrame = now;
+      animate(now);
+    });
   });
-});
+  return renderAssetsReady;
+}
