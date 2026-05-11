@@ -4,6 +4,7 @@ export type PauseMenuTargets = {
   pauseKicker: HTMLElement;
   pauseTitle: HTMLElement;
   saveGameButton: HTMLButtonElement;
+  editUiButton: HTMLButtonElement;
   resumeButton: HTMLButtonElement;
   quitToTitleButton: HTMLButtonElement;
 };
@@ -33,8 +34,12 @@ export function setPauseMenuCopy(targets: PauseMenuTargets, source: "gameplay" |
   targets.pauseTitle.textContent = isTitleMenu ? "Menu" : "Paused";
   targets.resumeButton.textContent = isTitleMenu ? "Back" : "Resume";
   targets.saveGameButton.classList.toggle("is-hidden", isTitleMenu);
+  targets.editUiButton.classList.toggle("is-hidden", isTitleMenu);
   targets.quitToTitleButton.classList.toggle("is-hidden", isTitleMenu);
   targets.pauseTabs
     .find((tab) => tab.dataset.pauseTab === "debug")
+    ?.classList.toggle("is-hidden", isTitleMenu);
+  targets.pauseTabs
+    .find((tab) => tab.dataset.pauseTab === "display")
     ?.classList.toggle("is-hidden", isTitleMenu);
 }

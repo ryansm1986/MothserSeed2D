@@ -38,6 +38,8 @@ import {
   isGameplayActive,
   isGameplayVisible,
   logEvent,
+  normalizeSkillBarBindings,
+  partySkillBarOptions,
   selectInventoryPartyMember,
   selectLatticePartyMember,
   setActivePartyMember,
@@ -53,14 +55,17 @@ import type { ClassId, GearEquipSlot } from "./game/types";
 import type { Vec2 } from "./game/types";
 import { screenToWorld } from "./render/canvas2d/camera";
 import { createCanvasRenderer } from "./render/canvas2d/renderer";
-import { createAnimationFrameLookup, loadRenderAssets } from "./render/canvas2d/sprite-loader";
+import { createAnimationFrameLookup, loadRenderAssets, type RenderAssetLoadOptions } from "./render/canvas2d/sprite-loader";
 import type { AnimationFrameLookup, CanvasRenderer } from "./render/canvas2d/types";
 import { createAppShell } from "./ui/app-shell";
 import { applyBranchLattice, renderBranchLattice } from "./ui/branch-lattice";
 import { applyCharacterSelect, renderCharacterSelect } from "./ui/character-select";
 import { applyCodgerTutorial, renderCodgerTutorial } from "./ui/codger-tutorial";
 import { applyDebugEncounterOptions, setDebugMenuStatus } from "./ui/debug-menu";
-import { pushGameEvents, pushLog } from "./ui/event-log";
+import { loadDisplaySettings, saveDisplaySettings } from "./ui/display-settings";
+import { initializeCombatLog, pushGameEvents, pushLog } from "./ui/event-log";
+import { createGameCursor } from "./ui/game-cursor";
+import { initializeHudLayoutEditor } from "./ui/hud-layout-editor";
 import { applyHud, renderHud } from "./ui/hud";
 import { applyInventory, renderInventory } from "./ui/inventory";
 import { applyLootScreen, renderLootScreen } from "./ui/loot";
@@ -70,12 +75,29 @@ import { createSaveToastController } from "./ui/save-toast";
 import { createTitleIntroController } from "./ui/title-screen";
 
 const shell = createAppShell();
+initializeCombatLog(shell.combatLog);
+const hudLayoutEditor = initializeHudLayoutEditor({
+  hud: shell.hud,
+  pauseMenu: shell.pauseMenu,
+  toolbar: shell.hudEditToolbar,
+  doneButton: shell.hudEditDoneButton,
+  resetButton: shell.hudEditResetButton,
+  pieces: [
+    { id: "player-panel", label: "Vitals", element: shell.playerPanel },
+    { id: "target-panel", label: "Target", element: shell.targetPanel },
+    { id: "skill-bar", label: "Skill Bar", element: shell.abilityPanel.closest<HTMLElement>(".action-bar") ?? shell.abilityPanel },
+    { id: "combat-log", label: "Combat Log", element: shell.combatLog, resizable: true },
+  ],
+});
+const gameCursor = createGameCursor(shell.cursor);
 const titleIntro = createTitleIntroController({
   titleScreen: shell.titleScreen,
   titleBackgroundImage: shell.titleBackgroundImage,
   titleLogoImage: shell.titleLogoImage,
 });
+const displaySettings = loadDisplaySettings();
 const state = createInitialGameState("warrior");
+state.ui.showPartyHealthBars = displaySettings.showPartyHealthBars;
 const saveToast = createSaveToastController(shell.saveToast);
 const inputState = createInputState();
 const debugOptions = debugEncounterOptions();
@@ -146,6 +168,7 @@ function syncMobileControls() {
 }
 
 function updateHud() {
+  normalizeSkillBarBindings(state);
   applyHud({
     playerPanel: shell.playerPanel,
     targetPanel: shell.targetPanel,
@@ -301,6 +324,18 @@ function renderCharacterSelectScreen() {
 
 function handleHudClick(event: MouseEvent) {
   const target = event.target as HTMLElement;
+  const skillSlot = target.closest<HTMLElement>("[data-skill-slot-index]");
+  if (skillSlot?.dataset.skillSlotIndex) {
+    const slotIndex = Number(skillSlot.dataset.skillSlotIndex);
+    if (Number.isInteger(slotIndex)) castSkillBarSlot(slotIndex);
+    return;
+  }
+
+  if (state.ui.openSkillBarSlot !== null) {
+    state.ui.openSkillBarSlot = null;
+    updateHud();
+  }
+
   const partySwitch = target.closest<HTMLElement>("[data-party-switch-member]");
   if (partySwitch?.dataset.partySwitchMember) {
     if (state.party.pendingTargetedSpecial) {
@@ -318,6 +353,51 @@ function handleHudClick(event: MouseEvent) {
   if (!memberId || !Number.isFinite(specialIndex)) return;
   handleEvents(castPartySpecial(state, memberId, specialIndex));
   updateHud();
+}
+
+function assignSkillBarPick(skillPick: HTMLElement) {
+  if (skillPick.dataset.skillPickSlot === undefined || !skillPick.dataset.skillOptionId) return false;
+  const slotIndex = Number(skillPick.dataset.skillPickSlot);
+  if (!Number.isInteger(slotIndex) || slotIndex < 0 || slotIndex >= state.ui.skillBarBindings.length) return false;
+  const option = partySkillBarOptions(state).find((candidate) => candidate.id === skillPick.dataset.skillOptionId);
+  if (!option) return false;
+
+  state.ui.skillBarBindings[slotIndex] = option.id;
+  state.ui.openSkillBarSlot = null;
+  updateHud();
+  return true;
+}
+
+function handleHudPointerDown(event: PointerEvent) {
+  const target = event.target as HTMLElement;
+  const skillPick = target.closest<HTMLElement>("[data-skill-pick-slot]");
+  if (!skillPick) return;
+  event.preventDefault();
+  event.stopPropagation();
+  assignSkillBarPick(skillPick);
+}
+
+function handleHudContextMenu(event: MouseEvent) {
+  const target = event.target as HTMLElement;
+  const skillSlot = target.closest<HTMLElement>("[data-skill-slot-index]");
+  if (!skillSlot?.dataset.skillSlotIndex) return;
+  event.preventDefault();
+  const slotIndex = Number(skillSlot.dataset.skillSlotIndex);
+  if (!Number.isInteger(slotIndex) || slotIndex < 0 || slotIndex >= state.ui.skillBarBindings.length) return;
+  state.ui.openSkillBarSlot = state.ui.openSkillBarSlot === slotIndex ? null : slotIndex;
+  updateHud();
+}
+
+function castSkillBarSlot(slotIndex: number) {
+  if (!isGameplayActive(state)) return false;
+  normalizeSkillBarBindings(state);
+  const binding = state.ui.skillBarBindings[slotIndex];
+  const option = partySkillBarOptions(state).find((candidate) => candidate.id === binding);
+  if (!option) return false;
+  state.ui.openSkillBarSlot = null;
+  handleEvents(castPartySpecial(state, option.memberId, option.abilityIndex));
+  updateHud();
+  return true;
 }
 
 function refreshSaveControls() {
@@ -412,6 +492,7 @@ function openPauseMenu(tabName = "controls", source: "gameplay" | "title" = "gam
   clearAllInput();
   setPauseMenuCopy(shell, source);
   audio.updateAudioSettingsUi();
+  syncDisplaySettingsUi();
   selectPauseTab(shell, tabName);
   shell.inventoryMenu.classList.add("is-hidden");
   shell.lootMenu.classList.add("is-hidden");
@@ -421,7 +502,15 @@ function openPauseMenu(tabName = "controls", source: "gameplay" | "title" = "gam
   requestAnimationFrame(() => shell.pauseFrame.focus());
 }
 
+function openHudLayoutEditor() {
+  if (state.ui.pauseMenuSource !== "gameplay") return;
+  state.ui.isPaused = true;
+  shell.hud.classList.remove("is-hidden");
+  hudLayoutEditor.enter();
+}
+
 function closePauseMenu() {
+  if (hudLayoutEditor.isActive()) hudLayoutEditor.exit();
   if (!state.ui.pauseMenuSource) return;
   state.ui.isPaused = false;
   state.ui.pauseMenuSource = null;
@@ -744,7 +833,7 @@ async function startGame() {
   shell.loadingScreen.classList.remove("is-hidden");
   shell.characterSelect.classList.add("is-hidden");
   await Promise.all([
-    ensureRenderAssetsReady(),
+    ensureRenderAssetsReady(state),
     new Promise((resolve) => window.setTimeout(resolve, 650)),
   ]);
 
@@ -766,11 +855,12 @@ async function loadGameFromTitle() {
   shell.loadingScreen.classList.remove("is-hidden");
   shell.titleScreen.classList.add("is-hidden");
   await Promise.all([
-    ensureRenderAssetsReady(),
+    ensureRenderAssetsReady(loadedState),
     new Promise((resolve) => window.setTimeout(resolve, 450)),
   ]);
 
   Object.assign(state, loadedState);
+  state.ui.showPartyHealthBars = displaySettings.showPartyHealthBars;
   showGameplayShell();
   handleEvents([logEvent("Save loaded", `${selectedClass(state).name} returns to the grove`)]);
   isStartingGame = false;
@@ -791,6 +881,10 @@ function saveCurrentGame() {
       ? logEvent("Game saved", new Date(result.savedAt).toLocaleString())
       : logEvent("Save failed", result.reason),
   ]);
+}
+
+function syncDisplaySettingsUi() {
+  shell.displayHealthBarsToggle.checked = state.ui.showPartyHealthBars;
 }
 
 function animate(now: number) {
@@ -817,6 +911,14 @@ function handleClassCardClick(event: Event) {
 }
 
 function handleKeyDown(event: KeyboardEvent) {
+  if (hudLayoutEditor.isActive()) {
+    if (event.code === "Escape") {
+      event.preventDefault();
+      if (!event.repeat) hudLayoutEditor.exit();
+    }
+    return;
+  }
+
   if (state.ui.isBranchLatticeOpen) {
     if ((event.code === "Enter" || event.code === "Space") && isCodgerLatticeTourStep(state)) {
       event.preventDefault();
@@ -948,6 +1050,12 @@ function handleKeyDown(event: KeyboardEvent) {
     return;
   }
 
+  if (/^Digit[1-9]$/.test(event.code) && isGameplayActive(state)) {
+    event.preventDefault();
+    if (!event.repeat) castSkillBarSlot(Number(event.code.slice(5)) - 1);
+    return;
+  }
+
   const action = gameplayActionForCode(event.code);
   if (!action) return;
 
@@ -957,9 +1065,6 @@ function handleKeyDown(event: KeyboardEvent) {
     event.preventDefault();
     handleEvents(lockTarget(state));
   }
-  if (action === "special-1") handleEvents(castSpecial(state, 0));
-  if (action === "special-2") handleEvents(castSpecial(state, 1));
-  if (action === "special-3") handleEvents(castSpecial(state, 2));
   if (action === "equip") {
     event.preventDefault();
     if (!event.repeat) openLootOrEquip();
@@ -1163,14 +1268,15 @@ function lootCorpseAtWorldPoint(point: Vec2) {
 function updateLootCorpseHover(clientX: number, clientY: number) {
   if (!renderer || !isGameplayActive(state)) {
     state.combat.hoveredLootCorpseId = null;
-    shell.canvas.style.cursor = "";
+    gameCursor.setCanvasState(null);
     return;
   }
 
   const worldPoint = screenToWorld(shell.canvas, renderer.camera, clientX, clientY);
   const hoveredCorpse = lootCorpseAtWorldPoint(worldPoint);
+  const hoveredEnemy = isEnemyAtWorldPoint(state, worldPoint);
   state.combat.hoveredLootCorpseId = hoveredCorpse?.instanceId ?? null;
-  shell.canvas.style.cursor = hoveredCorpse ? "pointer" : "";
+  gameCursor.setCanvasState(hoveredCorpse || hoveredEnemy ? "clickable" : null);
 }
 
 shell.startButton.addEventListener("click", showCharacterSelect);
@@ -1186,8 +1292,14 @@ shell.continueButton.addEventListener("click", () => void startGame());
 shell.resumeButton.addEventListener("click", closePauseMenu);
 shell.quitToTitleButton.addEventListener("click", quitToTitleScreen);
 shell.saveGameButton.addEventListener("click", saveCurrentGame);
+shell.editUiButton.addEventListener("click", openHudLayoutEditor);
 shell.debugTeleportButton.addEventListener("click", teleportToSelectedDebugEncounter);
 shell.debugStarterGearButton.addEventListener("click", equipDebugStarterGear);
+shell.displayHealthBarsToggle.addEventListener("change", () => {
+  state.ui.showPartyHealthBars = shell.displayHealthBarsToggle.checked;
+  displaySettings.showPartyHealthBars = state.ui.showPartyHealthBars;
+  saveDisplaySettings(displaySettings);
+});
 shell.inventoryCloseButton.addEventListener("click", closeInventory);
 shell.inventoryMenu.addEventListener("click", handleInventoryClick);
 shell.inventoryMenu.addEventListener("change", handleInventoryChange);
@@ -1198,7 +1310,9 @@ shell.codgerTutorialPrimaryButton.addEventListener("click", advanceCodgerTutoria
 shell.codgerTutorialSecondaryButton.addEventListener("click", skipCurrentCodgerTutorial);
 initializePauseTabs(shell, (tabName) => selectPauseTab(shell, tabName));
 shell.characterGrid.addEventListener("click", handleClassCardClick);
+shell.hud.addEventListener("pointerdown", handleHudPointerDown);
 shell.hud.addEventListener("click", handleHudClick);
+shell.hud.addEventListener("contextmenu", handleHudContextMenu);
 shell.branchLatticeMenu.addEventListener("dragstart", handleBranchDragStart);
 shell.branchLatticeMenu.addEventListener("dragover", handleBranchDragOver);
 shell.branchLatticeMenu.addEventListener("dragleave", (event) => {
@@ -1242,8 +1356,17 @@ shell.branchLatticeMenu.addEventListener("click", (event) => {
 window.addEventListener("keydown", handleKeyDown);
 window.addEventListener("keyup", handleKeyUp);
 
-function ensureRenderAssetsReady() {
-  renderAssetsReady ??= loadRenderAssets().then((assets) => {
+function renderAssetLoadOptions(sourceState: typeof state): RenderAssetLoadOptions {
+  const startupOnly = navigator.maxTouchPoints > 0 && window.matchMedia("(max-width: 900px)").matches;
+  return {
+    startupOnly,
+    playerClassIds: sourceState.party.members.map((member) => member.classId),
+    monsterIds: startupOnly ? allEnemies(sourceState).map((enemy) => enemy.monsterId) : undefined,
+  };
+}
+
+function ensureRenderAssetsReady(sourceState: typeof state) {
+  renderAssetsReady ??= loadRenderAssets(renderAssetLoadOptions(sourceState)).then((assets) => {
     renderer = createCanvasRenderer(shell.canvas, assets);
     frameLookup = createAnimationFrameLookup(assets);
     renderer.resize();
@@ -1271,7 +1394,7 @@ function ensureRenderAssetsReady() {
     });
     shell.canvas.addEventListener("pointerleave", () => {
       state.combat.hoveredLootCorpseId = null;
-      shell.canvas.style.cursor = "";
+      gameCursor.setCanvasState(null);
     });
 
     pushLog(shell.eventLog, "MotherSeed prototype ready", "Close for melee, dodge the red telegraphs");

@@ -5,7 +5,7 @@ import magicMissileUrl from "../../../assets/characters/purple_mage/projectiles/
 import moonfallUrl from "../../../assets/characters/purple_mage/spells/moonfall/moonfall.png?url";
 import codgerIdleSheetUrl from "../../../assets/characters/codger/idle_bird_then_laugh_hold_sprite/sheet-transparent-1x10.png?url";
 import { worldAssetRects } from "../../game/content/world-assets";
-import type { CardinalDirectionName, FrameRect, WorldAssetName } from "../../game/types";
+import type { CardinalDirectionName, ClassId, FrameRect, MonsterId, WorldAssetName } from "../../game/types";
 import { loadMonsterSprites } from "./monster-sprites";
 import { loadPlayerSprites } from "./character-sprites";
 import type { AnimationFrameLookup, RenderAssets, SpriteBounds, SpriteFrame } from "./types";
@@ -286,11 +286,17 @@ const imageFrameCache = new WeakMap<HTMLImageElement, SpriteFrame>();
 const imageLoadQueue: Array<() => void> = [];
 let activeImageLoads = 0;
 
-export async function loadRenderAssets(): Promise<RenderAssets> {
+export type RenderAssetLoadOptions = {
+  playerClassIds?: readonly ClassId[];
+  monsterIds?: readonly MonsterId[];
+  startupOnly?: boolean;
+};
+
+export async function loadRenderAssets(options: RenderAssetLoadOptions = {}): Promise<RenderAssets> {
   const [playerSprites, monsterSprites, worldFrames] = await Promise.all([
-    loadPlayerSprites(),
-    loadMonsterSprites(),
-    loadWorldAndEffectAssets(),
+    loadPlayerSprites(options.playerClassIds),
+    loadMonsterSprites(options.monsterIds),
+    loadWorldAndEffectAssets(options),
   ]);
 
   return {
@@ -321,7 +327,16 @@ export function createAnimationFrameLookup(assets: RenderAssets): AnimationFrame
   };
 }
 
-async function loadWorldAndEffectAssets(): Promise<Omit<RenderAssets, "playerSprites" | "monsterSprites">> {
+async function loadWorldAndEffectAssets(options: RenderAssetLoadOptions): Promise<Omit<RenderAssets, "playerSprites" | "monsterSprites">> {
+  const startupOnly = options.startupOnly === true;
+  const playerClassIds = new Set(options.playerClassIds ?? []);
+  const monsterIds = new Set(options.monsterIds ?? []);
+  const loadMageEffects = !startupOnly || playerClassIds.has("mage");
+  const loadClericEffects = !startupOnly || playerClassIds.has("cleric");
+  const loadWarriorEffects = !startupOnly || playerClassIds.has("warrior");
+  const loadShroomEffects = !startupOnly || monsterIds.has("shroom_boy");
+  const loadTreeGoblinEffects = !startupOnly || monsterIds.has("tree_goblin");
+  const loadBossEffects = !startupOnly;
   const image = await loadImage(rpgAssetsUrl);
   const grassImage = await loadImage(largeGrassTerrainUrl);
   const dungeonTreeRoomFrame = await loadImage(dungeonTreeRoomUrl).then(makeImageFrame);
@@ -416,47 +431,51 @@ async function loadWorldAndEffectAssets(): Promise<Omit<RenderAssets, "playerSpr
     .sort(([left], [right]) => frameNumberFromPath(left) - frameNumberFromPath(right));
 
   const [magicMissileFrames, clericFireballFrames, moonfallFrames, enemyRockThrowFrames, poisonCloudFrames, shroomlingFrames, spinningHeadFrames, nightbloomThornFrames, nightbloomPetalFrames, nightbloomRootBurstFrames, nightbloomNovaFrames, nightbloomPetalImpactFrames, obsidianLanceFrames, obsidianShardFrames, obsidianSmiteFrames, obsidianWheelFrames, abyssalBellShardFrames, abyssalTollImpactFrames, abyssalNovaFrames, briarheartSkewerFrames, briarheartSeedFrames, briarheartVineFrames, briarheartNovaFrames, briarheartImpactFrames, woundclockBoltFrames, woundclockGearOrbFrames, woundclockImpactFrames, woundclockRiftFrames, motherslashWaveFrames, verdantExplosionFrames, moonwellBeamFrames, moonBurstFrames, clericHealFrames, rootbreakerShockwaveFrames, thornwallCounterFrames, motherloadBreakerFrames, verdantGuillotineFrames, codgerIdleFrames] = await Promise.all([
-    magicMissileEntries.length > 0
+    !loadMageEffects
+      ? Promise.resolve([])
+      : magicMissileEntries.length > 0
       ? Promise.all(magicMissileEntries.map(([, url]) => loadImage(url).then(makeImageFrame)))
       : loadImage(magicMissileUrl).then(makeGreenScreenFrame).then((frame) => [frame]),
-    Promise.all(clericFireballEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    moonfallEntries.length > 0
+    loadClericEffects ? Promise.all(clericFireballEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    !loadMageEffects
+      ? Promise.resolve([])
+      : moonfallEntries.length > 0
       ? Promise.all(moonfallEntries.map(([, url]) => loadImage(url).then(makeMoonfallFrame)))
       : loadImage(moonfallUrl).then(makeGreenScreenFrame).then((frame) => [frame]),
-    Promise.all(enemyRockThrowEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(poisonCloudEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    loadDirectionalFrameMap(shroomlingEntries),
-    Promise.all(spinningHeadEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(nightbloomThornEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(nightbloomPetalEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(nightbloomRootBurstEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(nightbloomNovaEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(nightbloomPetalImpactEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(obsidianLanceEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(obsidianShardEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(obsidianSmiteEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(obsidianWheelEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(abyssalBellShardEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(abyssalTollImpactEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(abyssalNovaEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(briarheartSkewerEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(briarheartSeedEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(briarheartVineEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(briarheartNovaEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(briarheartImpactEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(woundclockBoltEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(woundclockGearOrbEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(woundclockImpactEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(woundclockRiftEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(motherslashWaveEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(verdantExplosionEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(moonwellBeamEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(moonBurstEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    Promise.all(clericHealEntries.map(([, url]) => loadImage(url).then(makeImageFrame))),
-    loadCardinalFrameMap(rootbreakerShockwaveEntries),
-    loadCardinalFrameMap(thornwallCounterEntries),
-    loadCardinalFrameMap(motherloadBreakerEntries),
-    loadCardinalFrameMap(verdantGuillotineEntries),
+    loadBossEffects ? Promise.all(enemyRockThrowEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadShroomEffects ? Promise.all(poisonCloudEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadShroomEffects ? loadDirectionalFrameMap(shroomlingEntries) : Promise.resolve({}),
+    loadTreeGoblinEffects ? Promise.all(spinningHeadEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadBossEffects ? Promise.all(nightbloomThornEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadBossEffects ? Promise.all(nightbloomPetalEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadBossEffects ? Promise.all(nightbloomRootBurstEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadBossEffects ? Promise.all(nightbloomNovaEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadBossEffects ? Promise.all(nightbloomPetalImpactEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadBossEffects ? Promise.all(obsidianLanceEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadBossEffects ? Promise.all(obsidianShardEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadBossEffects ? Promise.all(obsidianSmiteEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadBossEffects ? Promise.all(obsidianWheelEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadBossEffects ? Promise.all(abyssalBellShardEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadBossEffects ? Promise.all(abyssalTollImpactEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadBossEffects ? Promise.all(abyssalNovaEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadBossEffects ? Promise.all(briarheartSkewerEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadBossEffects ? Promise.all(briarheartSeedEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadBossEffects ? Promise.all(briarheartVineEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadBossEffects ? Promise.all(briarheartNovaEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadBossEffects ? Promise.all(briarheartImpactEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadBossEffects ? Promise.all(woundclockBoltEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadBossEffects ? Promise.all(woundclockGearOrbEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadBossEffects ? Promise.all(woundclockImpactEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadBossEffects ? Promise.all(woundclockRiftEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadWarriorEffects ? Promise.all(motherslashWaveEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadWarriorEffects ? Promise.all(verdantExplosionEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadMageEffects ? Promise.all(moonwellBeamEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadMageEffects ? Promise.all(moonBurstEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadClericEffects ? Promise.all(clericHealEntries.map(([, url]) => loadImage(url).then(makeImageFrame))) : Promise.resolve([]),
+    loadWarriorEffects ? loadCardinalFrameMap(rootbreakerShockwaveEntries) : Promise.resolve({}),
+    loadWarriorEffects ? loadCardinalFrameMap(thornwallCounterEntries) : Promise.resolve({}),
+    loadWarriorEffects ? loadCardinalFrameMap(motherloadBreakerEntries) : Promise.resolve({}),
+    loadWarriorEffects ? loadCardinalFrameMap(verdantGuillotineEntries) : Promise.resolve({}),
     codgerIdleEntries.length > 0
       ? Promise.all(codgerIdleEntries.map(([, url]) => loadImage(url).then(makeImageFrame)))
       : loadImage(codgerIdleSheetUrl).then((image) => splitHorizontalFrames(image, 10)),

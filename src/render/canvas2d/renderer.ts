@@ -1,4 +1,5 @@
 import { getEnemyDrawProfile } from "../../game/content/enemies";
+import { characterClasses } from "../../game/content/classes";
 import {
   animatedGrassTufts,
   groveClearings,
@@ -6,7 +7,7 @@ import {
   terrainOverlays,
   world,
 } from "../../game/world/arena";
-import { allEnemies, lootCorpse, type EnemyState, type GameState, type Obstacle } from "../../game/state";
+import { allEnemies, lootCorpse, type EnemyState, type GameState, type Obstacle, type PartyMemberState } from "../../game/state";
 import type { AnimationName, DirectionName, MonsterAnimationName, Vec2, WorldAssetName } from "../../game/types";
 import { canPlayerTalkToCodger, isIntroRoom } from "../../game/world/intro-room";
 import {
@@ -162,7 +163,6 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement, assets: RenderAs
     allEnemies(state).forEach((enemy) => drawTelegraph(ctx, enemy));
     drawMoonBurstEffects(ctx, state, assets);
     drawWarriorSkillEffects(ctx, state, assets);
-    drawMagicMissiles(ctx, state, assets);
 
     const drawables = [
       ...(isIntroRoom(state)
@@ -182,6 +182,8 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement, assets: RenderAs
     ].sort((a, b) => a.y - b.y);
 
     drawables.forEach((item) => item.draw());
+    drawPartyHealthBars(ctx, state, assets);
+    drawMagicMissiles(ctx, state, assets);
     drawClericHealEffects(ctx, state, assets);
     drawEnemyRockThrows(ctx, state, assets);
     drawNightbloomProjectiles(ctx, state, assets);
@@ -1837,6 +1839,30 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState, assets: Ren
   const frame = frames?.[player.animFrame % frames.length];
   if (!frame) return;
 
+  const layout = playerSpriteLayout(player, frame);
+  const isActive = player.id === state.player.id;
+  const isTargetable = !!state.party.pendingTargetedSpecial && player.lifeState === "alive";
+  const flash = player.invulnerableTime > 0 && Math.floor(performance.now() / 75) % 2 === 0;
+
+  ctx.save();
+  ctx.globalAlpha = player.lifeState === "dead" ? 0.42 : flash ? 0.54 : 1;
+  if (isActive || isTargetable) {
+    ctx.strokeStyle = isTargetable
+      ? characterClasses[player.classId].accent
+      : "rgba(242, 211, 107, 0.72)";
+    ctx.lineWidth = isTargetable ? 4 : 3;
+    ctx.shadowColor = isTargetable ? characterClasses[player.classId].accent : "transparent";
+    ctx.shadowBlur = isTargetable ? 18 : 0;
+    ctx.beginPath();
+    ctx.ellipse(player.x, player.y + 18, isTargetable ? 48 : 42, isTargetable ? 19 : 16, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.drawImage(frame.canvas, layout.drawX, layout.drawY, layout.width, layout.height);
+  ctx.restore();
+}
+
+function playerSpriteLayout(player: PartyMemberState, frame: SpriteFrame) {
+  const visualLift = getPlayerVisualLift(player);
   const drawProfile = getPlayerDrawProfile(player.classId, player.anim);
   const directionScale = getPlayerDirectionScale(player.classId, player.anim, player.direction);
   const bounds = frame.bounds ?? { x: 0, y: 0, w: frame.w, h: frame.h };
@@ -1846,23 +1872,56 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState, assets: Ren
   const scale = Math.max(normalizedScale, drawProfile.minScale ?? 0) * directionScale;
   const width = frame.w * scale;
   const height = frame.h * scale;
-  const isActive = player.id === state.player.id;
-  const flash = player.invulnerableTime > 0 && Math.floor(performance.now() / 75) % 2 === 0;
   const anchorX = drawProfile.targetContentHeight ? bounds.x + bounds.w / 2 : drawProfile.anchorX;
   const anchorY = drawProfile.targetContentHeight ? bounds.y + bounds.h : drawProfile.anchorY;
-  const drawX = player.x - anchorX * scale;
-  const drawY = player.y + drawProfile.baselineOffset - anchorY * scale - visualLift;
+
+  return {
+    drawX: player.x - anchorX * scale,
+    drawY: player.y + drawProfile.baselineOffset - anchorY * scale - visualLift,
+    width,
+    height,
+  };
+}
+
+function drawPartyHealthBars(ctx: CanvasRenderingContext2D, state: GameState, assets: RenderAssets) {
+  if (!state.ui.showPartyHealthBars) return;
+  state.party.members.forEach((member) => drawPartyHealthBar(ctx, member, assets));
+}
+
+function drawPartyHealthBar(ctx: CanvasRenderingContext2D, member: PartyMemberState, assets: RenderAssets) {
+  const frames = activePlayerSpriteSet(member.classId, assets)?.[member.direction][member.anim];
+  const frame = frames?.[member.animFrame % frames.length];
+  const fallbackTop = member.y - 138;
+  const layout = frame ? playerSpriteLayout(member, frame) : null;
+  const barWidth = 82;
+  const barHeight = 9;
+  const x = member.x - barWidth / 2;
+  const y = (layout ? layout.drawY : fallbackTop) - 18;
+  const healthRatio = Math.max(0, Math.min(1, member.health / Math.max(1, member.maxHealth)));
+  const accent = characterClasses[member.classId].accent;
 
   ctx.save();
-  ctx.globalAlpha = player.lifeState === "dead" ? 0.42 : flash ? 0.54 : 1;
-  if (isActive) {
-    ctx.strokeStyle = "rgba(242, 211, 107, 0.72)";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.ellipse(player.x, player.y + 18, 42, 16, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  ctx.drawImage(frame.canvas, drawX, drawY, width, height);
+  ctx.globalAlpha = member.lifeState === "dead" ? 0.58 : 1;
+  ctx.fillStyle = "rgba(4, 10, 9, 0.82)";
+  ctx.strokeStyle = "rgba(255, 224, 138, 0.74)";
+  ctx.lineWidth = 2;
+  ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+  ctx.shadowBlur = 8;
+  ctx.beginPath();
+  ctx.roundRect(x - 3, y - 3, barWidth + 6, barHeight + 6, 5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "rgba(47, 12, 14, 0.86)";
+  ctx.fillRect(x, y, barWidth, barHeight);
+  const gradient = ctx.createLinearGradient(x, y, x + barWidth, y);
+  gradient.addColorStop(0, "#c7ffd0");
+  gradient.addColorStop(0.55, accent);
+  gradient.addColorStop(1, "#ffe08a");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(x, y, barWidth * healthRatio, barHeight);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+  ctx.fillRect(x, y, barWidth * healthRatio, 2);
   ctx.restore();
 }
 
@@ -2041,8 +2100,8 @@ function drawEnemy(ctx: CanvasRenderingContext2D, state: GameState, enemy: Enemy
   drawShadow(ctx, enemy.x, enemy.y + 20, isCorpse ? 76 : 96, isCorpse ? 24 : 34, isCorpse ? 0.24 : 0.4);
   if (isLootCorpse) drawLootableCorpseGlow(ctx, enemy, isHoveredLootCorpse);
 
-  const frames = assets.monsterSprites[enemy.monsterId]?.[enemy.direction][enemy.anim]
-    ?? assets.monsterSprites.moss_golem[enemy.direction][enemy.anim];
+  const frames = assets.monsterSprites[enemy.monsterId]?.[enemy.direction]?.[enemy.anim]
+    ?? assets.monsterSprites.moss_golem?.[enemy.direction]?.[enemy.anim];
   const frame = frames?.[enemy.animFrame % frames.length];
   if (frame) {
     const drawProfile = getEnemyDrawProfile(enemy.monsterId, enemy.anim);
@@ -2059,6 +2118,16 @@ function drawEnemy(ctx: CanvasRenderingContext2D, state: GameState, enemy: Enemy
     ctx.save();
     ctx.filter = enemy.flashTimer > 0 ? "brightness(1.55) saturate(1.35)" : "none";
     ctx.drawImage(frame.canvas, drawX, drawY, width, height);
+    ctx.restore();
+  } else {
+    ctx.save();
+    ctx.fillStyle = isCorpse ? "#574936" : "#5f7f45";
+    ctx.strokeStyle = isTarget ? "#f2d36b" : "#24301e";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(enemy.x, enemy.y - 18, enemy.radius * 1.1, enemy.radius * 1.45, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
     ctx.restore();
   }
 

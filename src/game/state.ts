@@ -15,6 +15,7 @@ import type {
   MonsterId,
   MonsterAnimationName,
   PlayerLifeState,
+  SpecialAbility,
   TelegraphKind,
   Vec2,
   WorldAssetName,
@@ -560,6 +561,20 @@ export type PendingPartyTargetedSpecial = {
   timer: number;
 };
 
+export const skillBarSlotCount = 9;
+
+export type PartySkillBarOption = {
+  id: string;
+  memberId: PartyMemberId;
+  abilityId: string;
+  abilityIndex: number;
+  key: string;
+  memberName: string;
+  memberGlyph: string;
+  memberAccent: string;
+  ability: SpecialAbility;
+};
+
 export type UiFlowState = {
   isTitleActive: boolean;
   isCharacterSelectActive: boolean;
@@ -568,6 +583,9 @@ export type UiFlowState = {
   isLootOpen: boolean;
   isBranchLatticeOpen: boolean;
   pauseMenuSource: "gameplay" | "title" | null;
+  showPartyHealthBars: boolean;
+  skillBarBindings: Array<string | null>;
+  openSkillBarSlot: number | null;
 };
 
 export type SoundEventId =
@@ -758,7 +776,9 @@ export function ensureCombatRuntimeState(state: GameState) {
   if (!getPartyMember(state, state.party.activeMemberId)) state.party.activeMemberId = state.party.members[0].id;
   if (!getPartyMember(state, state.party.selectedInventoryMemberId)) state.party.selectedInventoryMemberId = state.party.activeMemberId;
   if (!getPartyMember(state, state.party.selectedLatticeMemberId)) state.party.selectedLatticeMemberId = state.party.activeMemberId;
+  state.ui.showPartyHealthBars ??= true;
   bindActiveMemberAliases(state);
+  normalizeSkillBarBindings(state);
 }
 
 export type IntroRoomState = {
@@ -913,9 +933,13 @@ export function createInitialGameState(selectedClassId: ClassId = "warrior"): Ga
       isLootOpen: false,
       isBranchLatticeOpen: false,
       pauseMenuSource: null,
+      showPartyHealthBars: true,
+      skillBarBindings: Array.from({ length: skillBarSlotCount }, () => null),
+      openSkillBarSlot: null,
     },
   };
   bindActiveMemberAliases(state);
+  normalizeSkillBarBindings(state);
   return state;
 }
 
@@ -1122,6 +1146,55 @@ export function activeWeaponSpecials(state: GameState, memberId: PartyMemberId =
   return filterBloomSpecials(member.classId, hydrateWeaponSpecials(member.classId, activeSpecials))
     .slice(0, 3)
     .map((special, index) => ({ ...special, key: String(index + 1) }));
+}
+
+export function skillBarBindingId(memberId: PartyMemberId, abilityId: string) {
+  return `${memberId}::${abilityId}`;
+}
+
+export function partySkillBarOptions(state: GameState): PartySkillBarOption[] {
+  return state.party.members.flatMap((member) => {
+    const memberClass = partyMemberClass(state, member.id);
+    return activeWeaponSpecials(state, member.id).map((ability, abilityIndex) => ({
+      id: skillBarBindingId(member.id, ability.id),
+      memberId: member.id,
+      abilityId: ability.id,
+      abilityIndex,
+      key: ability.key,
+      memberName: memberClass.name,
+      memberGlyph: memberClass.glyph,
+      memberAccent: memberClass.accent,
+      ability,
+    }));
+  });
+}
+
+export function normalizeSkillBarBindings(state: GameState) {
+  const options = partySkillBarOptions(state);
+  const optionIds = new Set(options.map((option) => option.id));
+  const incoming = Array.isArray(state.ui.skillBarBindings) ? state.ui.skillBarBindings : [];
+  const bindings = Array.from({ length: skillBarSlotCount }, (_, index) => {
+    const binding = incoming[index];
+    return typeof binding === "string" && optionIds.has(binding) ? binding : null;
+  });
+  const used = new Set(bindings.filter((binding): binding is string => Boolean(binding)));
+
+  bindings.forEach((binding, index) => {
+    if (binding) return;
+    const nextOption = options.find((option) => !used.has(option.id));
+    if (!nextOption) return;
+    bindings[index] = nextOption.id;
+    used.add(nextOption.id);
+  });
+
+  state.ui.skillBarBindings = bindings;
+  if (
+    state.ui.openSkillBarSlot !== null
+    && (!Number.isInteger(state.ui.openSkillBarSlot) || state.ui.openSkillBarSlot < 0 || state.ui.openSkillBarSlot >= skillBarSlotCount)
+  ) {
+    state.ui.openSkillBarSlot = null;
+  }
+  return bindings;
 }
 
 export function activeLatticeSequence(state: GameState, memberId: PartyMemberId = state.party.activeMemberId) {

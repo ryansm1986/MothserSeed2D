@@ -1,4 +1,18 @@
-import { activeLatticeSequence, activeWeaponSpecials, allEnemies, livingEnemies, partyMemberClass, selectedClass, type GameState } from "../game/state";
+import slotEmptyUrl from "../../assets/ui/motherseed-skill-bar/slots/slot-01.png?url";
+import slotGlowUrl from "../../assets/ui/motherseed-skill-bar/slots/slot-08.png?url";
+import cooldownRingUrl from "../../assets/ui/motherseed-skill-bar/cooldown-rings/cooldown-ring-04.png?url";
+import keybindPlaqueUrl from "../../assets/ui/motherseed-skill-bar/keybind-plaques/keybind-plaque-01.png?url";
+import trimBarUrl from "../../assets/ui/motherseed-skill-bar/trim-bars/trim-bar-02.png?url";
+import {
+  activeLatticeSequence,
+  allEnemies,
+  livingEnemies,
+  partyMemberClass,
+  partySkillBarOptions,
+  selectedClass,
+  type GameState,
+  type PartySkillBarOption,
+} from "../game/state";
 import type { SpecialAbility } from "../game/types";
 import { specialIconUrl } from "./special-icons";
 
@@ -7,6 +21,8 @@ export type HudViewModel = {
   targetHtml: string;
   abilitiesHtml: string;
 };
+
+const panelHtmlCache = new WeakMap<HTMLElement, string>();
 
 function escapeHtml(value: string) {
   return value
@@ -28,6 +44,112 @@ function specialDetail(ability: SpecialAbility) {
   }
 
   return `Use ${ability.name} against enemies within ${ability.range} range.`;
+}
+
+function specialTargetingHint(ability: SpecialAbility) {
+  if (ability.id === "mothers-healing") {
+    return "Click the slot to ready the heal, then click a party member in the playfield or portrait.";
+  }
+
+  return "Click the slot or press its bound key to use this special.";
+}
+
+function renderSkillIcon(ability: SpecialAbility) {
+  const iconUrl = specialIconUrl(ability.id);
+  return iconUrl
+    ? `<img class="skill-slot-icon" src="${iconUrl}" alt="" />`
+    : `<span class="skill-slot-fallback">${escapeHtml(ability.name.slice(0, 1))}</span>`;
+}
+
+function skillStatus(state: GameState, option: PartySkillBarOption) {
+  const member = state.party.members.find((candidate) => candidate.id === option.memberId);
+  const cooldown = member?.cooldowns[option.ability.id] ?? 0;
+  const cooldownRatio = option.ability.cooldown > 0 ? Math.min(1, Math.max(0, cooldown / option.ability.cooldown)) : 0;
+  const ready = member?.lifeState === "alive" && cooldown <= 0 && (member?.meter ?? 0) >= option.ability.cost;
+  return { member, cooldown, cooldownRatio, ready };
+}
+
+function renderSkillPicker(state: GameState, slotIndex: number, options: PartySkillBarOption[]) {
+  return `
+    <div class="skill-picker" role="menu" aria-label="Choose skill for slot ${slotIndex + 1}">
+      ${options.map((option) => {
+        const { cooldown, ready } = skillStatus(state, option);
+        return `
+          <button class="skill-pick ${ready ? "is-ready" : ""}" type="button" role="menuitem" data-skill-pick-slot="${slotIndex}" data-skill-option-id="${escapeHtml(option.id)}" style="--class-accent:${option.memberAccent}">
+            <span class="skill-pick-icon">${renderSkillIcon(option.ability)}</span>
+            <span>
+              <strong>${escapeHtml(option.ability.name)}</strong>
+              <em>${escapeHtml(option.memberName)} - ${cooldown > 0 ? `${cooldown.toFixed(1)}s` : `${option.ability.cost} Bloom`}</em>
+            </span>
+          </button>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
+
+function renderSkillBar(state: GameState) {
+  const options = partySkillBarOptions(state);
+  const optionById = new Map(options.map((option) => [option.id, option]));
+  const bindings = state.ui.skillBarBindings;
+
+  return `
+    <section
+      class="skill-bar"
+      aria-label="Skill bar"
+      style="--skill-slot-empty: url('${slotEmptyUrl}'); --skill-slot-glow: url('${slotGlowUrl}'); --skill-cooldown-ring: url('${cooldownRingUrl}'); --skill-key-plaque: url('${keybindPlaqueUrl}'); --skill-trim: url('${trimBarUrl}')"
+    >
+      <div class="skill-bar-trim" aria-hidden="true"></div>
+      <div class="skill-bar-slots">
+        ${Array.from({ length: 9 }, (_, slotIndex) => {
+          const key = String(slotIndex + 1);
+          const option = optionById.get(bindings[slotIndex] ?? "");
+          const status = option ? skillStatus(state, option) : null;
+          const isTargeting = !!option
+            && state.party.pendingTargetedSpecial?.casterMemberId === option.memberId
+            && state.party.pendingTargetedSpecial.abilityId === option.ability.id;
+          const cooldownStyle = status && status.cooldown > 0 ? `--cooldown-turn:${status.cooldownRatio.toFixed(3)}turn;` : "";
+          const statusText = status
+            ? status.cooldown > 0
+              ? `${status.cooldown.toFixed(1)}s recovering`
+              : status.ready
+                ? "Ready now"
+                : "Needs Bloom"
+            : "";
+          const label = option
+            ? `Skill slot ${key}, ${option.memberName} ${option.ability.name}, ${status?.cooldown && status.cooldown > 0 ? `${status.cooldown.toFixed(1)} seconds remaining` : `${option.ability.cost} Bloom Meter`}`
+            : `Skill slot ${key}, unbound`;
+          return `
+            <div class="skill-slot-wrap ${state.ui.openSkillBarSlot === slotIndex ? "is-picker-open" : ""}" style="--class-accent:${option?.memberAccent ?? "var(--ui-gold)"}">
+              <button
+                class="skill-slot ${option ? "is-bound" : "is-empty"} ${status?.ready ? "is-ready" : ""} ${status && status.cooldown > 0 ? "is-cooling" : ""} ${isTargeting ? "is-targeting" : ""}"
+                type="button"
+                data-skill-slot-index="${slotIndex}"
+                ${option ? `data-skill-binding="${escapeHtml(option.id)}"` : ""}
+                aria-label="${escapeHtml(label)}"
+                style="${cooldownStyle}"
+              >
+                ${option ? renderSkillIcon(option.ability) : `<span class="skill-slot-fallback">+</span>`}
+                <span class="skill-keybind">${key}</span>
+                ${status && status.cooldown > 0 ? `<span class="skill-cooldown-ring" aria-hidden="true"></span><span class="skill-cooldown-time" aria-hidden="true">${status.cooldown.toFixed(1)}</span>` : ""}
+                ${option ? `
+                  <span class="skill-tooltip" role="tooltip">
+                    <em>${escapeHtml(option.memberName)} Special</em>
+                    <strong>${escapeHtml(option.ability.name)}</strong>
+                    <span>${option.ability.cost} Bloom - ${option.ability.cooldown}s cooldown - ${option.ability.range} range</span>
+                    <span class="skill-tooltip-state">${escapeHtml(statusText)}</span>
+                    <p>${escapeHtml(specialDetail(option.ability))}</p>
+                    <p class="skill-tooltip-action">${escapeHtml(specialTargetingHint(option.ability))}</p>
+                  </span>
+                ` : ""}
+              </button>
+              ${state.ui.openSkillBarSlot === slotIndex ? renderSkillPicker(state, slotIndex, options) : ""}
+            </div>
+          `;
+        }).join("")}
+      </div>
+    </section>
+  `;
 }
 
 export function renderHud(state: GameState): HudViewModel {
@@ -95,40 +217,19 @@ export function renderHud(state: GameState): HudViewModel {
       <div class="${droppedGear ? "loot" : ""}">${droppedGear ? `${droppedGear.name}: ${droppedGear.ability}` : gear.ability}</div>
     `;
 
-  const abilitiesHtml = state.party.members
-    .flatMap((member) => activeWeaponSpecials(state, member.id).map((ability, abilityIndex) => ({ member, ability, abilityIndex })))
-    .map(({ member, ability, abilityIndex }) => {
-      const memberClass = partyMemberClass(state, member.id);
-      const cooldown = member.cooldowns[ability.id] ?? 0;
-      const isCoolingDown = cooldown > 0;
-      const cooldownRatio = ability.cooldown > 0 ? Math.min(1, Math.max(0, cooldown / ability.cooldown)) : 0;
-      const ready = member.lifeState === "alive" && cooldown <= 0 && member.meter >= ability.cost;
-      const status = cooldown > 0 ? `${cooldown.toFixed(1)}s` : `${ability.cost} Bloom Meter`;
-      const iconUrl = specialIconUrl(ability.id);
-      const cooldownStyle = isCoolingDown
-        ? ` style="--cooldown-ratio:${cooldownRatio.toFixed(3)}; --cooldown-turn:${cooldownRatio.toFixed(3)}turn;"`
-        : "";
-      return `
-        <button class="ability party-special ${ready ? "ready" : ""} ${isCoolingDown ? "on-cooldown" : ""}" type="button" data-party-special-member="${escapeHtml(member.id)}" data-party-special-index="${abilityIndex}" aria-label="${escapeHtml(memberClass.name)} ${escapeHtml(ability.name)} special, ${escapeHtml(status)}"${cooldownStyle} ${member.lifeState === "dead" ? "disabled" : ""}>
-          <span class="ability-key">${escapeHtml(memberClass.glyph)}${escapeHtml(ability.key)}</span>
-          ${iconUrl ? `<img class="ability-icon" src="${iconUrl}" alt="" />` : `<span class="ability-fallback">${escapeHtml(ability.name.slice(0, 1))}</span>`}
-          ${isCoolingDown ? `<span class="ability-cooldown-clock" aria-hidden="true"></span><span class="ability-cooldown-time" aria-hidden="true">${cooldown.toFixed(1)}</span>` : ""}
-          <span class="ability-preview" role="tooltip">
-            <em>Special ${escapeHtml(ability.key)}</em>
-            <strong>${escapeHtml(ability.name)}</strong>
-            <span>${escapeHtml(memberClass.name)} - ${escapeHtml(status)} - ${ability.cooldown}s cooldown - ${ability.range} range</span>
-            <p>${escapeHtml(specialDetail(ability))}</p>
-          </span>
-        </button>
-      `;
-    })
-    .join("");
+  const abilitiesHtml = renderSkillBar(state);
 
   return { playerHtml, targetHtml, abilitiesHtml };
 }
 
 export function applyHud(targets: { playerPanel: HTMLElement; targetPanel: HTMLElement; abilityPanel: HTMLElement }, view: HudViewModel) {
-  targets.playerPanel.innerHTML = view.playerHtml;
-  targets.targetPanel.innerHTML = view.targetHtml;
-  targets.abilityPanel.innerHTML = view.abilitiesHtml;
+  setPanelHtml(targets.playerPanel, view.playerHtml);
+  setPanelHtml(targets.targetPanel, view.targetHtml);
+  setPanelHtml(targets.abilityPanel, view.abilitiesHtml);
+}
+
+function setPanelHtml(target: HTMLElement, html: string) {
+  if (panelHtmlCache.get(target) === html) return;
+  target.innerHTML = html;
+  panelHtmlCache.set(target, html);
 }

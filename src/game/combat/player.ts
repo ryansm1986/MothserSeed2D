@@ -94,12 +94,12 @@ export function updatePlayer(state: GameState, inputState: InputState, delta: nu
 }
 
 function getAttackAnimation(state: GameState): AnimationName {
-  if (state.selectedClassId === "mage") {
+  if (state.player.classId === "mage") {
     return state.player.autoCount > 0 && state.player.autoCount % 2 === 0
       ? "attack1_side_slash"
       : "attack1";
   }
-  if (state.selectedClassId !== "warrior") return "attack1";
+  if (state.player.classId !== "warrior") return "attack1";
   return state.player.autoCount > 0 && state.player.autoCount % 2 === 0
     ? "attack1_side_slash"
     : "attack1";
@@ -147,10 +147,10 @@ export function isEnemyAtWorldPoint(state: GameState, point: Vec2) {
 }
 
 export function partyMemberAtWorldPoint(state: GameState, point: Vec2): PartyMemberState | null {
-  return state.party.members.find((member) => {
+  return [...state.party.members].sort((a, b) => b.y - a.y).find((member) => {
     if (member.lifeState !== "alive") return false;
-    const dx = (point.x - member.x) / 58;
-    const dy = (point.y - (member.y - 18)) / 76;
+    const dx = (point.x - member.x) / 74;
+    const dy = (point.y - (member.y - 42)) / 112;
     return dx * dx + dy * dy <= 1;
   }) ?? null;
 }
