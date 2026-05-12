@@ -37,6 +37,7 @@ export type AppShell = {
   playerPanel: HTMLDivElement;
   targetPanel: HTMLDivElement;
   abilityPanel: HTMLDivElement;
+  combatLog: HTMLElement;
   eventLog: HTMLDivElement;
   inventoryMenu: HTMLElement;
   inventoryFrame: HTMLDivElement;
@@ -62,6 +63,7 @@ export type AppShell = {
   pauseKicker: HTMLElement;
   pauseTitle: HTMLElement;
   saveGameButton: HTMLButtonElement;
+  editUiButton: HTMLButtonElement;
   resumeButton: HTMLButtonElement;
   quitToTitleButton: HTMLButtonElement;
   pauseTabs: HTMLButtonElement[];
@@ -70,6 +72,7 @@ export type AppShell = {
   debugTeleportButton: HTMLButtonElement;
   debugStarterGearButton: HTMLButtonElement;
   debugStatus: HTMLElement;
+  displayHealthBarsToggle: HTMLInputElement;
   musicVolumeInput: HTMLInputElement;
   sfxVolumeInput: HTMLInputElement;
   musicVolumeValue: HTMLElement;
@@ -85,6 +88,10 @@ export type AppShell = {
   mobileBranchLatticeButton: HTMLButtonElement;
   mobilePauseButton: HTMLButtonElement;
   mobileRotatePrompt: HTMLElement;
+  hudEditToolbar: HTMLElement;
+  hudEditDoneButton: HTMLButtonElement;
+  hudEditResetButton: HTMLButtonElement;
+  cursor: HTMLDivElement;
   canvas: HTMLCanvasElement;
 };
 
@@ -148,12 +155,23 @@ export function createAppShell(): AppShell {
     </section>
     <div class="hud is-hidden">
       <div class="hud-top">
-        <section class="hud-panel vitals-panel" id="player-panel"></section>
-        <section class="hud-panel target-panel" id="target-panel"></section>
+        <section class="hud-panel vitals-panel" id="player-panel" data-ui-layout-piece="player-panel"></section>
+        <section class="hud-panel target-panel" id="target-panel" data-ui-layout-piece="target-panel"></section>
       </div>
       <div class="hud-bottom">
-        <div class="event-log" id="event-log"></div>
-        <section class="action-bar">
+        <section class="combat-log" id="combat-log" aria-label="Combat log" data-ui-layout-piece="combat-log">
+          <header class="combat-log-header" data-combat-log-drag-handle>
+            <span>Combat Log</span>
+            <div class="combat-log-actions">
+              <button class="combat-log-button" type="button" data-combat-log-expand aria-label="Expand combat log" aria-expanded="false">+</button>
+              <button class="combat-log-button" type="button" data-combat-log-reset aria-label="Reset combat log position">Reset</button>
+              <button class="combat-log-button" type="button" data-combat-log-clear aria-label="Clear combat log">Clear</button>
+            </div>
+          </header>
+          <div class="event-log" id="event-log" role="log" aria-live="polite" aria-relevant="additions"></div>
+          <span class="combat-log-resize-handle" data-ui-layout-resize aria-hidden="true"></span>
+        </section>
+        <section class="action-bar" data-ui-layout-piece="skill-bar">
           <div class="ability-row" id="abilities"></div>
         </section>
       </div>
@@ -230,6 +248,7 @@ export function createAppShell(): AppShell {
           </div>
           <div class="pause-header-actions">
             <button class="menu-button save-game-button" type="button">Save Game</button>
+            <button class="menu-button edit-ui-button" type="button">Edit UI</button>
             <button class="menu-button quit-to-title-button" type="button">Quit to Main Menu</button>
             <button class="menu-button resume-button" type="button">Resume</button>
           </div>
@@ -237,6 +256,7 @@ export function createAppShell(): AppShell {
         <div class="pause-layout">
           <nav class="pause-tabs" aria-label="Pause menu">
             <button class="pause-tab is-active" type="button" data-pause-tab="controls">Controls</button>
+            <button class="pause-tab" type="button" data-pause-tab="display">Display</button>
             <button class="pause-tab" type="button" data-pause-tab="sound">Sound</button>
             <button class="pause-tab" type="button" data-pause-tab="debug">Debug</button>
           </nav>
@@ -281,6 +301,17 @@ export function createAppShell(): AppShell {
                 </label>
               </div>
             </section>
+            <section class="pause-panel is-hidden" data-pause-panel="display" aria-label="Display">
+              <div class="display-controls">
+                <label class="display-toggle" for="display-party-health-bars">
+                  <span>
+                    <strong>Character Health Bars</strong>
+                    <em>Show party health above characters in play.</em>
+                  </span>
+                  <input id="display-party-health-bars" class="display-health-bars-toggle" type="checkbox" />
+                </label>
+              </div>
+            </section>
             <section class="pause-panel is-hidden" data-pause-panel="debug" aria-label="Debug">
               <div class="debug-controls">
                 <label class="debug-control" for="debug-encounter-select">
@@ -298,6 +329,12 @@ export function createAppShell(): AppShell {
         </div>
       </div>
     </section>
+    <div class="hud-edit-toolbar is-hidden" role="dialog" aria-label="HUD edit mode">
+      <strong>HUD Edit</strong>
+      <span>Drag panels. Resize the combat log from its lower-right grip.</span>
+      <button class="hud-edit-button hud-edit-reset-button" type="button">Reset Layout</button>
+      <button class="hud-edit-button hud-edit-done-button" type="button">Done</button>
+    </div>
     <section class="mobile-controls" aria-label="Phone gameplay controls">
       <div class="mobile-top-actions" aria-label="Phone menu controls">
         <button class="mobile-button mobile-inventory-button" type="button" aria-label="Open inventory">Bag</button>
@@ -329,7 +366,11 @@ export function createAppShell(): AppShell {
 
   const shell = document.querySelector<HTMLDivElement>(".game-shell")!;
   const canvas = document.createElement("canvas");
+  const cursor = document.createElement("div");
+  cursor.className = "game-cursor";
+  cursor.setAttribute("aria-hidden", "true");
   shell.appendChild(canvas);
+  app.appendChild(cursor);
 
   return {
     shell,
@@ -357,6 +398,7 @@ export function createAppShell(): AppShell {
     playerPanel: document.querySelector<HTMLDivElement>("#player-panel")!,
     targetPanel: document.querySelector<HTMLDivElement>("#target-panel")!,
     abilityPanel: document.querySelector<HTMLDivElement>("#abilities")!,
+    combatLog: document.querySelector<HTMLElement>("#combat-log")!,
     eventLog: document.querySelector<HTMLDivElement>("#event-log")!,
     inventoryMenu: document.querySelector<HTMLElement>(".inventory-menu")!,
     inventoryFrame: document.querySelector<HTMLDivElement>(".inventory-frame")!,
@@ -382,6 +424,7 @@ export function createAppShell(): AppShell {
     pauseKicker: document.querySelector<HTMLElement>(".pause-kicker")!,
     pauseTitle: document.querySelector<HTMLElement>("#pause-title")!,
     saveGameButton: document.querySelector<HTMLButtonElement>(".save-game-button")!,
+    editUiButton: document.querySelector<HTMLButtonElement>(".edit-ui-button")!,
     resumeButton: document.querySelector<HTMLButtonElement>(".resume-button")!,
     quitToTitleButton: document.querySelector<HTMLButtonElement>(".quit-to-title-button")!,
     pauseTabs: Array.from(document.querySelectorAll<HTMLButtonElement>(".pause-tab")),
@@ -390,6 +433,7 @@ export function createAppShell(): AppShell {
     debugTeleportButton: document.querySelector<HTMLButtonElement>(".debug-teleport-button")!,
     debugStarterGearButton: document.querySelector<HTMLButtonElement>(".debug-starter-gear-button")!,
     debugStatus: document.querySelector<HTMLElement>(".debug-status")!,
+    displayHealthBarsToggle: document.querySelector<HTMLInputElement>(".display-health-bars-toggle")!,
     musicVolumeInput: document.querySelector<HTMLInputElement>("#music-volume")!,
     sfxVolumeInput: document.querySelector<HTMLInputElement>("#sfx-volume")!,
     musicVolumeValue: document.querySelector<HTMLElement>("#music-volume-value")!,
@@ -405,6 +449,10 @@ export function createAppShell(): AppShell {
     mobileBranchLatticeButton: document.querySelector<HTMLButtonElement>(".mobile-branch-lattice-button")!,
     mobilePauseButton: document.querySelector<HTMLButtonElement>(".mobile-pause-button")!,
     mobileRotatePrompt: document.querySelector<HTMLElement>(".mobile-rotate-prompt")!,
+    hudEditToolbar: document.querySelector<HTMLElement>(".hud-edit-toolbar")!,
+    hudEditDoneButton: document.querySelector<HTMLButtonElement>(".hud-edit-done-button")!,
+    hudEditResetButton: document.querySelector<HTMLButtonElement>(".hud-edit-reset-button")!,
+    cursor,
     canvas,
   };
 }

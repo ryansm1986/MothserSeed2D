@@ -2,6 +2,7 @@ import { updateAutoAttack } from "./abilities";
 import { dealPartyMemberDamage } from "./damage";
 import { directionFromVector, distance, lengthSq, normalize } from "../math";
 import {
+  activeLatticeSequence,
   livingEnemies,
   livingPartyMembers,
   logEvent,
@@ -86,17 +87,22 @@ function updateCompanionFollow(
 
 function updateCompanionCombatPosition(state: GameState, member: PartyMemberState, delta: number): "idle" | "walk" | "sprint" {
   const enemy = state.enemy;
-  const desiredRange = member.classId === "mage" || member.classId === "cleric" ? 430 : 132;
+  const attackRange = nextCompanionAttackRange(state, member);
+  const desiredRange = companionDesiredCombatRange(member, attackRange);
   const toEnemy = { x: enemy.x - member.x, y: enemy.y - member.y };
   const enemyDistance = Math.max(1, Math.hypot(toEnemy.x, toEnemy.y));
   const steering = { x: 0, y: 0 };
+  const enemyDirection = { x: toEnemy.x / enemyDistance, y: toEnemy.y / enemyDistance };
 
-  if (enemyDistance > desiredRange + 44) {
-    steering.x += toEnemy.x / enemyDistance;
-    steering.y += toEnemy.y / enemyDistance;
+  if (enemyDistance > attackRange - 12) {
+    steering.x += enemyDirection.x * 2.2;
+    steering.y += enemyDirection.y * 2.2;
+  } else if (enemyDistance > desiredRange + 44) {
+    steering.x += enemyDirection.x;
+    steering.y += enemyDirection.y;
   } else if (enemyDistance < desiredRange - 34) {
-    steering.x -= toEnemy.x / enemyDistance;
-    steering.y -= toEnemy.y / enemyDistance;
+    steering.x -= enemyDirection.x;
+    steering.y -= enemyDirection.y;
   }
 
   avoidEnemyTelegraph(state, member, steering);
@@ -104,7 +110,8 @@ function updateCompanionCombatPosition(state: GameState, member: PartyMemberStat
 
   if (lengthSq(steering) > 0.001) {
     normalize(steering);
-    moveCompanion(state, member, steering, member.speed * 0.92, delta);
+    const closingFromFar = enemyDistance > attackRange + 120;
+    moveCompanion(state, member, steering, closingFromFar ? member.sprintSpeed * 0.9 : member.speed * 0.92, delta);
   }
 
   if (enemyDistance > 0.001) {
@@ -112,7 +119,25 @@ function updateCompanionCombatPosition(state: GameState, member: PartyMemberStat
     member.facing = { x: toEnemy.x / enemyDistance, y: toEnemy.y / enemyDistance };
   }
 
-  return lengthSq(steering) > 0.001 ? "walk" : "idle";
+  return lengthSq(steering) > 0.001 ? (enemyDistance > attackRange + 120 ? "sprint" : "walk") : "idle";
+}
+
+function companionDesiredCombatRange(member: PartyMemberState, attackRange: number) {
+  const fallbackRange = member.classId === "mage" || member.classId === "cleric" ? 430 : 132;
+  const minimumRange = member.classId === "mage" || member.classId === "cleric" ? 180 : 96;
+  return Math.max(minimumRange, Math.min(fallbackRange, attackRange - 56));
+}
+
+function nextCompanionAttackRange(state: GameState, member: PartyMemberState) {
+  const sequence = activeLatticeSequence(state, member.id);
+  const startIndex = Math.min(member.autoLoop.currentSlotIndex, sequence.length - 1);
+  const orderedSlots = [
+    ...sequence.slice(Math.max(0, startIndex)),
+    ...sequence.slice(0, Math.max(0, startIndex)),
+  ];
+  const nextAttack = orderedSlots.find((ability) => ability && ability.kind !== "haste");
+  if (nextAttack) return nextAttack.range;
+  return member.classId === "mage" || member.classId === "cleric" ? 520 : 150;
 }
 
 function moveCompanion(state: GameState, member: PartyMemberState, direction: { x: number; y: number }, speed: number, delta: number) {

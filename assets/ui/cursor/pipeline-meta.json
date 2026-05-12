@@ -1,0 +1,39 @@
+{
+  "source": "C:\\Users\\there\\.codex\\generated_images\\019e03a3-38e1-7b90-bfbb-286ec5e11541\\ig_079e8238d725db3e0169fcd61b18bc81909b8c135f82f3c204.png",
+  "rawSheet": "raw-imagegen-sheet.png",
+  "transparentSheet": "raw-sheet-transparent.png",
+  "normalizedSheet": "motherseed-cursor-sheet.png",
+  "previewSheet": "preview-sheet.png",
+  "frameSize": 64,
+  "columns": 4,
+  "rows": 4,
+  "states": [
+    "default",
+    "clickable",
+    "blocked",
+    "open"
+  ],
+  "frames": [
+    "frames/default_01.png",
+    "frames/default_02.png",
+    "frames/default_03.png",
+    "frames/default_04.png",
+    "frames/clickable_01.png",
+    "frames/clickable_02.png",
+    "frames/clickable_03.png",
+    "frames/clickable_04.png",
+    "frames/blocked_01.png",
+    "frames/blocked_02.png",
+    "frames/blocked_03.png",
+    "frames/blocked_04.png",
+    "frames/open_01.png",
+    "frames/open_02.png",
+    "frames/open_03.png",
+    "frames/open_04.png"
+  ],
+  "hotspot": {
+    "x": 6,
+    "y": 8
+  },
+  "workflow": "imagegen chroma-key sheet normalized into fixed 4x4 cursor frames per sprite-pipeline guidance"
+}

@@ -31,6 +31,7 @@ import {
   activeLatticeSequence,
   activeWeaponSpecials,
   applySelectedClass,
+  assignStartingLatticeAbilities,
   branchLatticeFrame,
   branchLatticeAbilitySlotCount,
   branchLatticeModifierSlotCount,
@@ -175,6 +176,47 @@ assert(
   clericAiLatticeState.combat.pendingMagicMissileCast?.visual === "clericFireball",
   "cleric AI lattice attack should use the cleric fireball visual",
 );
+
+const mageAiRangeState = createInitialGameState("warrior");
+assert(togglePartyClassSelection(mageAiRangeState, "mage"), "mage range AI smoke should create a companion");
+const rangeMageMember = mageAiRangeState.party.members.find((member) => member.classId === "mage");
+assert(rangeMageMember, "mage range AI smoke should find the mage companion");
+rangeMageMember.equippedItems.amulet = createStartingAmulet("mage");
+assignStartingLatticeAbilities(rangeMageMember.branchLattice, rangeMageMember.equippedItems.amulet);
+rangeMageMember.autoLoop.currentSlotIndex = 1;
+assert(activeLatticeSequence(mageAiRangeState, rangeMageMember.id)[1]?.kind === "moonveil_flourish", "mage range AI smoke should slot Moonveil Flourish");
+mageAiRangeState.enemy.visible = true;
+mageAiRangeState.enemy.state = "idle";
+mageAiRangeState.enemy.health = mageAiRangeState.enemy.maxHealth;
+mageAiRangeState.combat.targetLocked = true;
+rangeMageMember.x = mageAiRangeState.player.x + 40;
+rangeMageMember.y = mageAiRangeState.player.y;
+mageAiRangeState.enemy.x = rangeMageMember.x + 430;
+mageAiRangeState.enemy.y = rangeMageMember.y;
+const mageRangeStart = distance(rangeMageMember, mageAiRangeState.enemy);
+for (let tick = 0; tick < 96; tick += 1) {
+  updatePartyCompanions(mageAiRangeState, 0.016, []);
+}
+assert(distance(rangeMageMember, mageAiRangeState.enemy) < mageRangeStart - 24, "mage companion should close toward shorter-range lattice attacks");
+assert(mageAiRangeState.combat.moonBurstEffects.length > 0, "mage companion should get in range and fire Moonveil Flourish");
+
+const mageProjectileState = createInitialGameState("mage");
+mageProjectileState.selectedClassId = "warrior";
+mageProjectileState.enemy.visible = true;
+mageProjectileState.enemy.state = "idle";
+mageProjectileState.enemy.health = mageProjectileState.enemy.maxHealth;
+mageProjectileState.combat.targetLocked = true;
+mageProjectileState.enemy.x = mageProjectileState.player.x + 360;
+mageProjectileState.enemy.y = mageProjectileState.player.y;
+let sawMagePendingMissile = false;
+let sawMageMissileInFlight = false;
+for (let tick = 0; tick < 28; tick += 1) {
+  updateSimulation(mageProjectileState, createInputState(), 0.016);
+  sawMagePendingMissile ||= !!mageProjectileState.combat.pendingMagicMissileCast;
+  sawMageMissileInFlight ||= mageProjectileState.combat.magicMissiles.length > 0;
+}
+assert(sawMagePendingMissile, "active mage basic attack should queue a magic missile cast");
+assert(sawMageMissileInFlight, "active mage basic attack should leave a magic missile visible in flight");
 
 const partyWipeState = createInitialGameState("warrior");
 assert(togglePartyClassSelection(partyWipeState, "mage"), "party wipe smoke should create a two-member party");
@@ -508,6 +550,27 @@ assert(activeWeaponSpecials(state)[0].id === "moonfall", "mage starting weapon s
 assert(state.combat.cooldowns.moonfall > 0, "moonfall should set a cooldown");
 assert(state.combat.pendingMoonfallCast, "moonfall should queue a pending cast");
 assert(specialEvents.some((event) => event.kind === "sound" && event.id === "moonfallVoice"), "moonfall should emit sound events");
+
+const mageMissileState = createInitialGameState("mage");
+mageMissileState.ui.isTitleActive = false;
+mageMissileState.enemy.visible = true;
+mageMissileState.enemy.state = "idle";
+mageMissileState.enemy.health = mageMissileState.enemy.maxHealth;
+mageMissileState.enemy.x = mageMissileState.player.x + 480;
+mageMissileState.enemy.y = mageMissileState.player.y;
+mageMissileState.combat.targetLocked = true;
+let mageMissileCast = false;
+let mageMissileImpact = false;
+const mageMissileHealthBefore = mageMissileState.enemy.health;
+for (let frame = 0; frame < 120; frame += 1) {
+  const missileEvents = updateSimulation(mageMissileState, createInputState(), 0.016);
+  mageMissileCast ||= missileEvents.some((event) => event.kind === "sound" && event.id === "magicMissileCast");
+  mageMissileImpact ||= missileEvents.some((event) => event.kind === "sound" && event.id === "magicMissileImpact");
+}
+assert(mageMissileCast, "mage basic attack should queue a Magic Missile cast sound");
+assert(mageMissileImpact, "mage Magic Missile should emit an impact sound when it lands");
+assert(mageMissileState.enemy.health < mageMissileHealthBefore, "mage Magic Missile should damage the locked target");
+assert(mageMissileState.player.meter > 0, "mage Magic Missile hit should grant Bloom Meter");
 
 state.player.invulnerableTime = 0;
 state.enemy.state = "active";

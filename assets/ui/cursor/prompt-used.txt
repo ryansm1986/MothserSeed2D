@@ -1,0 +1,1 @@
+Generated with built-in image_gen as a 4x4 MotherSeed 2D cursor sheet on flat #00ff00 chroma-key. Rows: default/open idle, clickable sprout pulse, blocked thorn warning, open/action bloom ring. Normalized to transparent 64px frames with fixed 4x4 layout.

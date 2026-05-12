@@ -190,7 +190,8 @@ function castMotherHealing(
   const events: GameEvent[] = [];
   const { player, combat } = state;
   const cooldown = combat.cooldowns[ability.id] ?? 0;
-  if (cooldown > 0 || player.meter < ability.cost) return events;
+  if (cooldown > 0) return [logEvent("Mother's Healing recovering", `${cooldown.toFixed(1)}s remaining`)];
+  if (player.meter < ability.cost) return [logEvent("Mother's Healing needs Bloom", `${ability.cost} Bloom required`)];
 
   if (!targetMemberId) {
     const pending = state.party.pendingTargetedSpecial;
@@ -417,7 +418,7 @@ function executeLatticeAbility(state: GameState, slotIndex: number, events: Game
 }
 
 function basicWeaponDamage(state: GameState) {
-  const isMage = state.selectedClassId === "mage";
+  const isMage = state.player.classId === "mage";
   const base = isMage ? 10 + Math.ceil(state.combat.equippedGear.power * 0.6) : 8 + state.combat.equippedGear.power;
   return base + (state.player.autoCount % 3 === 2 ? 5 : 0);
 }
@@ -429,7 +430,7 @@ function dealBasicWeaponAttack(state: GameState, damage: number, source: string,
   const fireDamage = modifierForSlot(state, slotIndex)?.id === "mod:fire" ? 4 + Math.ceil(combat.equippedGear.power * 0.25) : 0;
   const totalDamage = damage + fireDamage;
 
-  if (state.selectedClassId === "mage") {
+  if (player.classId === "mage") {
     player.attackFlash = magicMissileCastTiming.attackFlash;
     combat.pendingMagicMissileCast = {
       ownerMemberId: player.id,
@@ -443,7 +444,7 @@ function dealBasicWeaponAttack(state: GameState, damage: number, source: string,
     return;
   }
 
-  if (state.selectedClassId === "cleric") {
+  if (player.classId === "cleric") {
     player.attackFlash = magicMissileCastTiming.attackFlash;
     combat.pendingMagicMissileCast = {
       ownerMemberId: player.id,
@@ -500,9 +501,9 @@ function openMotherLoadWindow(state: GameState, special: SpecialAbility, events:
   };
   state.combat.motherLoadWindow = state.party.motherLoadWindow;
   if (canUseAnySpecial(state)) {
-    if (state.selectedClassId === "mage") {
+    if (state.player.classId === "mage") {
       events.push(soundEvent("mageMoonAwaits"));
-    } else if (state.selectedClassId === "warrior") {
+    } else if (state.player.classId === "warrior") {
       events.push(soundEvent("warriorTimeForMotherload"));
     }
   }

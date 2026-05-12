@@ -16,6 +16,8 @@ export const magicMissileCastTiming = {
 export const magicMissileLifetime = 1.4;
 export const magicMissileAnimationRate = 0.075;
 export const magicMissileForwardRotation = Math.PI;
+const magicMissileHitRadius = 18;
+const magicMissileTargetYOffset = -28;
 export const enemyRockThrowAnimationRate = 0.08;
 export const shroomlingAnimationRate = 0.095;
 export const treeGoblinHeadAnimationRate = 0.1;
@@ -174,20 +176,26 @@ export function updateMagicMissiles(state: GameState, delta: number, events: Gam
     missile.ttl -= delta;
 
     if (state.enemy.state !== "dead" && state.enemy.visible) {
-      const toEnemy = { x: state.enemy.x - missile.x, y: state.enemy.y - missile.y };
-      if (lengthSq(toEnemy) > 0.001) {
-        normalize(toEnemy);
-        missile.rotation = Math.atan2(toEnemy.y, toEnemy.x);
-        missile.x += toEnemy.x * missile.speed * delta;
-        missile.y += toEnemy.y * missile.speed * delta;
+      const target = { x: state.enemy.x, y: state.enemy.y + magicMissileTargetYOffset };
+      const toTarget = { x: target.x - missile.x, y: target.y - missile.y };
+      const targetDistance = Math.hypot(toTarget.x, toTarget.y);
+      const hitDistance = state.enemy.radius + magicMissileHitRadius;
+      const travelDistance = missile.speed * delta;
+
+      if (targetDistance > 0.001) {
+        const step = Math.min(travelDistance, targetDistance);
+        missile.rotation = Math.atan2(toTarget.y, toTarget.x);
+        missile.x += (toTarget.x / targetDistance) * step;
+        missile.y += (toTarget.y / targetDistance) * step;
       }
 
-      if (distance(missile, state.enemy) <= state.enemy.radius + 18) {
+      if (distance(missile, state.enemy) <= hitDistance || targetDistance <= travelDistance + hitDistance) {
         state.combat.magicMissiles.splice(index, 1);
         dealEnemyDamage(state, missile.damage, missile.impactLabel ?? "Magic Missile", events);
         if (missile.chainTag) applyChain(state, missile.chainTag, missile.chainDuration ?? 3);
         const owner = getPartyMember(state, missile.ownerMemberId) ?? state.player;
         owner.meter = Math.min(owner.maxMeter, owner.meter + 7);
+        events.push(soundEvent("magicMissileImpact"));
         continue;
       }
     }

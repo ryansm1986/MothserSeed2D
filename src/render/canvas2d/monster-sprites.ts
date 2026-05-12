@@ -35,8 +35,11 @@ const monsterSubjects = {
   woundclock_arbiter: "woundclock_arbiter",
 } as const satisfies Record<MonsterId, string>;
 
-export async function loadMonsterSprites(): Promise<MonsterSpriteCatalog> {
+export async function loadMonsterSprites(monsterIds?: readonly MonsterId[]): Promise<MonsterSpriteCatalog> {
   const catalog = {} as MonsterSpriteCatalog;
+  const monstersToLoad = monsterIds
+    ? (Object.keys(monsterSubjects) as MonsterId[]).filter((monsterId) => monsterIds.includes(monsterId))
+    : Object.keys(monsterSubjects) as MonsterId[];
   const animations = [
     "idle",
     "walk",
@@ -56,7 +59,7 @@ export async function loadMonsterSprites(): Promise<MonsterSpriteCatalog> {
     "death",
   ] as const satisfies readonly MonsterAnimationName[];
 
-  await Promise.all((Object.keys(monsterSubjects) as MonsterId[]).map(async (monsterId) => {
+  await Promise.all(monstersToLoad.map(async (monsterId) => {
     const output = {} as MonsterSpriteSet;
     await Promise.all(warriorDirections.map(async (direction) => {
       output[direction] = {} as Record<MonsterAnimationName, ReturnType<typeof makeImageFrame>[]>;

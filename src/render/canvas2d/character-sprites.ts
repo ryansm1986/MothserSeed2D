@@ -139,17 +139,23 @@ const warriorCardinalDirectionFallbacks: Partial<Record<DirectionName, Direction
   up_right: "up",
 };
 
-export async function loadPlayerSprites(): Promise<Partial<Record<ClassId, PlayerSpriteSet>>> {
+export async function loadPlayerSprites(classIds?: readonly ClassId[]): Promise<Partial<Record<ClassId, PlayerSpriteSet>>> {
+  const loadAll = !classIds;
+  const requested = new Set<ClassId>(classIds ?? ["warrior", "mage", "cleric"]);
+  if (requested.has("cleric")) requested.add("warrior");
+
   const [warriorSprites, mageSprites] = await Promise.all([
-    loadWarriorSprites(),
-    loadPurpleMageSprites(),
+    loadAll || requested.has("warrior") ? loadWarriorSprites() : Promise.resolve(null),
+    loadAll || requested.has("mage") ? loadPurpleMageSprites() : Promise.resolve(null),
   ]);
-  const clericSprites = await loadClericSprites(warriorSprites);
+  const clericSprites = loadAll || requested.has("cleric")
+    ? await loadClericSprites(warriorSprites ?? await loadWarriorSprites())
+    : null;
 
   return {
-    warrior: warriorSprites,
-    cleric: clericSprites,
-    mage: mageSprites,
+    ...(warriorSprites ? { warrior: warriorSprites } : {}),
+    ...(clericSprites ? { cleric: clericSprites } : {}),
+    ...(mageSprites ? { mage: mageSprites } : {}),
   };
 }
 

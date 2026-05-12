@@ -198,19 +198,33 @@ export function renderInventory(state: GameState): InventoryViewModel {
   const selectedMember = selectedInventoryPartyMember(state);
   const selectedClass = partyMemberClass(state, selectedMember.id);
   const partySelectHtml = `
-    <label class="inventory-party-select" style="--class-accent:${selectedClass.accent}">
+    <div class="inventory-party-select" style="--class-accent:${selectedClass.accent}" role="tablist" aria-label="Character equipment">
       <span>Equipment</span>
-      <select data-party-inventory-member-select aria-label="Character equipment">
-      ${state.party.members.map((member) => {
+      <div class="inventory-party-portraits">
+      ${state.party.members.map((member, index) => {
         const currentClass = partyMemberClass(state, member.id);
+        const healthRatio = Math.max(0, Math.min(1, member.health / member.maxHealth));
         return `
-          <option value="${escapeHtml(member.id)}"${member.id === selectedMember.id ? " selected" : ""}>
-            ${escapeHtml(currentClass.name)}
-          </option>
+          <button
+            class="inventory-party-portrait${member.id === selectedMember.id ? " is-selected" : ""}${member.lifeState === "dead" ? " is-downed" : ""}"
+            type="button"
+            role="tab"
+            aria-selected="${member.id === selectedMember.id ? "true" : "false"}"
+            aria-label="Show ${escapeHtml(currentClass.name)} equipment"
+            title="${escapeHtml(currentClass.name)}"
+            data-party-inventory-member="${escapeHtml(member.id)}"
+            style="--class-accent:${currentClass.accent}; --health-ratio:${healthRatio}"
+          >
+            <span class="inventory-party-portrait-frame">
+              ${currentClass.portraitUrl ? `<img src="${currentClass.portraitUrl}" alt="" />` : `<span>${escapeHtml(currentClass.glyph)}</span>`}
+            </span>
+            <em>${index + 1}</em>
+            <i aria-hidden="true"></i>
+          </button>
         `;
       }).join("")}
-      </select>
-    </label>
+      </div>
+    </div>
   `;
   const heroHtml = "";
   const equipmentHtml = `${partySelectHtml}${renderEquipmentSlots(state)}`;

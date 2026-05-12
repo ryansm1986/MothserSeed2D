@@ -7,6 +7,7 @@ import {
   createPartyMember,
   createStartingAmulet,
   bindActiveMemberAliases,
+  skillBarSlotCount,
   type GameState,
   type IntroRoomState,
   type InventoryBagItem,
@@ -206,6 +207,9 @@ function restoreSavedGame(saved: SavedGameData): GameState {
     isLootOpen: false,
     isBranchLatticeOpen: false,
     pauseMenuSource: null,
+    showPartyHealthBars: true,
+    skillBarBindings: Array.from({ length: skillBarSlotCount }, () => null),
+    openSkillBarSlot: null,
   };
   normalizeBranchLattice(state);
   return state;
